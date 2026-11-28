@@ -161,6 +161,10 @@
   #body .ln[data-t="code"].code-first.code-last{border-radius:9px}
   #body a{color:var(--accent); text-decoration:none; border-bottom:1px solid var(--accent-soft); cursor:pointer}
   #body a:hover{border-bottom-color:var(--accent)}
+  #body strong{font-weight:650}
+  #body em{font-style:italic}
+  #body mark{background:var(--accent-soft); color:inherit; border-radius:3px; padding:0 2px; box-decoration-break:clone}
+  #body code{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.9em; background:var(--hover); border-radius:4px; padding:1px 4px}
   .code-copy{position:absolute; z-index:3; font-size:11px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:3px 8px; opacity:0; pointer-events:none; transition:opacity .12s; box-shadow:var(--shadow)}
   .code-copy.on{opacity:1; pointer-events:auto}
   #body .note-img{display:inline-block; vertical-align:bottom; max-width:100%; max-height:62vh; margin:6px 2px; border-radius:8px; border:1px solid var(--line); background:var(--bg); cursor:zoom-in}
@@ -579,11 +583,51 @@ function commitEditor() {
 }
 bodyEl.addEventListener("input", commitEditor);
 
-/* paste text as plain text — never let rich HTML from another app land in the note */
-function pastePlain(text) {
+/* paste text as plain text — never let foreign rich HTML land in the note.
+   HTML with real formatting is converted to the same markdown-ish text first,
+   so bold / highlight / inline code survive the round trip. */
+function htmlToMarkdown(html) {
+  let doc;
+  try { doc = new DOMParser().parseFromString(String(html), "text/html"); }
+  catch (_) { return String(html); }
+  const kids = (node) => Array.from(node.childNodes).map(render).join("");
+  function render(node) {
+    if (node.nodeType === 3) return node.data;
+    if (node.nodeType !== 1) return "";
+    const tag = node.tagName;
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "HEAD") return "";
+    if (tag === "BR") return "\n";
+    if (tag === "PRE") return "\n```\n" + (node.textContent || "").replace(/\n$/, "") + "\n```\n";
+    if (tag === "A") {
+      const s = kids(node).trim(), href = node.getAttribute("href") || "";
+      return (!href || s === href || /^https?:\/\//i.test(s)) ? s : s + " (" + href + ")";
+    }
+    if (tag === "B" || tag === "STRONG" || parseInt((node.style && node.style.fontWeight) || "0", 10) >= 600)
+      return "**" + kids(node) + "**";
+    if (tag === "I" || tag === "EM" || /italic/i.test((node.style && node.style.fontStyle) || ""))
+      return "*" + kids(node) + "*";
+    if (tag === "MARK" || /yellow|highlight/i.test((node.style && node.style.backgroundColor) || ""))
+      return "==" + kids(node) + "==";
+    if (tag === "CODE") return "`" + kids(node).replace(/`/g, "") + "`";
+    if (tag === "LI") {
+      const ordered = node.parentElement && node.parentElement.tagName === "OL";
+      return "\n" + (ordered ? "1. " : "- ") + kids(node).trim();
+    }
+    if (/^H[1-6]$/.test(tag)) return "\n" + "#".repeat(+tag.slice(1)) + " " + kids(node).trim() + "\n";
+    if (/^(DIV|P|BLOCKQUOTE|TR|SECTION|ARTICLE)$/.test(tag)) return "\n" + kids(node) + "\n";
+    if (tag === "HR") return "\n---\n";
+    if (tag === "IMG") return node.getAttribute("alt") || "";
+    return kids(node);
+  }
+  return render(doc.body).replace(/\r/g, "").replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
+}
+const RICH_HTML_RE = /<(?:b|strong|i|em|mark|code|pre|h[1-6]|li|br|a)\b|font-weight|background-color|font-style/i;
+
+function pastePlain(text, literal) {
   const lines = String(text).replace(/\r/g, "").split("\n");
-  let inCode = false;
-  const drops = [];
+  let inCode = !!literal;              /* pasting inside a code block stays literal */
+  const drops = [], touched = [];
   for (let i = 0; i < lines.length; i++) {
     if (i > 0) {
       document.execCommand("insertParagraph");
@@ -592,28 +636,111 @@ function pastePlain(text) {
       if (nb) setBlockType(nb, inCode ? "code" : "p");
     }
     const line = lines[i];
-    if (/^```/.test(line)) {
+    if (!literal && /^```/.test(line)) {
       /* a fence is a marker, not a line of the note */
       const b = blockOfCaret();
-      if (b && !b.textContent.trim()) drops.push(b);
+      if (b && !blockText(b).trim()) drops.push(b);
       inCode = !inCode;
       continue;
     }
     document.execCommand("insertText", false, line);
     const b = blockOfCaret();
     if (!b) continue;
-    if (inCode) setBlockType(b, "code"); else normalizeBlock(b);
+    if (inCode) { setBlockType(b, "code"); continue; }
+    normalizeBlock(b);
+    touched.push(b);                   /* inline markup is applied after the split */
   }
-  for (const d of drops) if (d.isConnected && blocksOf().length > 1) d.remove();
+  for (const d of drops) if (d.isConnected && blocksOf().length > 1 && !blockText(d).trim()) d.remove();
+  let last = null;
+  for (const b of touched) {
+    if (!b.isConnected) continue;
+    linkifyBlock(b);
+    last = b;
+  }
+  if (last) {
+    const r = document.createRange();
+    r.selectNodeContents(last);
+    r.collapse(false);
+    setSelRange(r);
+  }
+  decorateBlocks();
   commitEditor();
+}
+
+/* A paste is one editor undo step. Native contenteditable undo reverts the text
+   but forgets block types, so snapshot the blocks and restore them as a unit. */
+let editorUndo = [], editorRedo = [], pasting = false;
+function editorSnapshot() {
+  const list = blocksOf();
+  let b = null;
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount) {
+    const n = sel.getRangeAt(0).startContainer;
+    b = list.find(el => el.contains(n)) || null;
+  }
+  const off = b ? caretOffset(b) : 0;
+  return {
+    blocks: list.map(el => ({ t: blockType(el), html: el.innerHTML })),
+    caret: { bi: b ? Math.max(0, list.indexOf(b)) : 0, off: off == null ? 0 : off }
+  };
+}
+const editorSignature = (st) => JSON.stringify(st.blocks);
+function applyEditorSnapshot(st) {
+  const frag = document.createDocumentFragment();
+  for (const b of st.blocks) {
+    const d = document.createElement("div");
+    d.className = "ln";
+    if (b.t !== "p") d.dataset.t = b.t;
+    d.innerHTML = b.html;
+    frag.appendChild(d);
+  }
+  if (!frag.childNodes.length) frag.appendChild(makeBlock("p", ""));
+  bodyEl.replaceChildren(frag);
+  decorateBlocks();
+  commitEditor();
+  const target = bodyEl.children[Math.min(st.caret.bi, bodyEl.children.length - 1)];
+  if (target) setCaretOffset(target, Math.min(st.caret.off, target.textContent.length));
+}
+function pushPasteUndo(before) {
+  const rec = { before, after: editorSnapshot() };
+  editorUndo.push(rec);
+  editorRedo.length = 0;
+  /* inline rendering may settle on the next frame — keep the record in sync */
+  setTimeout(() => {
+    const cur = editorSnapshot();
+    if (editorSignature(cur) === editorSignature(rec.after)) rec.after = cur;
+  }, 0);
+}
+function undoEditorPaste() {
+  const rec = editorUndo[editorUndo.length - 1];
+  if (!rec || editorSignature(editorSnapshot()) !== editorSignature(rec.after)) return false;
+  editorUndo.pop();
+  applyEditorSnapshot(rec.before);
+  editorRedo.push(rec);
+  return true;
+}
+function redoEditorPaste() {
+  const rec = editorRedo[editorRedo.length - 1];
+  if (!rec || editorSignature(editorSnapshot()) !== editorSignature(rec.before)) return false;
+  editorRedo.pop();
+  applyEditorSnapshot(rec.after);
+  editorUndo.push(rec);
+  return true;
 }
 bodyEl.addEventListener("paste", (e) => {
   if (clipboardImage(e)) return;
   const dt = e.clipboardData;
-  const text = dt ? dt.getData("text/plain") : "";
+  const html = dt ? dt.getData("text/html") : "";
+  let text = dt ? dt.getData("text/plain") : "";
+  if (html && RICH_HTML_RE.test(html)) text = htmlToMarkdown(html);
   if (text === "" && !(dt && dt.types && dt.types.length)) return;
   e.preventDefault();
-  pastePlain(text);
+  const before = editorSnapshot();
+  const literal = blockType(blockOfCaret()) === "code";
+  pasting = true;
+  try { pastePlain(text, literal); }
+  finally { pasting = false; }
+  pushPasteUndo(before);
 });
 
 /* click an image to look at it — a drag-select across it should not open the viewer */
@@ -632,7 +759,12 @@ bodyEl.addEventListener("keydown", (e) => {
   if (e.key === "Tab") {
     e.preventDefault();
     document.execCommand("insertText", false, "  ");
+    return;
   }
+  const mod = e.metaKey || e.ctrlKey;
+  const k = e.key.toLowerCase();
+  if (mod && k === "z" && !e.shiftKey && undoEditorPaste()) e.preventDefault();
+  else if (mod && (k === "y" || (k === "z" && e.shiftKey)) && redoEditorPaste()) e.preventDefault();
 });
 
 function updateCounts() {
@@ -1045,22 +1177,48 @@ function makeLink(url) {
   return a;
 }
 
-/* text → nodes, with urls turning into links as they are written */
+/* text → nodes: inline markdown, urls and image tokens */
+const INLINE_MARKERS = /\*\*|==|`|\*|_|\b(?:https?:\/\/|www\.)[^\s<>"']+/g;
+const INLINE_OPEN = { "**": "strong", "==": "mark", "`": "code", "*": "em", _: "em" };
+function appendText(frag, text) {
+  const parts = String(text).split("\n");
+  parts.forEach((part, i) => {
+    if (i) frag.appendChild(document.createElement("br"));
+    if (part) frag.appendChild(document.createTextNode(part));
+  });
+}
 function inlineNodes(text) {
   const frag = document.createDocumentFragment();
-  let last = 0, m;
-  const re = new RegExp(URL_RE.source, "gi");
+  let last = 0;
+  const re = new RegExp(INLINE_MARKERS.source, "gi");
+  let m;
   while ((m = re.exec(text))) {
-    let url = m[0];
+    const tok = m[0];
+    if (Object.prototype.hasOwnProperty.call(INLINE_OPEN, tok)) {
+      const close = text.indexOf(tok, m.index + tok.length);
+      const inner = close > m.index + tok.length ? text.slice(m.index + tok.length, close) : "";
+      if (!inner.trim()) continue;                       /* unmatched or empty marker: literal */
+      if ((tok === "*" || tok === "_") && (/\s/.test(inner[0]) || /\s/.test(inner[inner.length - 1]))) continue;
+      if (tok === "_" && (/\w/.test(text[m.index - 1] || "") || /\w/.test(text[close + 1] || ""))) continue;
+      if (m.index > last) appendText(frag, text.slice(last, m.index));
+      const el = document.createElement(INLINE_OPEN[tok]);
+      if (tok === "`") el.textContent = inner;
+      else el.appendChild(inlineNodes(inner));
+      frag.appendChild(el);
+      last = close + tok.length;
+      re.lastIndex = last;
+      continue;
+    }
+    let url = tok;
     const tail = (/[.,;:!?)\]}"']+$/.exec(url) || [""])[0];
     if (tail) url = url.slice(0, -tail.length);
     if (!url || url === "www." || url === "https://" || url === "http://") continue;
-    if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+    if (m.index > last) appendText(frag, text.slice(last, m.index));
     frag.appendChild(makeLink(url));
-    if (tail) frag.appendChild(document.createTextNode(tail));
-    last = m.index + m[0].length;
+    if (tail) appendText(frag, tail);
+    last = m.index + tok.length;
   }
-  if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+  if (last < text.length) appendText(frag, text.slice(last));
   return frag;
 }
 
@@ -1152,6 +1310,10 @@ function blockText(el) {
         parts.push("\n");
         continue;
       }
+      const wrap = (tag === "STRONG" || tag === "B") ? "**" :
+                   (tag === "EM" || tag === "I") ? "*" :
+                   tag === "MARK" ? "==" : tag === "CODE" ? "`" : "";
+      if (wrap) { parts.push(wrap); walk(ch); parts.push(wrap); continue; }
       walk(ch);
     }
   };
@@ -1231,6 +1393,18 @@ function caretOffset(el) {
 }
 function setCaretOffset(el, n) {
   let left = Math.max(0, n);
+  /* at the very end, sit after the last inline element, not inside it —
+     otherwise the next Enter splits <strong>/<code> into the new block */
+  let total = 0;
+  const counter = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (counter.nextNode()) total += counter.currentNode.data.length;
+  if (left >= total) {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    setSelRange(r);
+    return;
+  }
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode())) {
@@ -1322,8 +1496,9 @@ function linkifyBlock(el) {
   if (!el || !el.isConnected || !bodyEl.contains(el)) return;
   if (blockType(el) === "code") return;
   const text = blockText(el);
-  const re = new RegExp(URL_RE.source, "gi");
-  if (!re.test(text)) return;
+  const hasUrl = new RegExp(URL_RE.source, "gi").test(text);
+  const hasInline = /\*\*|==|`|\*[^*\s]/.test(text);
+  if (!hasUrl && !hasInline) return;
   const off = caretOffset(el);
   el.replaceChildren();
   appendInline(el, text);
@@ -1343,7 +1518,7 @@ bodyEl.addEventListener("input", (e) => {
   const here = blockOfCaret();
   if (editing && editing !== here) linkifyBlock(editing);
   editing = here;
-  if (e.inputType !== "historyUndo" && e.inputType !== "historyRedo") normalizeBlock(here);
+  if (!pasting && e.inputType !== "historyUndo" && e.inputType !== "historyRedo") normalizeBlock(here);
   commitEditor();
   /* native contenteditable undo/redo reverts text but not data-t block types,
      so an empty heading / list / code block can be left behind. Collapse it. */

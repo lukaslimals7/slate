@@ -51,14 +51,22 @@ wrote:
 | `1. ` | Numbered list |
 | `` ``` `` | Code block (ends with `` ``` `` on its own line) |
 | `https://…` or `www.…` | A link — highlighted when you leave the line, click to open |
+| `**bold**` | **Bold** — renders as you leave the line |
+| `*italic*` | *Italic* |
+| `==highlight==` | Highlighted text |
+| `` `code` `` | Inline code |
 
 - **Enter** in a list or a code block continues it; **Enter** on an empty list item drops
   back to a paragraph.
 - **Backspace** at the start of a formatted line turns it back into a paragraph first, so
   you never eat the line above by accident.
 - **Hover a code block** for a Copy button — it copies the block without the fence.
-- **Paste** a markdown snippet and it lands formatted: headings, lists and fences are read
-  as you paste.
+- **Paste** a markdown snippet and it lands formatted: headings, lists, fences and inline
+  markers are read as you paste. Copying rendered text with bold/highlight from another app
+  keeps that formatting too — the HTML is converted to Slate's markdown-ish body.
+- **Paste inside a code block** stays literal: no markers are read, no fences are eaten,
+  and all lines remain in the code block. One `⌘Z` / `Ctrl+Z` undoes the whole paste and
+  restores the block you were in; `⌘Shift+Z` / `Ctrl+Y` redoes it.
 
 ## Shortcuts
 
