@@ -667,9 +667,11 @@ function pastePlain(text, literal) {
   commitEditor();
 }
 
-/* A paste is one editor undo step. Native contenteditable undo reverts the text
-   but forgets block types, so snapshot the blocks and restore them as a unit. */
+/* Editor-wide undo/redo. Native contenteditable undo only remembers text, not
+   block types, so every editor change is recorded as a {before, after} pair of
+   full block snapshots. Ctrl/Cmd+Z and friends restore those snapshots. */
 let editorUndo = [], editorRedo = [], pasting = false;
+let editorWatcherLast = null;
 function editorSnapshot() {
   const list = blocksOf();
   let b = null;
@@ -680,11 +682,48 @@ function editorSnapshot() {
   }
   const off = b ? caretOffset(b) : 0;
   return {
-    blocks: list.map(el => ({ t: blockType(el), html: el.innerHTML })),
+    blocks: list.map(el => ({ t: blockType(el), text: blockText(el), html: el.innerHTML })),
     caret: { bi: b ? Math.max(0, list.indexOf(b)) : 0, off: off == null ? 0 : off }
   };
 }
-const editorSignature = (st) => JSON.stringify(st.blocks);
+/* type + text, not innerHTML: re-rendering inline markup is not a new edit */
+const editorSignature = (st) => JSON.stringify(st.blocks.map(b => b.t + "\u0000" + b.text));
+function commitEditorChange(before, kind) {
+  if (!before) return;
+  const after = editorSnapshot();
+  if (editorSignature(before) === editorSignature(after)) return;
+  editorUndo.push({ before, after, kind: kind || "edit" });
+  editorRedo.length = 0;
+  if (editorUndo.length > 100) editorUndo.shift();
+}
+function flushEditorHistory(kind) {
+  if (!editorWatcherLast) return;
+  const cur = editorSnapshot();
+  if (editorSignature(cur) !== editorSignature(editorWatcherLast)) {
+    commitEditorChange(editorWatcherLast, kind);
+    editorWatcherLast = cur;
+  }
+}
+function resetEditorHistory() {
+  editorUndo = []; editorRedo = [];
+  editorWatcherLast = editorSnapshot();
+}
+/* catches DOM changes that do not come through an input event (formatting,
+   marker conversion, image inserts) and batches a whole paste into one step */
+const editorObserver = new MutationObserver(() => {
+  queueMicrotask(() => {
+    if (!editorWatcherLast) return;
+    const cur = editorSnapshot();
+    if (editorSignature(cur) !== editorSignature(editorWatcherLast)) {
+      commitEditorChange(editorWatcherLast);
+      editorWatcherLast = cur;
+    }
+  });
+});
+editorObserver.observe(bodyEl, {
+  subtree: true, childList: true, characterData: true,
+  attributes: true, attributeFilter: ["data-t", "class"]
+});
 function applyEditorSnapshot(st) {
   const frag = document.createDocumentFragment();
   for (const b of st.blocks) {
@@ -701,29 +740,37 @@ function applyEditorSnapshot(st) {
   const target = bodyEl.children[Math.min(st.caret.bi, bodyEl.children.length - 1)];
   if (target) setCaretOffset(target, Math.min(st.caret.off, target.textContent.length));
 }
-function pushPasteUndo(before) {
-  const rec = { before, after: editorSnapshot() };
-  editorUndo.push(rec);
-  editorRedo.length = 0;
-  /* inline rendering may settle on the next frame — keep the record in sync */
-  setTimeout(() => {
-    const cur = editorSnapshot();
-    if (editorSignature(cur) === editorSignature(rec.after)) rec.after = cur;
-  }, 0);
+function collapseEmptyBlocks() {
+  for (const el of blocksOf()) {
+    const t = blockType(el);
+    if (t !== "p" && !blockText(el).trim() && !el.querySelector("img")) setBlockType(el, "p");
+  }
+  decorateBlocks();
+  commitEditor();
+}
+function applyWithHistorySync(fn) {
+  fn();
+  /* a restore is not a new edit: keep the watcher in step with what we put back */
+  editorWatcherLast = editorSnapshot();
 }
 function undoEditorPaste() {
-  const rec = editorUndo[editorUndo.length - 1];
-  if (!rec || editorSignature(editorSnapshot()) !== editorSignature(rec.after)) return false;
-  editorUndo.pop();
-  applyEditorSnapshot(rec.before);
+  flushEditorHistory();
+  const rec = editorUndo.pop();
+  if (!rec) return false;
+  applyWithHistorySync(() => {
+    applyEditorSnapshot(rec.before);
+    /* undoing typed text that emptied a code block removes the block too;
+       undoing a paste restores the block you pasted into */
+    if (rec.kind !== "paste") collapseEmptyBlocks();
+  });
   editorRedo.push(rec);
   return true;
 }
 function redoEditorPaste() {
-  const rec = editorRedo[editorRedo.length - 1];
-  if (!rec || editorSignature(editorSnapshot()) !== editorSignature(rec.before)) return false;
-  editorRedo.pop();
-  applyEditorSnapshot(rec.after);
+  flushEditorHistory();
+  const rec = editorRedo.pop();
+  if (!rec) return false;
+  applyWithHistorySync(() => applyEditorSnapshot(rec.after));
   editorUndo.push(rec);
   return true;
 }
@@ -735,12 +782,11 @@ bodyEl.addEventListener("paste", (e) => {
   if (html && RICH_HTML_RE.test(html)) text = htmlToMarkdown(html);
   if (text === "" && !(dt && dt.types && dt.types.length)) return;
   e.preventDefault();
-  const before = editorSnapshot();
   const literal = blockType(blockOfCaret()) === "code";
   pasting = true;
   try { pastePlain(text, literal); }
   finally { pasting = false; }
-  pushPasteUndo(before);
+  flushEditorHistory("paste");
 });
 
 /* click an image to look at it — a drag-select across it should not open the viewer */
@@ -1277,6 +1323,8 @@ function renderEditor(text) {
   }
   bodyEl.replaceChildren(frag);
   decorateBlocks();
+  /* switching notes (or loading one) starts a fresh undo stream */
+  resetEditorHistory();
 }
 
 /* numbers, and the rounded ends of a code run */

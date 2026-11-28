@@ -13,10 +13,13 @@ SRC = ROOT / "index.html"
 HARNESS_DIR = ROOT / "tests" / "harness"
 
 HOOK = """
-/* TEST HOOK (injected by tests/browser_harness.py, never shipped) */
+/* TEST HOOK (injected by tests/slate_test.py, never shipped) */
 window.__slate = {
   renderEditor, serializeEditor, setBlockType, activeNote, blocksOf,
-  blockType, commitEditor, pastePlain, blockOfCaret, caretOffset, setCaretOffset
+  blockType, commitEditor, pastePlain, blockOfCaret, caretOffset, setCaretOffset,
+  editorSnapshot, editorSignature, undoEditorPaste, redoEditorPaste,
+  flushEditorHistory, resetEditorHistory, selectNote,
+  getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting })
 };
 """
 

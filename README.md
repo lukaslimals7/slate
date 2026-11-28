@@ -67,6 +67,9 @@ wrote:
 - **Paste inside a code block** stays literal: no markers are read, no fences are eaten,
   and all lines remain in the code block. One `⌘Z` / `Ctrl+Z` undoes the whole paste and
   restores the block you were in; `⌘Shift+Z` / `Ctrl+Y` redoes it.
+- **Undo/redo in the editor is per action** — typing, formatting, creating a block and
+  pasting each undo in order. Undo typed text that leaves a code block empty and the block
+  goes too; redo brings both back. Switching notes starts a fresh undo stream.
 
 ## Shortcuts
 
@@ -75,7 +78,8 @@ wrote:
 | `⌘N` / `Ctrl+N` | New note |
 | `⌘K` / `Ctrl+K` | Search |
 | `⌘S` / `Ctrl+S` | Save now (it autosaves anyway) |
-| `⌘Z` / `Shift+⌘Z` | Undo / redo a stroke (when not typing) |
+| `⌘Z` / `Ctrl+Z` | Undo the last editor action, or a stroke when not typing |
+| `⇧⌘Z` / `Ctrl+Shift+Z` / `Ctrl+Y` | Redo |
 | `Esc` | Close the notes drawer on mobile |
 
 ## Run it
