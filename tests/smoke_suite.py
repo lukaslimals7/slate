@@ -23,7 +23,7 @@ SMOKE = r'''(() => {
   const S = window.__slate, be = document.getElementById('body'), out = [];
   const check = (name, fn) => { try { const d = fn(); out.push({name, pass: d === true, detail: d === true ? '' : String(d)}); }
     catch (e) { out.push({name, pass:false, detail:String(e)}); } };
-  const reset = () => { S.renderEditor(''); S.commitEditor(); const b = be.lastElementChild;
+  const reset = () => { S.renderEditor(''); S.commitEditor(); S.flushEditorHistory(); const b = be.lastElementChild;
     const r = document.createRange(); r.selectNodeContents(b); r.collapse(false);
     const s = getSelection(); s.removeAllRanges(); s.addRange(r); be.focus(); };
   const key = (k, mods) => be.dispatchEvent(new KeyboardEvent('keydown', Object.assign({key:k, bubbles:true, cancelable:true}, mods||{})));

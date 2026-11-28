@@ -30,7 +30,7 @@ SUITE = r'''(() => {
     const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
   };
   const reset = () => {
-    S.renderEditor(''); S.commitEditor(); caretEnd(); be.focus();
+    S.renderEditor(''); S.commitEditor(); S.flushEditorHistory(); caretEnd(); be.focus();
   };
   const paste = (text, html) => {
     const dt = new DataTransfer();
@@ -54,6 +54,7 @@ SUITE = r'''(() => {
 
   check('code paste keeps every line inside the code block', () => {
     reset(); S.setBlockType(be.firstElementChild, 'code'); S.commitEditor();
+    S.flushEditorHistory();
     window.__beforeBody = S.serializeEditor(); caretEnd();
     paste('alpha\nbeta\n  gamma');
     const b = blocks();
@@ -120,7 +121,7 @@ SUITE = r'''(() => {
   });
 
   check('pasting a fence into a code block stays literal', () => {
-    reset(); S.setBlockType(be.firstElementChild, 'code'); caretEnd();
+    reset(); S.setBlockType(be.firstElementChild, 'code'); S.commitEditor(); S.flushEditorHistory(); caretEnd();
     paste('line one\n```\nline two');
     const b = blocks();
     if (b.length !== 3 || b.some(x => x.t !== 'code')) return 'blocks=' + JSON.stringify(b);
