@@ -25,6 +25,10 @@ storage, so it works offline and nothing leaves the device.
   over — hide or remove it from the chip in the corner. Images are re-encoded smaller, they
   persist with the note, and they never leave the device.
 - **Three layouts** — Write (text only), Split (both), Draw (canvas only). Remembered.
+- **Export any note** — the ⇩ button on a note (or in the top bar) saves it as
+  **Markdown**, **plain text**, **PDF** or **Word (.docx)**, with its images embedded.
+  No dialog, no server: the files are built in the page. There is also *Copy as markdown*
+  and the drawing's own PNG export.
 - **Share by link** — the whole note, drawing included, is deflate-compressed into the
   URL hash. Send it; it opens as a note on the other side. No server involved. Big images
   won't fit in a URL — use Export all for those.
@@ -70,6 +74,29 @@ wrote:
 - **Undo/redo in the editor is per action** — typing, formatting, creating a block and
   pasting each undo in order. Undo typed text that leaves a code block empty and the block
   goes too; redo brings both back. Switching notes starts a fresh undo stream.
+
+## Export
+
+Every note has its own export button (the ⇩ that appears when you hover a note in the
+sidebar); the top bar has one for the open note. Pick a format and the file lands in your
+downloads — no print dialog, no server, no dependency:
+
+| Format | What you get |
+|---|---|
+| `.md` | The note as markdown: title, headings, lists, fences and inline markers. Images are inlined as data URLs so the file is self-contained. |
+| `.txt` | Plain text: markers stripped, code kept as-is, `[image]` where a picture was. |
+| `.pdf` | A real A4 PDF written by the page itself: title, headings, bold/italic/highlight/inline code, code blocks on a soft band, lists, links, and images embedded as JPEGs. |
+| `.docx` | A real Word document (OOXML in a zip): Title/Heading 1–3 styles, bullet and numbered lists, a Code Block style, bold/italic/highlight/inline-code runs, and images in `word/media`. |
+
+Notes:
+
+- PDF uses the standard Helvetica/Courier fonts, so it needs no font embedding and opens
+  anywhere. Characters outside WinAnsi are dropped (typographic quotes, dashes and bullets
+  are mapped).
+- DOCX images are rasterised to PNG up to 1400 px wide; PDF images to JPEG at the same size.
+- Sketches (the pen canvas) are not part of these four exports — use the canvas **PNG**
+  button when you need the drawing itself.
+- Everything is generated on your device. Nothing about an export goes to a server.
 
 ## Shortcuts
 

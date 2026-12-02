@@ -91,6 +91,15 @@
   .note-item.active{background:var(--active)}
   .note-item.active::before{content:""; position:absolute; left:0; top:11px; bottom:11px; width:2px; border-radius:2px; background:var(--accent)}
   .note-item .t{font-size:13px; font-weight:500; letter-spacing:-.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px}
+  .note-row{position:relative}
+  .note-exp{
+    position:absolute; right:7px; top:7px; width:24px; height:24px; border-radius:6px;
+    color:var(--faint); font-size:12px; display:grid; place-items:center; opacity:0;
+    transition:opacity .12s, background .12s, color .12s; z-index:2;
+  }
+  .note-row:hover .note-exp, .note-exp:focus-visible{opacity:1}
+  .note-exp:hover{background:var(--hover); color:var(--ink)}
+  @media (pointer: coarse){ .note-exp{opacity:.55} }
   .note-item .s{font-size:12px; color:var(--muted); line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:1px}
   .note-item .d{font-size:10.5px; color:var(--faint); margin-top:4px; letter-spacing:.02em}
   .empty-list{padding:26px 16px; color:var(--faint); font-size:12.5px; line-height:1.6; text-align:center}
@@ -204,6 +213,29 @@
   .lightbox{position:fixed; inset:0; display:none; place-items:center; padding:5vh 5vw; background:rgba(20,19,16,.84); z-index:80}
   .lightbox.show{display:grid}
   .lightbox img{max-width:100%; max-height:90vh; border-radius:10px; box-shadow:0 24px 70px rgba(0,0,0,.5); background:var(--paper)}
+  /* export menu — one popover for every note */
+  .xmenu{
+    position:fixed; z-index:75; min-width:184px; padding:5px; border-radius:11px;
+    background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow);
+    display:none; flex-direction:column; gap:1px;
+  }
+  .xmenu.show{display:flex}
+  .xmenu button{
+    display:flex; align-items:center; gap:9px; width:100%; padding:7px 9px; border-radius:7px;
+    font-size:12.5px; color:var(--ink); text-align:left; transition:background .1s;
+  }
+  .xmenu button:hover{background:var(--hover)}
+  .xmenu .tag{
+    margin-left:auto; font-size:10px; color:var(--faint); letter-spacing:.03em;
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .xmenu .x-ico{width:15px; text-align:center; color:var(--muted); font-size:11px; flex:0 0 auto}
+  .xmenu hr{border:0; border-top:1px solid var(--line); margin:4px 6px}
+  .xmenu .x-title{
+    padding:6px 9px 7px; font-size:10.5px; color:var(--faint); letter-spacing:.03em;
+    border-bottom:1px solid var(--line); margin-bottom:4px; text-transform:uppercase;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
 
   .status{display:flex; align-items:center; gap:8px; padding:0 16px; border-top:1px solid var(--line); background:var(--panel); font-size:11.5px; color:var(--muted); letter-spacing:.01em}
   .status .grow{flex:1}
@@ -348,6 +380,7 @@
           <button data-mode="split">Split</button>
           <button data-mode="draw">Draw</button>
         </div>
+        <button class="icon-btn" id="exportBtn" title="Export this note" aria-label="Export this note">⇩</button>
         <button class="icon-btn" id="shareBtn" title="Copy link to this note">↗</button>
         <button class="icon-btn danger" id="deleteBtn" title="Delete note">✕</button>
       </div>
@@ -414,6 +447,7 @@
 </div>
 <div class="toast" id="toast"></div>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview"><img id="lightboxImg" alt=""></div>
+<div class="xmenu" id="xmenu" role="menu" aria-label="Export this note"></div>
 <script>
 (() => {
 "use strict";
@@ -537,6 +571,8 @@ function renderList() {
   }
   const frag = document.createDocumentFragment();
   for (const n of list) {
+    const row = document.createElement("div");
+    row.className = "note-row";
     const b = document.createElement("button");
     b.className = "note-item" + (n.id === activeId ? " active" : "");
     b.dataset.id = n.id;
@@ -545,7 +581,19 @@ function renderList() {
     const d = document.createElement("div"); d.className = "d"; d.textContent = relTime(n.updated);
     b.append(t, s, d);
     b.addEventListener("click", () => selectNote(n.id));
-    frag.appendChild(b);
+    const ex = document.createElement("button");
+    ex.className = "note-exp";
+    ex.type = "button";
+    ex.title = "Export this note";
+    ex.setAttribute("aria-label", "Export " + (n.title.trim() || "Untitled"));
+    ex.textContent = "⇩";
+    ex.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (xmenuTarget === n.id) { closeExportMenu(); return; }
+      openExportMenu(ex, n.id);
+    });
+    row.append(b, ex);
+    frag.appendChild(row);
   }
   notesEl.appendChild(frag);
 }
@@ -1943,6 +1991,22 @@ searchEl.addEventListener("keydown", (e) => {
   if (e.key === "Enter") { const first = notesEl.querySelector(".note-item"); if (first) first.click(); }
 });
 
+$("exportBtn").addEventListener("click", (e) => {
+  const n = activeNote();
+  if (!n) return;
+  if (xmenuTarget === n.id) { closeExportMenu(); return; }
+  openExportMenu(e.currentTarget, n.id);
+});
+document.addEventListener("pointerdown", (e) => {
+  const m = $("xmenu");
+  if (!m || !m.classList.contains("show")) return;
+  if (m.contains(e.target)) return;
+  if (e.target.closest && e.target.closest(".note-exp, #exportBtn")) return;
+  closeExportMenu();
+});
+window.addEventListener("resize", closeExportMenu);
+window.addEventListener("scroll", closeExportMenu, true);
+
 /* ---------- import / export ---------- */
 function download(name, text, type = "application/json") {
   const blob = new Blob([text], { type });
@@ -1988,6 +2052,686 @@ $("fileInput").addEventListener("change", async (e) => {
     e.target.value = "";
   }
 });
+
+/* ---------- export: markdown, text, PDF, Word ---------- */
+const EXPORT_FORMATS = [
+  { id: "md",   label: "Markdown",   ext: "md",  mime: "text/markdown", ico: "¶" },
+  { id: "txt",  label: "Plain text", ext: "txt", mime: "text/plain",    ico: "≡" },
+  { id: "pdf",  label: "PDF",        ext: "pdf", mime: "application/pdf",ico: "▤" },
+  { id: "docx", label: "Word",       ext: "docx",mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ico: "▦" }
+];
+
+/* inline markdown in one pass: code, bold, mark, italic, image, link */
+function parseInline(text) {
+  const runs = [];
+  const re = /`([^`]+)`|\*\*([^*]+)\*\*|==([^=]+)==|\*([^*\n]+)\*|!\[image\]\(slateimg:([a-z0-9]+)\)|((?:https?:\/\/|www\.)[^\s<>"']+)/gi;
+  let last = 0, m;
+  const push = (t, extra) => runs.push(Object.assign({ t: t }, extra || {}));
+  while ((m = re.exec(text))) {
+    if (m.index > last) push(text.slice(last, m.index), null);
+    if (m[1] != null) push(m[1], { c: 1 });
+    else if (m[2] != null) push(m[2], { b: 1 });
+    else if (m[3] != null) push(m[3], { mk: 1 });
+    else if (m[4] != null) push(m[4], { i: 1 });
+    else if (m[5] != null) push("", { img: m[5] });
+    else {
+      let url = m[6], tail = (/[.,;:!?)\]}"']+$/.exec(url) || [""])[0];
+      if (tail) url = url.slice(0, -tail.length);
+      push(url || m[6], { link: url || m[6] });
+      if (tail) push(tail, null);
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) push(text.slice(last), null);
+  return runs;
+}
+/* the stored body is markdown-ish: split it into the blocks an exporter needs.
+   images become their own block so every format can place them properly. */
+function noteDoc(n) {
+  const title = String((n && n.title) || "").trim();
+  const body = String((n && n.body) || "");
+  const blocks = [];
+  let code = null;
+  const pushRuns = (type, runs) => {
+    let buf = [];
+    const flush = () => { if (buf.length) blocks.push({ type: type, runs: buf }); buf = []; };
+    for (const r of runs) {
+      if (r.img) { flush(); blocks.push({ type: "img", id: r.img }); continue; }
+      buf.push(r);
+    }
+    flush();
+  };
+  for (const line of body.split("\n")) {
+    if (/^```/.test(line)) {
+      if (code) { blocks.push(code); code = null; }
+      else code = { type: "code", lines: [] };
+      continue;
+    }
+    if (code) { code.lines.push(line); continue; }
+    let m;
+    if ((m = /^(#{1,3})\s+(.*)$/.exec(line))) pushRuns("h" + m[1].length, parseInline(m[2]));
+    else if ((m = /^[-*]\s+(.*)$/.exec(line))) pushRuns("ul", parseInline(m[1]));
+    else if ((m = /^\d+[.)]\s+(.*)$/.exec(line))) pushRuns("ol", parseInline(m[1]));
+    else pushRuns("p", parseInline(line));
+  }
+  if (code) blocks.push(code);
+  return { title, blocks };
+}
+const runText = (runs) => runs.map(r => r.t).join("");
+/* markdown export keeps the markers, so the file re-imports the same way */
+const runMarkdown = (runs) => runs.map(r => {
+  if (r.b) return "**" + r.t + "**";
+  if (r.i) return "*" + r.t + "*";
+  if (r.mk) return "==" + r.t + "==";
+  if (r.c) return "`" + r.t + "`";
+  return r.t;
+}).join("");
+function docMarkdown(doc, n) {
+  const out = [];
+  if (doc.title) out.push("# " + doc.title, "");
+  let listCount = 0;
+  for (const b of doc.blocks) {
+    if (b.type === "code") { out.push("```"); out.push(...b.lines); out.push("```"); continue; }
+    if (b.type === "img") {
+      const src = noteImageSrc(b.id, n);
+      out.push(src ? "![image](" + src + ")" : "![image]()");
+      continue;
+    }
+    const text = runMarkdown(b.runs);
+    if (b.type === "ul") { listCount = 0; out.push("- " + text); }
+    else if (b.type === "ol") { listCount++; out.push(listCount + ". " + text); }
+    else if (b.type === "p") out.push(text);
+    else out.push("#".repeat(Number(b.type.slice(1))) + " " + text);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
+function docPlain(doc) {
+  const out = [];
+  if (doc.title) out.push(doc.title, "");
+  for (const b of doc.blocks) {
+    if (b.type === "code") { out.push(...b.lines); out.push(""); continue; }
+    if (b.type === "img") { out.push("[image]"); continue; }
+    const text = runText(b.runs);
+    if (b.type === "ul" || b.type === "ol") out.push("• " + text);
+    else out.push(text);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
+}
+
+/* images: notes keep them as data urls, so turn one into bytes + size */
+function loadImageEl(src) {
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error("image"));
+    im.src = src;
+  });
+}
+function dataUrlBytes(src) {
+  const comma = String(src).indexOf(",");
+  const b64 = String(src).slice(comma + 1);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function rasterize(src, maxW) {
+  const im = await loadImageEl(src);
+  const scale = Math.min(1, (maxW || 1600) / im.naturalWidth);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(im.naturalWidth * scale));
+  c.height = Math.max(1, Math.round(im.naturalHeight * scale));
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(im, 0, 0, c.width, c.height);
+  return { canvas: c, w: c.width, h: c.height };
+}
+function canvasBytes(canvas, mime, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) { reject(new Error("encode")); return; }
+      blob.arrayBuffer().then((buf) => resolve({ bytes: new Uint8Array(buf), mime: mime }));
+    }, mime, quality);
+  });
+}
+function noteImageSrc(id, n) {
+  const hit = n && n.images ? n.images.find(i => i.id === id) : null;
+  return (hit && hit.src) || imgPool.get(id) || "";
+}
+
+/* ---------- PDF (written by hand — no libraries, stays offline) ---------- */
+const PDF_FONTS = { regular: "F1", bold: "F2", italic: "F3", mono: "F4", monoBold: "F5" };
+const PDF_TRANSLIT = {
+  "\u2018": 0x91, "\u2019": 0x92, "\u201c": 0x93, "\u201d": 0x94,
+  "\u2013": 0x96, "\u2014": 0x97, "\u2022": 0x95, "\u2026": 0x85, "\u00a0": 0x20
+};
+/* PDF text is WinAnsi: map what we can, drop the rest */
+function pdfBytes(str) {
+  const out = [];
+  for (const ch of String(str)) {
+    let code = ch.codePointAt(0);
+    if (PDF_TRANSLIT[ch] != null) code = PDF_TRANSLIT[ch];
+    else if (code > 255) code = 63;
+    out.push(code);
+  }
+  return out;
+}
+function pdfEscape(str) {
+  const bytes = pdfBytes(str);
+  let out = "";
+  for (const b of bytes) {
+    if (b === 40 || b === 41 || b === 92) out += "\\" + String.fromCharCode(b);
+    else if (b < 32 || b > 126) out += "\\" + b.toString(8).padStart(3, "0");
+    else out += String.fromCharCode(b);
+  }
+  return out;
+}
+function buildPdf(doc, images) {
+  const PAGE_W = 595.28, PAGE_H = 841.89, M = 54;
+  const CW = PAGE_W - M * 2;
+  const measure = document.createElement("canvas").getContext("2d");
+  const cssFont = (kind, size) => {
+    if (kind === "mono" || kind === "monoBold") return size + "px monospace";
+    return size + "px " + (kind === "bold" ? "Helvetica-Bold, Arial, sans-serif" :
+      kind === "italic" ? "Helvetica-Oblique, Arial, sans-serif" : "Helvetica, Arial, sans-serif");
+  };
+  const widthOf = (text, kind, size) => { measure.font = cssFont(kind, size); return measure.measureText(text).width; };
+  const pages = [];
+  let ops = [], y = PAGE_H - M;
+  const newPage = () => { pages.push(ops); ops = []; y = PAGE_H - M; };
+  const need = (h) => { if (y - h < M) newPage(); };
+  const text = (str, x, yy, size, kind) => {
+    ops.push("BT /" + PDF_FONTS[kind] + " " + size + " Tf 1 0 0 1 " + x.toFixed(2) + " " + yy.toFixed(2) + " Tm (" + pdfEscape(str) + ") Tj ET");
+  };
+  /* rectangles must not leak their fill colour into the text that follows */
+  const rect = (x, yy, w, h, color) => {
+    ops.push("q " + color + " rg " + x.toFixed(2) + " " + yy.toFixed(2) + " " + w.toFixed(2) + " " + h.toFixed(2) + " re f Q");
+  };
+  /* wrap a run list into lines of positioned words */
+  const layout = (runs, size, indent) => {
+    const words = [];
+    for (const r of runs) {
+      const kind = r.c ? "mono" : r.b ? "bold" : r.i ? "italic" : "regular";
+      const parts = String(r.t).split(/(\s+)/);
+      for (const p of parts) if (p !== "") words.push({ w: p, kind, r });
+    }
+    const lines = [];
+    let line = [], lw = 0;
+    for (const word of words) {
+      const ww = widthOf(word.w, word.kind, size);
+      if (/^\s+$/.test(word.w)) { if (line.length) { line.push(word); lw += ww; } continue; }
+      if (lw + ww > CW - indent && line.length) { lines.push({ words: line, w: lw }); line = []; lw = 0; }
+      line.push(word); lw += ww;
+    }
+    if (line.length) lines.push({ words: line, w: lw });
+    return lines;
+  };
+  const drawLines = (lines, size, indent, leading, style) => {
+    for (const ln of lines) {
+      need(leading);
+      let x = M + indent;
+      for (const word of ln.words) {
+        if (/^\s+$/.test(word.w)) { x += widthOf(word.w, word.kind, size); continue; }
+        const ww = widthOf(word.w, word.kind, size);
+        if (word.r.c) rect(x - 1.5, y - size * 0.26, ww + 3, size * 1.16, "0.94 0.93 0.90");
+        if (word.r.mk) rect(x - 1, y - size * 0.25, ww + 2, size * 1.18, "0.85 0.75 0.35");
+        if (word.r.link) {
+          rect(x, y - size * 0.18, ww, 0.6, "0.4 0.5 0.7");
+          text(word.w, x, y, size, word.kind);
+        } else text(word.w, x, y, size, word.kind);
+        x += ww;
+      }
+      y -= leading;
+    }
+  };
+  if (doc.title) {
+    const lines = layout([{ t: doc.title }], 21, 0);
+    drawLines(lines, 21, 0, 26, "title");
+    y -= 4;
+    rect(M, y + 10, CW, 0.8, "0.8 0.78 0.74");
+    y -= 10;
+  }
+  let listCount = 0;
+  for (const b of doc.blocks) {
+    if (b.type === "code") {
+      const size = 9.5, leading = 13, pad = 7;
+      const total = b.lines.length * leading + pad * 2;
+      if (total > PAGE_H - M * 2) {
+        /* too tall for one page: flow it, keeping the full-width band */
+        for (const line of b.lines) {
+          need(leading + pad);
+          rect(M - 8, y - leading - 2, CW + 16, leading + pad, "0.965 0.955 0.935");
+          text(line, M, y - pad, size, "mono");
+          y -= leading + pad;
+        }
+        y -= 6;
+        continue;
+      }
+      need(total + 4);
+      /* one continuous block: full-width background, then the lines */
+      rect(M - 8, y - total + leading - 2, CW + 16, total, "0.965 0.955 0.935");
+      y -= pad;
+      for (const line of b.lines) {
+        text(line, M, y, size, "mono");
+        y -= leading;
+      }
+      y -= pad + 6;
+      continue;
+    }
+    if (b.type === "img") {
+      const im = images.find(i => i.id === b.id);
+      if (!im) continue;
+      const scale = Math.min(1, CW / (im.w * 0.75), 380 / (im.h * 0.75));
+      const dw = im.w * 0.75 * scale, dh = im.h * 0.75 * scale;
+      need(dh + 10);
+      rect(M - 2, y - dh - 4, dw + 4, dh + 8, "0.97 0.96 0.94");
+      ops.push("q " + dw.toFixed(2) + " 0 0 " + dh.toFixed(2) + " " + M.toFixed(2) + " " + (y - dh).toFixed(2) + " cm /Im" + im.name + " Do Q");
+      y -= dh + 14;
+      continue;
+    }
+    if (b.type === "ul" || b.type === "ol") {
+      if (b.type === "ol") listCount++;
+      else listCount = 0;
+      const prefix = b.type === "ul" ? "• " : listCount + ". ";
+      const size = 10.5;
+      const lines = layout([{ t: prefix }].concat(b.runs), size, 16);
+      drawLines(lines, size, 16, 15, "li");
+      continue;
+    }
+    const size = b.type === "h1" ? 17 : b.type === "h2" ? 14.5 : b.type === "h3" ? 12.5 : 10.5;
+    const leading = b.type === "h1" ? 23 : b.type === "h2" ? 19 : b.type === "h3" ? 16 : 15;
+    if (b.type !== "p") y -= b.type === "h1" ? 6 : 4;
+    const lines = layout(b.runs, size, 0);
+    drawLines(lines, size, 0, leading, b.type);
+    if (b.type !== "p") y -= 4;
+    else y -= 3;
+  }
+  pages.push(ops);
+  /* assemble the file */
+  const objects = [];
+  const add = (body) => { objects.push(body); return objects.length; };
+  const fontIds = {};
+  for (const key of ["F1", "F2", "F3", "F4", "F5"]) fontIds[key] = null;
+  const catalogId = add(null), pagesId = add(null);
+  const fontObjs = {};
+  const fontSpec = {
+    F1: ["Helvetica", "regular"], F2: ["Helvetica-Bold", "bold"], F3: ["Helvetica-Oblique", "italic"],
+    F4: ["Courier", "mono"], F5: ["Courier-Bold", "monoBold"]
+  };
+  for (const key of Object.keys(fontSpec)) {
+    fontObjs[key] = add("<< /Type /Font /Subtype /Type1 /BaseFont /" + fontSpec[key][0] + " /Encoding /WinAnsiEncoding >>");
+  }
+  const imageObjs = {};
+  for (const im of images) {
+    const raw = im.jpeg;
+    const dict = "<< /Type /XObject /Subtype /Image /Width " + im.w + " /Height " + im.h +
+      " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + raw.length + " >>\nstream\n";
+    const head = new TextEncoder().encode(dict);
+    const tail = new TextEncoder().encode("\nendstream");
+    const bytes = new Uint8Array(head.length + raw.length + tail.length);
+    bytes.set(head, 0); bytes.set(raw, head.length); bytes.set(tail, head.length + raw.length);
+    imageObjs[im.name] = add(bytes);
+  }
+  const pageIds = [], contentIds = [];
+  for (const pageOps of pages) {
+    const stream = new TextEncoder().encode(pageOps.join("\n"));
+    const dict = new TextEncoder().encode("<< /Length " + stream.length + " >>\nstream\n");
+    const tail = new TextEncoder().encode("\nendstream");
+    const bytes = new Uint8Array(dict.length + stream.length + tail.length);
+    bytes.set(dict, 0); bytes.set(stream, dict.length); bytes.set(tail, dict.length + stream.length);
+    contentIds.push(add(bytes));
+  }
+  const xobj = Object.keys(imageObjs).map(k => "/Im" + k + " " + imageObjs[k] + " 0 R").join(" ");
+  for (let i = 0; i < pages.length; i++) {
+    const res = "<< /Font << " + Object.keys(fontObjs).map(k => "/" + k + " " + fontObjs[k] + " 0 R").join(" ") +
+      " >>" + (xobj ? " /XObject << " + xobj + " >>" : "") + " >>";
+    pageIds.push(add("<< /Type /Page /Parent " + pagesId + " 0 R /MediaBox [0 0 " + PAGE_W + " " + PAGE_H + "] /Resources " + res + " /Contents " + contentIds[i] + " 0 R >>"));
+  }
+  objects[catalogId - 1] = "<< /Type /Catalog /Pages " + pagesId + " 0 R >>";
+  objects[pagesId - 1] = "<< /Type /Pages /Kids [" + pageIds.map(id => id + " 0 R").join(" ") + "] /Count " + pageIds.length + " >>";
+  /* serialize with an xref table */
+  const enc = new TextEncoder();
+  const chunks = [];
+  let offset = 0;
+  const push = (bytes) => { chunks.push(bytes); offset += bytes.length; };
+  push(enc.encode("%PDF-1.4\n%âãÏÓ\n"));
+  const offsets = [];
+  objects.forEach((body, i) => {
+    offsets.push(offset);
+    const head = enc.encode((i + 1) + " 0 obj\n");
+    const tail = enc.encode("\nendobj\n");
+    push(head);
+    push(typeof body === "string" ? enc.encode(body) : body);
+    push(tail);
+  });
+  const xrefStart = offset;
+  let xref = "xref\n0 " + (objects.length + 1) + "\n0000000000 65535 f \n";
+  for (const off of offsets) xref += String(off).padStart(10, "0") + " 00000 n \n";
+  xref += "trailer\n<< /Size " + (objects.length + 1) + " /Root " + catalogId + " 0 R >>\nstartxref\n" + xrefStart + "\n%%EOF\n";
+  push(enc.encode(xref));
+  const total = chunks.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) { out.set(c, at); at += c.length; }
+  return out;
+}
+
+/* ---------- DOCX (a zip of XML parts, written by hand) ---------- */
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+/* zip with stored (uncompressed) entries — Word opens these fine */
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const u16 = (v) => [v & 255, (v >>> 8) & 255];
+  const u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const f of files) {
+    const name = enc.encode(f.name);
+    const data = typeof f.data === "string" ? enc.encode(f.data) : f.data;
+    const crc = crc32(data);
+    const head = [].concat([80, 75, 3, 4], u16(20), u16(0), u16(0), u16(0), u16(0),
+      u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0));
+    const headBytes = new Uint8Array(head);
+    parts.push(headBytes, name, data);
+    central.push({ name, crc, size: data.length, offset });
+    offset += headBytes.length + name.length + data.length;
+  }
+  const cdStart = offset;
+  for (const e of central) {
+    const head = new Uint8Array([].concat([80, 75, 1, 2], u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+      u32(e.crc), u32(e.size), u32(e.size), u16(e.name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(e.offset)));
+    parts.push(head, e.name);
+    offset += head.length + e.name.length;
+  }
+  const end = new Uint8Array([].concat([80, 75, 5, 6], u16(0), u16(0), u16(central.length), u16(central.length),
+    u32(offset - cdStart), u32(cdStart), u16(0)));
+  parts.push(end);
+  const total = parts.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+/* XML entities are built from char codes so no tool can rewrite them */
+const XML_AMP = String.fromCharCode(38) + "amp;";
+const XML_LT = String.fromCharCode(38) + "lt;";
+const XML_GT = String.fromCharCode(38) + "gt;";
+const XML_QUOT = String.fromCharCode(38) + "quot;";
+const xmlEsc = (s) => String(s)
+  .replace(/&/g, XML_AMP)
+  .replace(/</g, XML_LT)
+  .replace(/>/g, XML_GT)
+  .replace(/"/g, XML_QUOT);
+function docxRuns(runs, extra) {
+  let out = "";
+  for (const r of runs) {
+    const props = [];
+    if (r.b) props.push("<w:b/>");
+    if (r.i) props.push("<w:i/>");
+    if (r.mk) props.push('<w:highlight w:val="yellow"/>');
+    if (r.c) props.push('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>');
+    if (r.link) props.push('<w:color w:val="2A4B8D"/><w:u w:val="single"/>');
+    if (extra) props.push(extra);
+    const rPr = props.length ? "<w:rPr>" + props.join("") + "</w:rPr>" : "";
+    out += "<w:r>" + rPr + '<w:t xml:space="preserve">' + xmlEsc(r.t) + "</w:t></w:r>";
+  }
+  return out;
+}
+function buildDocx(doc, images) {
+  const files = [];
+  const rels = [];
+  let imgCount = 0;
+  const imageRel = {};
+  for (const im of images) {
+    imgCount++;
+    const name = "image" + imgCount + ".png";
+    imageRel[im.id] = { name, rid: "rIdImg" + imgCount, docPr: imgCount };
+    rels.push('<Relationship Id="rIdImg' + imgCount + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/' + name + '"/>');
+    files.push({ name: "word/media/" + name, data: im.png });
+  }
+  const body = [];
+  if (doc.title) {
+    body.push('<w:p><w:pPr><w:pStyle w:val="Title"/></w:pPr>' + docxRuns([{ t: doc.title }]) + "</w:p>");
+  }
+  let listCount = 0;
+  for (const b of doc.blocks) {
+    if (b.type === "code") {
+      for (const line of b.lines) {
+        body.push('<w:p><w:pPr><w:pStyle w:val="CodeBlock"/></w:pPr>' +
+          docxRuns([{ t: line || " " }], '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="19"/>') + "</w:p>");
+      }
+      body.push('<w:p><w:pPr><w:spacing w:after="120"/></w:pPr></w:p>');
+      continue;
+    }
+    if (b.type === "img") {
+      const rel = imageRel[b.id];
+      if (!rel) continue;
+      const im = images.find(i => i.id === b.id);
+      const cx = Math.min(5943600, im.w * 9525);
+      const cy = Math.round(cx * (im.h / im.w));
+      const docPrId = rel.docPr;
+      body.push('<w:p><w:pPr><w:spacing w:after="160"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing>' +
+        '<wp:inline distT="0" distB="0" distL="0" distR="0">' +
+        '<wp:extent cx="' + cx + '" cy="' + cy + '"/>' +
+        '<wp:docPr id="' + docPrId + '" name="Picture ' + docPrId + '"/>' +
+        '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+        '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+        '<pic:nvPicPr><pic:cNvPr id="' + docPrId + '" name="' + rel.name + '"/><pic:cNvPicPr/></pic:nvPicPr>' +
+        '<pic:blipFill><a:blip r:embed="' + rel.rid + '"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>' +
+        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm>' +
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>' +
+        "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>");
+      continue;
+    }
+    if (b.type === "ul" || b.type === "ol") {
+      if (b.type === "ol") listCount++;
+      else listCount = 0;
+      const numId = b.type === "ul" ? 1 : 2;
+      body.push('<w:p><w:pPr><w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="' + numId + '"/></w:numPr></w:pPr>' +
+        docxRuns(b.runs) + "</w:p>");
+      continue;
+    }
+    const style = b.type === "h1" ? "Heading1" : b.type === "h2" ? "Heading2" : b.type === "h3" ? "Heading3" : null;
+    if (style) body.push('<w:p><w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' + docxRuns(b.runs) + "</w:p>");
+    else body.push("<w:p>" + docxRuns(b.runs) + "</w:p>");
+  }
+  const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" ' +
+    'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" ' +
+    'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" ' +
+    'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">' +
+    "<w:body>" + body.join("") +
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>' +
+    "</w:body></w:document>";
+  const stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:qFormat/>' +
+    '<w:pPr><w:spacing w:after="200"/></w:pPr><w:rPr><w:b/><w:sz w:val="44"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:qFormat/>' +
+    '<w:pPr><w:spacing w:before="240" w:after="80"/></w:pPr><w:rPr><w:b/><w:sz w:val="34"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:qFormat/>' +
+    '<w:pPr><w:spacing w:before="200" w:after="60"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:qFormat/>' +
+    '<w:pPr><w:spacing w:before="160" w:after="40"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="CodeBlock"><w:name w:val="Code Block"/><w:basedOn w:val="Normal"/>' +
+    '<w:pPr><w:shd w:val="clear" w:fill="F5F3EC"/><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="180"/></w:pPr>' +
+    '<w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/><w:sz w:val="19"/></w:rPr></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/>' +
+    '<w:pPr><w:spacing w:after="40"/><w:ind w:left="720"/><w:contextualSpacing/></w:pPr></w:style>' +
+    "</w:styles>";
+  const numberingXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0">' +
+    '<w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="•"/><w:lvlJc w:val="left"/>' +
+    '<w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr>' +
+    '<w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol" w:hint="default"/></w:rPr></w:lvl></w:abstractNum>' +
+    '<w:abstractNum w:abstractNumId="1"><w:multiLevelType w:val="singleLevel"/><w:lvl w:ilvl="0">' +
+    '<w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/><w:lvlJc w:val="left"/>' +
+    '<w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum>' +
+    '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>' +
+    '<w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>' +
+    "</w:numbering>";
+  const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Default Extension="png" ContentType="image/png"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' +
+    "</Types>";
+  const rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+    "</Relationships>";
+  const docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '<Relationship Id="rIdNum" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>' +
+    rels.join("") + "</Relationships>";
+  files.push({ name: "[Content_Types].xml", data: contentTypes });
+  files.push({ name: "_rels/.rels", data: rootRels });
+  files.push({ name: "word/document.xml", data: documentXml });
+  files.push({ name: "word/_rels/document.xml.rels", data: docRels });
+  files.push({ name: "word/styles.xml", data: stylesXml });
+  files.push({ name: "word/numbering.xml", data: numberingXml });
+  return zipStore(files);
+}
+
+/* ---------- the export menu ---------- */
+let xmenuTarget = null;
+function closeExportMenu() {
+  const m = $("xmenu");
+  if (m) m.classList.remove("show");
+  xmenuTarget = null;
+}
+function openExportMenu(anchor, noteId) {
+  const m = $("xmenu");
+  const n = notes.find(x => x.id === noteId);
+  if (!m || !n) return;
+  xmenuTarget = noteId;
+  m.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "x-title";
+  head.textContent = (n.title || "Untitled").slice(0, 28);
+  m.appendChild(head);
+  for (const f of EXPORT_FORMATS) {
+    const b = document.createElement("button");
+    const ico = document.createElement("span");
+    ico.className = "x-ico";
+    ico.textContent = f.ico;
+    const label = document.createElement("span");
+    label.textContent = f.label;
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = "." + f.ext;
+    b.append(ico, label, tag);
+    b.addEventListener("click", () => { closeExportMenu(); exportNote(n, f.id); });
+    m.appendChild(b);
+  }
+  const hr = document.createElement("hr");
+  m.appendChild(hr);
+  const copyBtn = document.createElement("button");
+  const cico = document.createElement("span");
+  cico.className = "x-ico";
+  cico.textContent = "⧉";
+  const clabel = document.createElement("span");
+  clabel.textContent = "Copy as markdown";
+  const ctag = document.createElement("span");
+  ctag.className = "tag";
+  ctag.textContent = "clipboard";
+  copyBtn.append(cico, clabel, ctag);
+  copyBtn.addEventListener("click", async () => {
+    closeExportMenu();
+    const text = docMarkdown(noteDoc(n), n);
+    try { await navigator.clipboard.writeText(text); toast("Markdown copied."); }
+    catch (err) { toast("Couldn't copy. Use the .md export instead."); }
+  });
+  m.appendChild(copyBtn);
+  m.classList.add("show");
+  const r = anchor.getBoundingClientRect();
+  const mw = m.offsetWidth, mh = m.offsetHeight;
+  let left = r.right - mw, top = r.bottom + 6;
+  if (left < 8) left = 8;
+  if (left + mw > window.innerWidth - 8) left = window.innerWidth - mw - 8;
+  if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+  m.style.left = left + "px";
+  m.style.top = top + "px";
+}
+async function exportNote(n, fmt) {
+  if (!n) return;
+  const doc = noteDoc(n);
+  const base = ((n.title || "note").trim().replace(/[^\w\s-]+/g, "").replace(/\s+/g, "-").slice(0, 60) || "note");
+  const stamp = new Date().toISOString().slice(0, 10);
+  try {
+    if (fmt === "md") {
+      download(base + "-" + stamp + ".md", docMarkdown(doc, n), "text/markdown");
+      toast("Markdown saved.");
+      return;
+    }
+    if (fmt === "txt") {
+      download(base + "-" + stamp + ".txt", docPlain(doc), "text/plain");
+      toast("Text saved.");
+      return;
+    }
+    /* images first: both binary formats embed them */
+    const images = [];
+    let name = 0;
+    for (const b of doc.blocks) {
+      if (b.type !== "img") continue;
+      const src = noteImageSrc(b.id, n);
+      if (!src) continue;
+      try {
+        const ras = await rasterize(src, 1400);
+        if (fmt === "pdf") {
+          const jpg = await canvasBytes(ras.canvas, "image/jpeg", 0.86);
+          images.push({ id: b.id, name: ++name, w: ras.w, h: ras.h, jpeg: jpg.bytes });
+        } else {
+          const png = await canvasBytes(ras.canvas, "image/png");
+          images.push({ id: b.id, name: ++name, w: ras.w, h: ras.h, png: png.bytes });
+        }
+      } catch (err) { /* a broken image just gets left out */ }
+    }
+    if (fmt === "pdf") {
+      const bytes = buildPdf(doc, images);
+      downloadBytes(base + "-" + stamp + ".pdf", bytes, "application/pdf");
+      toast("PDF saved.");
+    } else {
+      const bytes = buildDocx(doc, images);
+      downloadBytes(base + "-" + stamp + ".docx", bytes,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      toast("Word document saved.");
+    }
+  } catch (err) {
+    toast("Export failed — " + (err && err.message ? err.message : "unknown error"));
+  }
+}
+function downloadBytes(name, bytes, type) {
+  const blob = new Blob([bytes], { type: type });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 
 /* ---------- share ---------- */
 function b64url(bytes) {
@@ -2149,6 +2893,7 @@ document.addEventListener("keydown", (e) => {
     if (e.shiftKey) redo(); else undo();
   }
   else if (e.key === "Escape") {
+    if ($("xmenu").classList.contains("show")) { closeExportMenu(); return; }
     if (lightbox.classList.contains("show")) { closeLightbox(); return; }
     if (sidebar.classList.contains("open")) closeDrawer();
     else if (document.activeElement && document.activeElement.blur) document.activeElement.blur();

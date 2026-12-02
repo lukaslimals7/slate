@@ -19,6 +19,7 @@ window.__slate = {
   blockType, commitEditor, pastePlain, blockOfCaret, caretOffset, setCaretOffset,
   editorSnapshot, editorSignature, undoEditorPaste, redoEditorPaste,
   flushEditorHistory, resetEditorHistory, selectNote,
+  noteDoc, docMarkdown, docPlain, parseInline, buildPdf, buildDocx, rasterize, canvasBytes,
   getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting })
 };
 """
@@ -26,9 +27,11 @@ window.__slate = {
 def build_harness():
     src = SRC.read_text()
     marker = "\n})();\n"
-    if src.count(marker) != 1:
-        raise SystemExit("expected exactly one IIFE close in index.html")
-    out = src.replace(marker, HOOK + marker)
+    # the app IIFE closes last; other IIFEs (e.g. lookup tables) may close earlier
+    at = src.rfind(marker)
+    if at == -1:
+        raise SystemExit("no IIFE close found in index.html")
+    out = src[:at] + HOOK + src[at:]
     HARNESS_DIR.mkdir(parents=True, exist_ok=True)
     (HARNESS_DIR / "index.html").write_text(out)
     return out
