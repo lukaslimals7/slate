@@ -54,6 +54,7 @@ wrote:
 | `- ` or `* ` | Bulleted list |
 | `1. ` | Numbered list |
 | `` ``` `` | Code block (ends with `` ``` `` on its own line) |
+| `---` | Divider — a subtle rule between sections |
 | `https://…` or `www.…` | A link — highlighted when you leave the line, click to open |
 | `**bold**` | **Bold** — renders as you leave the line |
 | `*italic*` | *Italic* |
@@ -65,6 +66,10 @@ wrote:
 - **Backspace** at the start of a formatted line turns it back into a paragraph first, so
   you never eat the line above by accident.
 - **Hover a code block** for a Copy button — it copies the block without the fence.
+- **A divider** — type `---` on its own line or press the `—` button in the toolbar. Enter
+  on a divider opens a paragraph below it; Backspace removes the divider whole; typing on
+  it turns it back into a paragraph. Exports keep it as a rule (`---`, `<hr>`, a PDF line,
+  a Word bottom border).
 - **Paste** a markdown snippet and it lands formatted: headings, lists, fences and inline
   markers are read as you paste. Copying rendered text with bold/highlight from another app
   keeps that formatting too — the HTML is converted to Slate's markdown-ish body.
@@ -85,8 +90,9 @@ downloads — no print dialog, no server, no dependency:
 |---|---|
 | `.md` | The note as markdown: title, headings, lists, fences and inline markers. Images are inlined as data URLs so the file is self-contained. |
 | `.txt` | Plain text: markers stripped, code kept as-is, `[image]` where a picture was. |
-| `.pdf` | A real A4 PDF written by the page itself: title, headings, bold/italic/highlight/inline code, code blocks on a soft band, lists, links, and images embedded as JPEGs. |
-| `.docx` | A real Word document (OOXML in a zip): Title/Heading 1–3 styles, bullet and numbered lists, a Code Block style, bold/italic/highlight/inline-code runs, and images in `word/media`. |
+| `.html` | A single self-contained page: styled with the app's palette, responsive, dark-mode aware, images inlined as data URLs, dividers as `<hr>`. |
+| `.pdf` | A real A4 PDF written by the page itself: title, headings, bold/italic/highlight/inline code, code blocks on a soft band, lists, links, dividers and images embedded as JPEGs. |
+| `.docx` | A real Word document (OOXML in a zip): Title/Heading 1–3 styles, bullet and numbered lists, a Code Block style, bold/italic/highlight/inline-code runs, divider borders, and images in `word/media`. |
 
 Notes:
 
@@ -94,20 +100,27 @@ Notes:
   anywhere. Characters outside WinAnsi are dropped (typographic quotes, dashes and bullets
   are mapped).
 - DOCX images are rasterised to PNG up to 1400 px wide; PDF images to JPEG at the same size.
-- Sketches (the pen canvas) are not part of these four exports — use the canvas **PNG**
+- Sketches (the pen canvas) are not part of these exports — use the canvas **PNG**
   button when you need the drawing itself.
 - Everything is generated on your device. Nothing about an export goes to a server.
 
 ## Shortcuts
 
+Slate listens for **Ctrl** on every platform (⌘ also works on a Mac). The hints in the app
+use Ctrl so they read the same everywhere.
+
 | Key | Action |
 |---|---|
-| `⌘N` / `Ctrl+N` | New note |
-| `⌘K` / `Ctrl+K` | Search |
-| `⌘S` / `Ctrl+S` | Save now (it autosaves anyway) |
-| `⌘Z` / `Ctrl+Z` | Undo the last editor action, or a stroke when not typing |
-| `⇧⌘Z` / `Ctrl+Shift+Z` / `Ctrl+Y` | Redo |
-| `Esc` | Close the notes drawer on mobile |
+| `Ctrl+N` | New note |
+| `Ctrl+K` | Search |
+| `Ctrl+S` | Save now (it autosaves anyway) |
+| `Ctrl+Z` | Undo the last editor action, or a stroke when not typing |
+| `Ctrl+Shift+Z` / `Ctrl+Y` | Redo |
+| `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Heading 1 / 2 / 3 |
+| `Ctrl+`` | Code block |
+| `Ctrl+Shift+8` | Bulleted list |
+| `Ctrl+Shift+7` | Numbered list |
+| `Esc` | Close the export menu or the notes drawer |
 
 ## Run it
 

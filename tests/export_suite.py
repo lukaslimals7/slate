@@ -38,6 +38,7 @@ NOTE = {
         "Plain paragraph with **bold**, ==highlight==, *italic* and `code`.\n"
         "- first bullet\n"
         "- second bullet\n"
+        "---\n"
         "1. numbered one\n"
         "2. numbered two\n"
         "```\n"
@@ -74,6 +75,7 @@ check("markdown keeps headings, bold, highlight, code and lists",
       md)
 check("markdown escapes nothing but keeps the raw body",
       "return <x> & \"quotes\";" in md, md)
+check("markdown keeps the divider", "\n---\n" in md, md)
 check("plain text drops the markers",
       all(x not in texts["txt"] for x in ["**", "==", "```"]) and "bold" in texts["txt"]
       and "Findings" in texts["txt"], texts["txt"])
@@ -147,6 +149,7 @@ try:
     check("docx keeps bold, highlight and inline code",
           "<w:b/>" in doc_xml and 'w:val="yellow"' in doc_xml and "Consolas" in doc_xml, "")
     check("docx keeps the code block in its own style", 'w:val="CodeBlock"' in doc_xml, "")
+    check("docx keeps the divider as a paragraph border", "w:pBdr" in doc_xml, "")
     check("docx keeps list numbering", "w:numId" in doc_xml, "")
     check("docx keeps the raw code text", "const x = 1;" in doc_xml, "")
     lt = chr(38) + "lt;"
@@ -158,6 +161,45 @@ try:
           doc_xml[-400:])
 except Exception as e:
     check("docx is a readable zip", False, e)
+
+# --- html ---
+html_doc = js("""(() => {
+  const S = window.__slate;
+  const note = %s;
+  return S.buildHtml(S.noteDoc(note), note);
+})()""" % json.dumps(NOTE))
+html_path = OUT / "field-notes.html"
+html_path.write_text(html_doc, encoding="utf-8")
+from html.parser import HTMLParser
+
+class TagCounter(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.tags, self.attrs, self.stack, self.errors = [], [], [], []
+    def handle_starttag(self, tag, attrs):
+        self.tags.append(tag)
+        self.attrs.append((tag, dict(attrs)))
+        if tag not in ("meta", "br", "hr", "img", "link", "input"):
+            self.stack.append(tag)
+    def handle_endtag(self, tag):
+        if tag in ("meta", "br", "hr", "img", "link", "input"):
+            return
+        if self.stack and self.stack[-1] == tag:
+            self.stack.pop()
+        else:
+            self.errors.append("unbalanced </%s> (top=%s)" % (tag, self.stack[-1] if self.stack else None))
+
+tc = TagCounter()
+tc.feed(html_doc)
+check("html parses with balanced tags", not tc.errors and not tc.stack, str(tc.errors or tc.stack))
+for tag in ["html", "head", "style", "body", "main", "h1", "h2", "ul", "li", "pre", "code", "strong", "mark", "hr", "a"]:
+    check("html has <%s>" % tag, tag in tc.tags, str(tc.tags[:40]))
+check("html title is set", "<title>Field Notes</title>" in html_doc, html_doc[:200])
+check("html escapes metacharacters", "&lt;x&gt;" in html_doc and "&amp;" in html_doc,
+      [l for l in html_doc.splitlines() if "x" in l][:3])
+check("html keeps the divider as <hr>", "<hr>" in html_doc, "")
+check("html link points at the url", any(t == "a" and a.get("href") == "https://example.com/page"
+      for t, a in tc.attrs), str([a for t, a in tc.attrs if t == "a"]))
 
 # --- images get embedded in both binary formats ---
 img_result = js("""(() => {
@@ -237,9 +279,10 @@ ui = js("""(() => {
   return {ok:true, open: open, labels: labels, downloads: dl.map(d => d.name), closed: !menu.classList.contains('show')};
 })()""")
 check("every note row has an export button", ui.get("ok") is True, ui.get("why", ""))
-check("the export menu opens with the four formats plus copy",
-      ui.get("open") and len(ui.get("labels", [])) == 5
+check("the export menu opens with the five formats plus copy",
+      ui.get("open") and len(ui.get("labels", [])) == 6
       and any("Markdown" in l for l in ui.get("labels", []))
+      and any("HTML" in l for l in ui.get("labels", []))
       and any("PDF" in l for l in ui.get("labels", []))
       and any("Word" in l for l in ui.get("labels", [])),
       str(ui.get("labels")))
