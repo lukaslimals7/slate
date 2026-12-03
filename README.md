@@ -124,14 +124,37 @@ use Ctrl so they read the same everywhere.
 
 ## Run it
 
-There is nothing to install:
+### Desktop launcher — no manual server
 
 ```bash
-open index.html          # macOS
-xdg-open index.html      # Linux
+python3 slate.py            # starts a local server and opens Slate
+python3 slate.py --app      # chrome-less app window (Chrome/Brave/Edge/Chromium)
+python3 slate.py --no-open  # just serve; prints the URL
 ```
 
-Or serve it: `python3 -m http.server 8089` → http://127.0.0.1:8089
+The launcher picks a free port, serves only this folder on `127.0.0.1`, and stops with
+`Ctrl+C`. Keep it running while you write; the browser tab talks to it.
+
+### GUI panel — zenity, tkinter or terminal
+
+```bash
+python3 slate-gui.py        # GTK panel (zenity), with tkinter/terminal fallbacks
+```
+
+The panel can open Slate in a tab, open it as an app window, switch to a fixed port, show
+the address, open the app folder, and install an application-menu shortcut. That shortcut
+(`python3 slate.py --install-desktop` does the same without the panel) uses
+`icons/icon-192.png`, so Slate sits in your app grid like any other program.
+
+- **zenity** is used when it is installed (Linux/BSD) for native GTK dialogs.
+- **tkinter** (Python standard library) covers macOS and Windows.
+- A plain terminal menu is the last resort.
+- `--backend zenity|tkinter|terminal` forces one, and `--selftest` prints the chosen
+  backend and menu as JSON without opening a window.
+
+### In a browser
+
+Serve the folder with any static server — for example `python3 -m http.server 8089` → http://127.0.0.1:8089 — or use the launcher's URL in any tab. It is the same app either way; notes live in the browser profile you open it with.
 
 ### Hosting it
 

@@ -1,0 +1,105 @@
+"""Launcher + GUI regression suite (pure Python, no browser needed).
+
+Run:
+    python3 tests/launcher_suite.py
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+import slate  # noqa: E402
+
+results: list[tuple[str, bool, str]] = []
+
+
+def check(name: str, ok: bool, detail: str = "") -> None:
+    results.append((name, bool(ok), str(detail)[:500]))
+
+
+def load_gui():
+    spec = importlib.util.spec_from_file_location("slate_gui", ROOT / "slate-gui.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# --- port + server -------------------------------------------------------
+port = slate.free_port()
+check("free_port returns a usable port", 1024 < port < 65536, str(port))
+
+httpd, thread, url = slate.serve_in_background()
+try:
+    check("server url points at index.html", url.endswith("/index.html"), url)
+    check("server answers", slate.wait_until_up(url, timeout=4), url)
+    with urllib.request.urlopen(url, timeout=3) as res:
+        body = res.read().decode("utf-8", "replace")
+        check("index is 200 html", res.status == 200 and "text/html" in res.headers.get("Content-Type", ""),
+              f"{res.status} {res.headers.get('Content-Type')}")
+        check("index is the real app", "<title>" in body and "Slate" in body, body[:80])
+        check("no-store header is set", "no-store" in (res.headers.get("Cache-Control") or ""),
+              res.headers.get("Cache-Control"))
+    with urllib.request.urlopen(url.replace("index.html", "sw.js"), timeout=3) as res:
+        check("service worker is served", res.status == 200, str(res.status))
+    try:
+        urllib.request.urlopen(url.replace("index.html", "not-here.txt"), timeout=3)
+        check("missing file is 404", False, "got 200")
+    except urllib.error.HTTPError as e:
+        check("missing file is 404", e.code == 404, str(e.code))
+finally:
+    httpd.shutdown()
+    httpd.server_close()
+
+# --- CLI -----------------------------------------------------------------
+for args, label in [(("--help",), "slate.py --help"), (("--selftest",), "slate.py --selftest")]:
+    proc = subprocess.run([sys.executable, str(ROOT / "slate.py"), *args], capture_output=True, text=True, timeout=30)
+    check(f"{label} exits 0", proc.returncode == 0, proc.stderr.strip()[:200] or proc.stdout.strip()[:200])
+    if args == ("--selftest",):
+        try:
+            report = json.loads(proc.stdout.strip().splitlines()[-1])
+            check("selftest reports ok", report.get("ok") is True, json.dumps(report)[:300])
+            check("selftest found the shell", report.get("has_title") is True, "")
+        except Exception as e:
+            check("selftest emits json", False, f"{e}: {proc.stdout[:200]}")
+
+# --- desktop entry -------------------------------------------------------
+text = slate.desktop_entry_text()
+check("desktop entry names the app", "Name=Slate" in text, text)
+check("desktop entry runs the gui script", "slate-gui.py" in text, text)
+check("desktop entry has an icon", "Icon=" in text and str(slate.ICON) in text, text)
+check("desktop entry is a valid desktop file", text.startswith("[Desktop Entry]") and "Type=Application" in text, text)
+
+# --- GUI module ----------------------------------------------------------
+gui = load_gui()
+check("gui picks a backend", gui.backend() in ("zenity", "tkinter", "terminal"), gui.backend())
+check("gui about carries the credit", "by Lukas <3" in gui.ABOUT, gui.ABOUT[:80])
+items = gui.menu_items()
+check("gui menu has open actions", "Open Slate" in items and "Open as an app window" in items, str(items))
+check("gui menu has the port action", any("port" in i.lower() for i in items), str(items))
+check("gui menu has an about/quit", "About" in items, str(items))
+
+proc = subprocess.run([sys.executable, str(ROOT / "slate-gui.py"), "--selftest"], capture_output=True, text=True, timeout=30)
+check("gui selftest exits 0", proc.returncode == 0, proc.stderr.strip()[:200] or proc.stdout.strip()[:200])
+try:
+    report = json.loads(proc.stdout.strip().splitlines()[-1])
+    check("gui selftest reports ok", report.get("ok") is True, json.dumps(report)[:300])
+except Exception as e:
+    check("gui selftest emits json", False, f"{e}: {proc.stdout[:200]}")
+
+browser = slate.find_app_browser()
+check("app browser detection is sane", browser is None or Path(browser).exists(), str(browser))
+
+failed = [r for r in results if not r[1]]
+for name, ok, detail in results:
+    print(("PASS " if ok else "FAIL ") + name + (("  -> " + detail) if not ok else ""))
+print("LAUNCHER %d/%d passed" % (len(results) - len(failed), len(results)))
+raise SystemExit(1 if failed else 0)
