@@ -26,7 +26,10 @@ APP = "Slate"
 ABOUT = (
     "Slate — notes and sketches, offline.\n\n"
     "The panel serves this folder on a local port and opens the app.\n"
-    "Your notes live in the browser's local storage, not on a server.\n\n"
+    "Notes live in the browser profile, keyed to the app's address —\n"
+    "keep using the same launcher (and port) to keep them together.\n"
+    "A file:// copy of index.html uses a different storage, so notes\n"
+    "do not cross between the two. Export all / Import moves them.\n\n"
     "Ctrl+N new · Ctrl+K search · Ctrl+S save\n"
     "Ctrl+1-3 heading · Ctrl+` code · Ctrl+Shift+8 bullets\n\n"
     "by Lukas <3"
@@ -39,10 +42,11 @@ def server_running() -> bool:
     return _state["httpd"] is not None
 
 
-def ensure_server(port: int = 0) -> str:
+def ensure_server(port: int | None = None) -> str:
     if server_running():
         return _state["url"]
-    httpd, _thread, url = slate.serve_in_background(port=port)
+    chosen = port if port else slate.resolve_port()
+    httpd, _thread, url = slate.serve_in_background(port=chosen)
     _state["httpd"] = httpd
     _state["url"] = url
     return url

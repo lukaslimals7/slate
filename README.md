@@ -135,6 +135,26 @@ python3 slate.py --no-open  # just serve; prints the URL
 The launcher picks a free port, serves only this folder on `127.0.0.1`, and stops with
 `Ctrl+C`. Keep it running while you write; the browser tab talks to it.
 
+It remembers the port it used (`~/.config/slate/state.json`, or `SLATE_STATE_DIR`), because
+the browser stores notes **per origin**. A different port would look like a brand-new app
+with an empty note list; the remembered port keeps your notes where they are.
+
+### Where notes live (and why file:// looks empty)
+
+Notes are in the browser's local storage for the address you opened:
+
+- `http://127.0.0.1:8787` (the launcher) is one storage bucket.
+- `file:///…/index.html` (xdg-open) is a different one.
+
+So a note written via `xdg-open index.html` will not appear in the launcher, and vice
+versa. Pick one way to open Slate and stick to it — the launcher is the recommended one.
+To move existing notes across: open the old way, **Export all**, then open the launcher and
+**Import** that JSON.
+
+`xdg-open index.html` may print lines like `zygote_main_linux.cc … Broken pipe (32)`. That
+is Chromium's own launcher noise when it hands the URL to an already-running browser, not
+an error from Slate; the launcher avoids the file:// path entirely.
+
 ### GUI panel — zenity, tkinter or terminal
 
 ```bash

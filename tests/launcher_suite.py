@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import urllib.error
@@ -58,6 +59,31 @@ try:
 finally:
     httpd.shutdown()
     httpd.server_close()
+
+# --- remembered port (notes are per-origin, so the port must be stable) ---
+import tempfile
+
+tmp_state = tempfile.mkdtemp(prefix="slate-state-")
+os.environ["SLATE_STATE_DIR"] = tmp_state
+first = slate.resolve_port()
+check("resolve_port returns a real port", 1024 < first < 65536, str(first))
+check("resolve_port writes its state", slate.state_path().exists(), str(slate.state_path()))
+check("state file records the port", slate.load_state().get("port") == first, str(slate.load_state()))
+again = slate.resolve_port()
+check("resolve_port is stable across calls", again == first, f"{first} -> {again}")
+
+explicit = slate.free_port()
+check("explicit port is remembered", slate.resolve_port(explicit) == explicit, str(explicit))
+check("saved port is reused", slate.resolve_port() == explicit, str(slate.load_state()))
+check("port_available rejects a bound port", slate.port_available(explicit) is True, str(explicit))
+
+httpd2, _t2, url2 = slate.serve_in_background(port=explicit)
+try:
+    check("server binds the remembered port", f":{explicit}/" in url2, url2)
+    check("remembered-port server answers", slate.wait_until_up(url2, timeout=4), url2)
+finally:
+    httpd2.shutdown()
+    httpd2.server_close()
 
 # --- CLI -----------------------------------------------------------------
 for args, label in [(("--help",), "slate.py --help"), (("--selftest",), "slate.py --selftest")]:

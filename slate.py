@@ -64,6 +64,63 @@ def make_server(host: str = "127.0.0.1", port: int = 0):
     return httpd
 
 
+def state_dir() -> Path:
+    """Where the launcher remembers its port (overridable for tests)."""
+    override = os.environ.get("SLATE_STATE_DIR")
+    if override:
+        return Path(override)
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    return (Path(xdg) if xdg else Path.home() / ".config") / "slate"
+
+
+def state_path() -> Path:
+    return state_dir() / "state.json"
+
+
+def load_state() -> dict:
+    try:
+        return json.loads(state_path().read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_state(data: dict) -> None:
+    try:
+        state_dir().mkdir(parents=True, exist_ok=True)
+        state_path().write_text(json.dumps(data, indent=2))
+    except OSError:
+        pass
+
+
+def port_available(port: int, host: str = "127.0.0.1") -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind((host, port))
+            return True
+        except OSError:
+            return False
+
+
+def resolve_port(preferred: int | None = None, host: str = "127.0.0.1") -> int:
+    """A stable port matters: the browser keys localStorage by origin, so a new
+    port would look like a brand-new app with no notes."""
+    if preferred:
+        save_state({**load_state(), "port": preferred})
+        return preferred
+    state = load_state()
+    saved = state.get("port")
+    if isinstance(saved, int) and port_available(saved, host):
+        return saved
+    for candidate in range(8787, 8797):
+        if port_available(candidate, host):
+            save_state({**state, "port": candidate})
+            return candidate
+    port = free_port(host)
+    save_state({**state, "port": port})
+    return port
+
+
 def serve_in_background(host: str = "127.0.0.1", port: int = 0):
     """Start the server on a thread. Returns (server, thread, url)."""
     httpd = make_server(host, port)
@@ -199,7 +256,8 @@ def selftest() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Serve Slate and open it.")
-    ap.add_argument("--port", type=int, default=0, help="port to listen on (0 = random free port)")
+    ap.add_argument("--port", type=int, default=None,
+                    help="port to listen on (default: the remembered port, else 8787+)")
     ap.add_argument("--host", default="127.0.0.1", help="interface to bind (default 127.0.0.1)")
     ap.add_argument("--app", action="store_true", help="open a chrome-less app window when possible")
     ap.add_argument("--no-open", action="store_true", help="serve without opening a browser")
@@ -214,8 +272,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.selftest:
         return selftest()
 
-    httpd, _thread, url = serve_in_background(args.host, args.port)
+    if args.port is None:
+        port = resolve_port(host=args.host)
+    elif args.port == 0:
+        port = free_port(args.host)
+    else:
+        port = resolve_port(args.port, args.host)
+
+    httpd, _thread, url = serve_in_background(args.host, port)
     print(f"{APP_NAME} on {url}")
+    print("notes are saved in this browser profile, for this address")
     print("press Ctrl+C to stop")
     if not args.no_open:
         if not open_url(url, "app" if args.app else "browser"):
