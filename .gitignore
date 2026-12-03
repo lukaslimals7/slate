@@ -1,2 +1,4 @@
 tests/harness/
 tests/__pycache__/
+__pycache__/
+*.pyc
