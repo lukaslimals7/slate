@@ -186,6 +186,49 @@ the address, open the app folder, and install an application-menu shortcut. That
 - `--backend zenity|tkinter|terminal` forces one, and `--selftest` prints the chosen
   backend and menu as JSON without opening a window.
 
+### Desktop shortcut — launch without a terminal
+
+**Linux** — one command writes the menu entry:
+
+```bash
+python3 slate.py --install-desktop
+```
+
+That creates `~/.local/share/applications/slate.desktop` with the name, comment, icon and
+an `Exec` pointing at `slate-gui.py`. Slate then shows up in your application menu / app
+grid; drag it to the desktop or taskbar if your desktop supports that. Remove it with:
+
+```bash
+rm ~/.local/share/applications/slate.desktop
+```
+
+The GUI panel has the same action as **Install app-menu shortcut**.
+
+**macOS** — make a double-clickable launcher on the Desktop:
+
+```bash
+printf '#!/bin/sh\nexec /usr/bin/python3 "%s/slate-gui.py"\n' "$PWD" > ~/Desktop/Slate.command
+chmod +x ~/Desktop/Slate.command
+```
+
+Double-click `Slate.command` (first time: right-click → *Open*). For a real app icon, wrap
+it in Automator: *New Application → Run Shell Script* → the same command → save as
+`Slate.app`.
+
+**Windows** — create `Slate.bat` next to the app:
+
+```bat
+@echo off
+start "" pythonw "%~dp0slate-gui.py"
+```
+
+Right-click `Slate.bat` → *Send to → Desktop (create shortcut)*, then rename the shortcut to
+Slate. `pythonw` keeps the console hidden; the tkinter panel is used there because zenity is
+Linux-only.
+
+Keep using the same shortcut: the launcher remembers its port, so every launch opens the
+same note store.
+
 ### In a browser
 
 Serve the folder with any static server — for example `python3 -m http.server 8089` → http://127.0.0.1:8089 — or use the launcher's URL in any tab. It is the same app either way; notes live in the browser profile you open it with.
