@@ -169,22 +169,24 @@ from Slate. It shows up because `xdg-open` inherits your terminal's stderr.
 - Or run `python3 slate.py --install-desktop`, then launch Slate from the application menu
   like any other app — no terminal at all.
 
-### GUI panel — zenity, tkinter or terminal
+### GUI panel — a styled desktop panel
 
 ```bash
-python3 slate-gui.py        # GTK panel (zenity), with tkinter/terminal fallbacks
+python3 slate-gui.py        # the Slate panel (tkinter)
 ```
 
-The panel can open Slate in a tab, open it as an app window, switch to a fixed port, show
-the address, open the app folder, and install an application-menu shortcut. That shortcut
-(`python3 slate.py --install-desktop` does the same without the panel) uses
-`icons/icon-192.png`, so Slate sits in your app grid like any other program.
+A small window in the app's own paper palette: brand mark, live server status with a
+copy-address button, **Open Slate** / **Open as an app window**, a remembered port, the app
+folder, an application-menu shortcut, About, and a light/dark toggle that sticks. `Enter`
+opens Slate, `Esc` closes the panel.
 
-- **zenity** is used when it is installed (Linux/BSD) for native GTK dialogs.
-- **tkinter** (Python standard library) covers macOS and Windows.
-- A plain terminal menu is the last resort.
-- `--backend zenity|tkinter|terminal` forces one, and `--selftest` prints the chosen
-  backend and menu as JSON without opening a window.
+![The Slate panel](preview/launcher.png)
+
+- **tkinter** (Python standard library) is the panel, so it looks the same on Linux, macOS
+  and Windows.
+- **zenity** remains available for GTK-native dialogs: `python3 slate-gui.py --backend zenity`.
+- A plain terminal menu is the last resort; `--backend zenity|tkinter|terminal` forces one,
+  and `--selftest` prints the chosen backend and palette as JSON without opening a window.
 
 ### Desktop shortcut — launch without a terminal
 
