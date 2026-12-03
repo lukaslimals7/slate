@@ -132,6 +132,13 @@ check("open_url actually invoked the opener", marker.exists(), str(marker))
 gui = load_gui()
 check("gui picks a backend", gui.backend() in ("zenity", "tkinter", "terminal"), gui.backend())
 check("gui about carries the credit", "by Lukas <3" in gui.ABOUT, gui.ABOUT[:80])
+check("gui has two palettes", sorted(gui.PALETTES) == ["dark", "light"], str(sorted(gui.PALETTES)))
+check("palettes share their keys", sorted(gui.PALETTES["light"]) == sorted(gui.PALETTES["dark"]), "")
+check("palette values are hex colours",
+      all(isinstance(v, str) and v.startswith("#") and len(v) == 7 for v in gui.PALETTES["light"].values()), str(gui.PALETTES["light"]))
+check("palette falls back to light", gui.palette("nope") == gui.PALETTES["light"], "")
+check("panel exposes its actions",
+      all(hasattr(gui.Panel, a) for a in ("open_browser", "open_window", "change_port", "about", "quit")), "")
 items = gui.menu_items()
 check("gui menu has open actions", "Open Slate" in items and "Open as an app window" in items, str(items))
 check("gui menu has the port action", any("port" in i.lower() for i in items), str(items))
