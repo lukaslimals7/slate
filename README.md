@@ -151,9 +151,23 @@ versa. Pick one way to open Slate and stick to it — the launcher is the recomm
 To move existing notes across: open the old way, **Export all**, then open the launcher and
 **Import** that JSON.
 
-`xdg-open index.html` may print lines like `zygote_main_linux.cc … Broken pipe (32)`. That
-is Chromium's own launcher noise when it hands the URL to an already-running browser, not
-an error from Slate; the launcher avoids the file:// path entirely.
+### The zygote “Broken pipe” lines
+
+Starting Slate with `xdg-open index.html` can print:
+
+```
+zygote_linux.cc … write: Broken pipe (32)
+zygote_main_linux.cc … Failed sending zygote boot message: Broken pipe (32)
+```
+
+That is Chromium handing the URL to an already-running browser session — harmless, and not
+from Slate. It shows up because `xdg-open` inherits your terminal's stderr.
+
+- Use `python3 slate.py` or `slate-gui.py`: they start the browser with its output
+  detached, so those lines never reach your terminal.
+- If you keep using `xdg-open`, silence it with `xdg-open index.html 2>/dev/null`.
+- Or run `python3 slate.py --install-desktop`, then launch Slate from the application menu
+  like any other app — no terminal at all.
 
 ### GUI panel — zenity, tkinter or terminal
 

@@ -101,8 +101,32 @@ for args, label in [(("--help",), "slate.py --help"), (("--selftest",), "slate.p
 text = slate.desktop_entry_text()
 check("desktop entry names the app", "Name=Slate" in text, text)
 check("desktop entry runs the gui script", "slate-gui.py" in text, text)
+check("desktop entry avoids an ephemeral interpreter",
+      "/.hermes/" not in text and "/venv/" not in text, text)
 check("desktop entry has an icon", "Icon=" in text and str(slate.ICON) in text, text)
 check("desktop entry is a valid desktop file", text.startswith("[Desktop Entry]") and "Type=Application" in text, text)
+
+# --- quiet browser hand-off ----------------------------------------------
+import stat
+import time
+
+fake_dir = Path(tempfile.mkdtemp(prefix="slate-fake-open-"))
+marker = fake_dir / "opened"
+fake = fake_dir / "xdg-open"
+fake.write_text("#!/bin/sh\necho 'zygote ... Broken pipe (32)' >&2\ntouch '%s'\n" % marker)
+fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+old_path = os.environ.get("PATH", "")
+os.environ["PATH"] = f"{fake_dir}:{old_path}"
+try:
+    opened = slate.open_url("http://127.0.0.1:9/index.html")
+finally:
+    os.environ["PATH"] = old_path
+for _ in range(40):
+    if marker.exists():
+        break
+    time.sleep(0.02)
+check("open_url uses a detached opener", opened is True, str(opened))
+check("open_url actually invoked the opener", marker.exists(), str(marker))
 
 # --- GUI module ----------------------------------------------------------
 gui = load_gui()

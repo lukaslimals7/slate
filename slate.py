@@ -176,17 +176,63 @@ def open_app_window(url: str, browser: str | None = None) -> bool:
         return False
 
 
-def open_url(url: str, mode: str = "browser") -> bool:
-    if mode == "app" and open_app_window(url):
+def _spawn_quiet(argv: list[str]) -> bool:
+    try:
+        subprocess.Popen(
+            argv,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+        )
         return True
+    except OSError:
+        return False
+
+
+def _quiet_open(url: str) -> bool:
+    """Open a browser without letting its stderr reach our terminal.
+
+    Chromium prints zygote 'Broken pipe' lines when it hands a URL to an
+    already-running session. They are harmless, but they look like our error,
+    so the launcher drops the child's output.
+    """
+    if sys.platform.startswith("linux"):
+        for opener, args in (("xdg-open", [url]), ("gio", ["open", url]), ("kde-open5", [url])):
+            exe = shutil.which(opener)
+            if exe and _spawn_quiet([exe, *args]):
+                return True
+    if sys.platform == "darwin":
+        if _spawn_quiet(["open", url]):
+            return True
     try:
         return bool(webbrowser.open(url))
     except Exception:
         return False
 
 
+def open_url(url: str, mode: str = "browser") -> bool:
+    if mode == "app" and open_app_window(url):
+        return True
+    return _quiet_open(url)
+
+
+def stable_python() -> str:
+    """An interpreter that will still exist when the menu entry is clicked."""
+    exe = sys.executable
+    looks_ephemeral = any(m in exe for m in ("/.hermes/", "/venv/", "/.venv/", "/virtualenv", "/conda"))
+    if looks_ephemeral:
+        for candidate in ("/usr/bin/python3", "/usr/local/bin/python3"):
+            if Path(candidate).exists():
+                return candidate
+        found = shutil.which("python3")
+        if found and not any(m in found for m in ("/.hermes/", "/venv/", ".venv")):
+            return found
+    return exe
+
+
 def desktop_entry_text(python: str | None = None, gui_script: Path | None = None) -> str:
-    python = python or sys.executable
+    python = python or stable_python()
     gui_script = gui_script or (ROOT / "slate-gui.py")
     return "\n".join([
         "[Desktop Entry]",
