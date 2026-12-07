@@ -1701,8 +1701,91 @@ function insertDivider() {
   syncFmt();
   toast("Divider added");
 }
+/* code formatting on a partial selection: keep the rest of the line, wrap only
+   the words that were actually selected (a word, not the paragraph around it) */
+function fragmentHasContent(frag) {
+  return frag.textContent.replace(/\u00a0/g, " ").length > 0 || !!frag.querySelector("img");
+}
+function blockFromFragment(frag, type) {
+  const d = document.createElement("div");
+  d.className = "ln";
+  if (type && type !== "p") d.dataset.t = type;
+  d.appendChild(frag);
+  return d;
+}
+function formatCodeSelection(range) {
+  const blocks = blocksOf().filter(el => range.intersectsNode(el));
+  if (!blocks.length) return false;
+  if (blocks.every(b => blockType(b) === "code")) return false;
+  let caretBlock = null;
+
+  for (const el of blocks) {
+    const startInside = el === range.startContainer || el.contains(range.startContainer);
+    const endInside = el === range.endContainer || el.contains(range.endContainer);
+
+    let beforeFrag = document.createDocumentFragment();
+    if (startInside) {
+      const beforeR = document.createRange();
+      beforeR.selectNodeContents(el);
+      beforeR.setEnd(range.startContainer, range.startOffset);
+      beforeFrag = beforeR.cloneContents();
+    }
+
+    let afterFrag = document.createDocumentFragment();
+    if (endInside) {
+      const afterR = document.createRange();
+      afterR.selectNodeContents(el);
+      afterR.setStart(range.endContainer, range.endOffset);
+      afterFrag = afterR.cloneContents();
+    }
+
+    const midR = document.createRange();
+    midR.selectNodeContents(el);
+    if (startInside) midR.setStart(range.startContainer, range.startOffset);
+    if (endInside) midR.setEnd(range.endContainer, range.endOffset);
+    const midText = midR.toString();
+
+    const hasBefore = fragmentHasContent(beforeFrag);
+    const hasAfter = fragmentHasContent(afterFrag);
+    const whole = !hasBefore && !hasAfter && midText.length > 0;
+    const origType = blockType(el);
+
+    if (whole) {
+      /* code is literal: flatten inline tags, but never throw away an image */
+      if (!el.querySelector("img")) el.textContent = el.textContent;
+      setBlockType(el, "code");
+      caretBlock = el;
+      continue;
+    }
+    if (!midText.length) continue;
+
+    const pieces = [];
+    if (hasBefore) pieces.push(blockFromFragment(beforeFrag, origType));
+    const midLines = midText.split("\n");
+    for (const lineText of midLines) {
+      const mid = makeBlock("code", lineText);
+      pieces.push(mid);
+      caretBlock = mid;
+    }
+    if (hasAfter) pieces.push(blockFromFragment(afterFrag, origType));
+    el.replaceWith(...pieces);
+  }
+
+  if (!caretBlock) return false;
+  const r = document.createRange();
+  r.selectNodeContents(caretBlock);
+  r.collapse(false);
+  setSelRange(r);
+  commitEditor();
+  bodyEl.focus();
+  syncFmt();
+  return true;
+}
 function formatSelection(type) {
   if (type === "hr") { insertDivider(); return; }
+  const sel = window.getSelection();
+  const range = sel && sel.rangeCount ? sel.getRangeAt(0) : null;
+  if (type === "code" && range && !range.collapsed && formatCodeSelection(range)) return;
   const blocks = blocksInSelection();
   if (!blocks.length) return;
   const same = blocks.every(b => blockType(b) === type);
@@ -1719,6 +1802,10 @@ function formatSelection(type) {
   bodyEl.focus();
   syncFmt();
 }
+/* keep the text selection alive when a format button is pressed */
+document.getElementById("editorTools").addEventListener("mousedown", (e) => {
+  if (e.target.closest && e.target.closest("button[data-fmt]")) e.preventDefault();
+});
 document.getElementById("editorTools").addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-fmt]");
   if (btn) formatSelection(btn.dataset.fmt);
