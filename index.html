@@ -2224,11 +2224,17 @@ function slashOpen(block) {
   slashPosition();
   requestAnimationFrame(slashPosition);
 }
-function slashClose() {
+function slashClose(restore) {
   if (!slash.open) return;
   slash.open = false;
   const menu = $("slashMenu");
   if (menu) menu.classList.remove("show");
+  if (restore) {
+    const b = slashBlock();
+    slash.block = b;
+    bodyEl.focus();
+    if (b) focusBlockEnd(b, false);
+  }
 }
 function slashReplace(block, el, focusEl) {
   if (!block || block.parentNode !== bodyEl) return;
@@ -2292,8 +2298,8 @@ $("slashInput").addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") { e.preventDefault(); if (!slash.filtered.length) return; slash.active = (slash.active + 1) % slash.filtered.length; slashFilter(); }
   else if (e.key === "ArrowUp") { e.preventDefault(); if (!slash.filtered.length) return; slash.active = (slash.active - 1 + slash.filtered.length) % slash.filtered.length; slashFilter(); }
   else if (e.key === "Enter") { e.preventDefault(); if (slash.filtered.length) slashPick(slash.filtered[slash.active]); }
-  else if (e.key === "Escape") { e.preventDefault(); slashClose(); }
-  else if (e.key === "Tab") { e.preventDefault(); slashClose(); }
+  else if (e.key === "Escape") { e.preventDefault(); slashClose(true); }
+  else if (e.key === "Tab") { e.preventDefault(); slashClose(true); }
 });
 $("slashList").addEventListener("mousedown", (e) => { if (e.target.closest && e.target.closest("button")) e.preventDefault(); });
 $("slashList").addEventListener("click", (e) => {
@@ -2424,7 +2430,7 @@ $("bodyImageInput").addEventListener("change", async (e) => {
 document.addEventListener("pointerdown", (e) => {
   if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn")) { closePops(); slashClose(); }
 });
-window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); slashClose(); } });
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); slashClose(true); } });
 window.addEventListener("resize", closePops);
 /* table buttons must not steal the caret from the cell they act on */
 bodyEl.addEventListener("mousedown", (e) => {

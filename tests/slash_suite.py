@@ -157,6 +157,15 @@ SUITE = r'''(() => {
     return true;
   });
 
+  check('Escape gives typing back to the note', () => {
+    put('Hi\n\n\n'); open(); setQuery('he'); press('Escape');
+    const p = be.lastElementChild;
+    if (S.blockOfCaret() !== p) return 'caret left the note';
+    document.execCommand('insertText', false, 'x');
+    if (!S.serializeEditor().includes('x')) return 'text did not land in the note';
+    return true;
+  });
+
   check('slash inside a heading does not open', () => {
     put('# hi\n');
     const h = be.querySelector('[data-t="h1"]');
