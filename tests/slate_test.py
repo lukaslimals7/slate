@@ -21,6 +21,8 @@ window.__slate = {
   flushEditorHistory, resetEditorHistory, selectNote,
   noteDoc, docMarkdown, docPlain, parseInline, buildPdf, buildDocx, rasterize, canvasBytes,
   buildHtml, htmlRuns, formatSelection, insertDivider, applyInline, syncInline,
+  insertStructured, insertEmoji, tableText, parseTableRows, addTableRow, addTableCol,
+  embedSrc, plainBody, makeBlock, attachToNote, insertImageAtCaret,
   getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting })
 };
 """

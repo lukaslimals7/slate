@@ -61,9 +61,26 @@ wrote:
 | `~~struck~~` | ~~Struck through~~ |
 | `==highlight==` | Highlighted text |
 | `` `code` `` | Inline code |
+| `> ` | Quote — a quiet line with a rule beside it |
+| `!!! ` | Hint — a callout with a 💡 |
+| `@[embed](https://…)` | Embedded link; YouTube and Vimeo become players |
+| `:::table` … `:::` | Table — one `\|` row per line, first row is the header |
 
 Select text and use the **B**, *I* or ~~S~~ buttons in the toolbar to wrap it without
 typing markers; press again to remove the formatting.
+
+The **☺** button opens an emoji picker — drop one into a heading, a paragraph or a table
+cell. The **＋** button opens the insert menu:
+
+- **Image** — pick a file from disk; it is re-encoded and stored with the note, then placed
+  at the caret.
+- **Hint** — a tinted callout for the thing you must not forget.
+- **Quote** — an indented, quieter block for someone else's words.
+- **Embed URL** — paste any link; YouTube and Vimeo play inline, everything else becomes a
+  small link card.
+- **Table** — starts with a header and one row. Click a cell and type; **Tab** moves right
+  (adding a row at the end), **Enter** moves down. Hover the table for **+ Row**, **+ Col**,
+  **− Row** and **− Col**.
 
 - **Enter** in a list or a code block continues it; **Enter** on an empty list item drops
   back to a paragraph.
@@ -92,11 +109,11 @@ downloads — no print dialog, no server, no dependency:
 
 | Format | What you get |
 |---|---|
-| `.md` | The note as markdown: title, headings, lists, fences and inline markers. Images are inlined as data URLs so the file is self-contained. |
-| `.txt` | Plain text: markers stripped, code kept as-is, `[image]` where a picture was. |
-| `.html` | A single self-contained page: styled with the app's palette, responsive, dark-mode aware, images inlined as data URLs, dividers as `<hr>`. |
-| `.pdf` | A real A4 PDF written by the page itself: title, headings, bold/italic/strikethrough/highlight/inline code, code blocks on a soft band, lists, links, dividers and images embedded as JPEGs. |
-| `.docx` | A real Word document (OOXML in a zip): Title/Heading 1–3 styles, bullet and numbered lists, a Code Block style, bold/italic/strikethrough/highlight/inline-code runs, divider borders, and images in `word/media`. |
+| `.md` | The note as markdown: title, headings, lists, fences, quotes, hints, embeds, pipe tables and inline markers. Images are inlined as data URLs so the file is self-contained. |
+| `.txt` | Plain text: markers stripped, code kept as-is, table rows as `a \| b`, `[image]` where a picture was. |
+| `.html` | A single self-contained page: styled with the app's palette, responsive, dark-mode aware, images inlined as data URLs, dividers as `<hr>`, tables, callouts and embedded players. |
+| `.pdf` | A real A4 PDF written by the page itself: title, headings, bold/italic/strikethrough/highlight/inline code, code blocks on a soft band, lists, links, quotes, tinted hints, tables drawn as a grid and images embedded as JPEGs. Emoji are dropped in PDF (the built-in fonts have no glyphs for them). |
+| `.docx` | A real Word document (OOXML in a zip): Title/Heading 1–3 styles, bullet and numbered lists, a Code Block style, bold/italic/strikethrough/highlight/inline-code runs, quote borders, shaded hints, real Word tables, divider borders, and images in `word/media`. |
 
 Notes:
 

@@ -178,6 +178,37 @@
   #body strong{font-weight:650}
   #body em{font-style:italic}
   #body del, #body s, #body strike{color:inherit; text-decoration:line-through; text-decoration-thickness:1px; opacity:.85}
+  /* quote, hint, embed and table blocks */
+  #body [data-t="quote"]{margin:2px 0; padding:2px 0 2px 15px; border-left:3px solid var(--line); color:var(--muted)}
+  #body [data-t="hint"]{margin:5px 0; padding:10px 13px 10px 36px; position:relative; background:var(--accent-soft); border:1px solid var(--line); border-radius:9px}
+  #body [data-t="hint"]::before{content:"💡"; position:absolute; left:12px; top:9px; font-size:13px; line-height:1}
+  .embed-card{display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--panel); box-shadow:var(--shadow)}
+  .embed-ico{width:34px; height:34px; border-radius:8px; background:var(--hover); display:grid; place-items:center; font-size:14px; color:var(--muted); flex:none}
+  .embed-meta{min-width:0; flex:1}
+  .embed-host{font-size:11.5px; color:var(--muted); letter-spacing:.02em}
+  .embed-url{font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .embed-go{font-size:11.5px; color:var(--muted); border:1px solid var(--line); border-radius:7px; padding:4px 9px; text-decoration:none; flex:none}
+  .embed-frame{position:relative; width:100%; aspect-ratio:16/9; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:#000}
+  .embed-frame iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
+  #body [data-t="table"]{margin:7px 0}
+  .tbl-wrap{overflow-x:auto}
+  #body table.nt{border-collapse:collapse; width:100%; font-size:.93em}
+  #body table.nt th, #body table.nt td{border:1px solid var(--line); padding:7px 10px; min-width:88px; text-align:left; vertical-align:top}
+  #body table.nt th{background:var(--hover); font-weight:600}
+  #body table.nt th:focus, #body table.nt td:focus{outline:2px solid var(--accent-soft); outline-offset:-2px}
+  .tbl-tools{display:flex; gap:4px; margin-top:6px; opacity:.45; transition:opacity .12s}
+  #body [data-t="table"]:hover .tbl-tools, #body [data-t="table"]:focus-within .tbl-tools{opacity:1}
+  .tbl-tools button{font-size:10.5px; color:var(--muted); border:1px solid var(--line); background:var(--panel); border-radius:6px; padding:2px 7px; cursor:pointer; font-family:inherit}
+  .tbl-tools button:hover{background:var(--hover); color:var(--ink)}
+  .pop{position:fixed; z-index:80; display:none; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); padding:8px; min-width:190px}
+  .pop.show{display:block}
+  .pop-title{font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:4px 8px 6px}
+  .pop-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:8px; padding:8px 9px; font:inherit; font-size:13px; color:var(--ink); cursor:pointer}
+  .pop-item:hover{background:var(--hover)}
+  .pop-item .ico{width:18px; display:inline-grid; place-items:center; font-size:14px; color:var(--muted); flex:none}
+  .emoji-grid{display:grid; grid-template-columns:repeat(8, 1fr); gap:2px; width:250px}
+  .emoji-grid button{background:none; border:0; border-radius:7px; font-size:19px; line-height:1; padding:6px 0; cursor:pointer}
+  .emoji-grid button:hover{background:var(--hover)}
   #body mark{background:var(--accent-soft); color:inherit; border-radius:3px; padding:0 2px; box-decoration-break:clone}
   #body code{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.9em; background:var(--hover); border-radius:4px; padding:1px 4px}
   .code-copy{position:absolute; z-index:3; font-size:11px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:3px 8px; opacity:0; pointer-events:none; transition:opacity .12s; box-shadow:var(--shadow)}
@@ -297,8 +328,7 @@
     .app[data-mode="split"] .workspace{grid-template-columns:1fr}
     .app[data-mode="split"] .canvas-pane{display:none}
     .app[data-mode="split"] .editor-pane{border-right:0}
-    .editor-tools{padding:3px 6px; gap:2px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none}
-    .editor-tools::-webkit-scrollbar{display:none}
+    .editor-tools{padding:3px 6px; gap:2px; flex-wrap:wrap; overflow-x:visible; row-gap:2px}
     .editor-tools .fmt-btn{height:34px; min-width:34px; padding:0 9px; font-size:12px; flex:0 0 auto}
     #body{
       padding:20px 18px 110px; font-size:17px; line-height:1.68;
@@ -417,6 +447,9 @@
           <span class="divider"></span>
           <button class="fmt-btn" data-fmt="code" title="Code block">&lt;/&gt;</button>
           <button class="fmt-btn" data-fmt="hr" title="Divider">—</button>
+          <span class="divider"></span>
+          <button class="fmt-btn" id="emojiBtn" title="Insert emoji" aria-label="Insert emoji">☺</button>
+          <button class="fmt-btn" id="insertBtn" title="Insert image, quote, hint, embed or table" aria-label="Insert">＋</button>
         </div>
         <div class="editor-wrap">
           <div id="body" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Note"></div>
@@ -469,6 +502,9 @@
 <div class="toast" id="toast"></div>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview"><img id="lightboxImg" alt=""></div>
 <div class="xmenu" id="xmenu" role="menu" aria-label="Export this note"></div>
+<div class="pop" id="emojiPop" role="dialog" aria-label="Insert emoji"></div>
+<div class="pop" id="insertPop" role="menu" aria-label="Insert"></div>
+<input type="file" id="bodyImageInput" accept="image/*" hidden>
 <script>
 (() => {
 "use strict";
@@ -815,7 +851,7 @@ function applyEditorSnapshot(st) {
 function collapseEmptyBlocks() {
   for (const el of blocksOf()) {
     const t = blockType(el);
-    if (t === "p" || t === "hr") continue;
+    if (t === "p" || t === "hr" || t === "table" || t === "embed") continue;
     if (!blockText(el).trim() && !el.querySelector("img")) setBlockType(el, "p");
   }
   decorateBlocks();
@@ -850,6 +886,16 @@ function redoEditorPaste() {
 bodyEl.addEventListener("paste", (e) => {
   if (clipboardImage(e)) return;
   const dt = e.clipboardData;
+  const cell = e.target && e.target.closest ? e.target.closest("td[contenteditable], th[contenteditable]") : null;
+  if (cell && bodyEl.contains(cell)) {
+    e.preventDefault();
+    const raw = dt ? dt.getData("text/plain") : "";
+    if (raw) {
+      try { document.execCommand("insertText", false, raw.replace(/\s*\n\s*/g, " ")); } catch (_) {}
+      commitEditor();
+    }
+    return;
+  }
   const html = dt ? dt.getData("text/html") : "";
   let text = dt ? dt.getData("text/plain") : "";
   if (html && RICH_HTML_RE.test(html)) text = htmlToMarkdown(html);
@@ -1264,7 +1310,7 @@ async function pasteIntoCanvas(file) {
 /* ---- the note body: markdown-ish blocks, formatted in place ---- */
 const imgPool = new Map();   /* id → src for this session, so undo can resurrect a pruned image */
 const BLOCK_TAGS = /^(DIV|P|LI|UL|OL|BLOCKQUOTE|PRE|H[1-6])$/;
-const TYPE_PREFIX = { h1: "# ", h2: "## ", h3: "### ", ul: "- " };
+const TYPE_PREFIX = { h1: "# ", h2: "## ", h3: "### ", ul: "- ", quote: "> ", hint: "!!! " };
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const IMG_RE = () => /!\[image\]\(slateimg:([a-z0-9]+)\)/gi;
 
@@ -1359,12 +1405,172 @@ function appendInline(el, text) {
   if (last < text.length) el.appendChild(inlineNodes(text.slice(last)));
 }
 
+/* ---- quote, hint, embed and table blocks ---- */
+const TABLE_FENCE = ":::table";
+function splitRow(line) {
+  let s = String(line).trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|")) s = s.slice(0, -1);
+  return s.split(/(?<!\\)\|/).map(c => c.replace(/\\\|/g, "|").trim());
+}
+function normalizeRows(rows) {
+  const cols = Math.max(1, ...rows.map(r => r.length));
+  const out = (rows.length ? rows : [[""]]).map(r => {
+    const c = r.slice();
+    while (c.length < cols) c.push("");
+    return c;
+  });
+  return out;
+}
+function parseTableRows(text) {
+  const rows = String(text || "").split("\n").map(l => l.trim())
+    .filter(l => l && !/^\|\s*:?-{2,}/.test(l))
+    .map(splitRow);
+  return normalizeRows(rows);
+}
+function tableRowsText(rows) {
+  return rows.map(r => "| " + r.map(c => String(c).replace(/\|/g, "\\|")).join(" | ") + " |").join("\n");
+}
+function tableText(el) {
+  const rows = Array.from(el.querySelectorAll("tr")).map(tr =>
+    Array.from(tr.children).map(c => c.textContent.replace(/\s*\n\s*/g, " ").trim()));
+  return tableRowsText(rows);
+}
+function embedHost(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return "link"; }
+}
+function embedSrc(url) {
+  let m;
+  if ((m = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i.exec(url))) return "https://www.youtube.com/embed/" + m[1];
+  if ((m = /vimeo\.com\/(\d+)/i.exec(url))) return "https://player.vimeo.com/video/" + m[1];
+  return "";
+}
+function buildEmbed(el, url) {
+  el.dataset.url = url;
+  const src = embedSrc(url);
+  if (src) {
+    const frame = document.createElement("div");
+    frame.className = "embed-frame";
+    frame.setAttribute("contenteditable", "false");
+    const iframe = document.createElement("iframe");
+    iframe.src = src;
+    iframe.loading = "lazy";
+    iframe.allow = "fullscreen; picture-in-picture";
+    iframe.allowFullscreen = true;
+    iframe.title = "Embedded media";
+    frame.appendChild(iframe);
+    el.appendChild(frame);
+    return;
+  }
+  const card = document.createElement("div");
+  card.className = "embed-card";
+  card.setAttribute("contenteditable", "false");
+  const ico = document.createElement("div"); ico.className = "embed-ico"; ico.textContent = "↗";
+  const meta = document.createElement("div"); meta.className = "embed-meta";
+  const host = document.createElement("div"); host.className = "embed-host"; host.textContent = embedHost(url);
+  const u = document.createElement("div"); u.className = "embed-url"; u.textContent = url;
+  const go = document.createElement("a");
+  go.className = "embed-go"; go.href = url; go.target = "_blank"; go.rel = "noopener"; go.textContent = "Open";
+  meta.append(host, u);
+  card.append(ico, meta, go);
+  el.appendChild(card);
+}
+function addTableRow(table, afterIndex) {
+  const rows = Array.from(table.rows);
+  const cols = rows[0] ? rows[0].children.length : 1;
+  const tr = document.createElement("tr");
+  for (let i = 0; i < cols; i++) {
+    const td = document.createElement("td");
+    td.setAttribute("contenteditable", "true");
+    tr.appendChild(td);
+  }
+  const ref = typeof afterIndex === "number" ? rows[afterIndex] : rows[rows.length - 1];
+  if (ref) ref.after(tr); else table.tBodies[0].appendChild(tr);
+  return tr;
+}
+function addTableCol(table, afterIndex) {
+  const rows = Array.from(table.rows);
+  const at = typeof afterIndex === "number" ? afterIndex : (rows[0] ? rows[0].children.length - 1 : 0);
+  rows.forEach((tr, i) => {
+    const cell = document.createElement(i === 0 ? "th" : "td");
+    cell.setAttribute("contenteditable", "true");
+    const ref = tr.children[at];
+    if (ref) ref.after(cell); else tr.appendChild(cell);
+  });
+}
+function cellAtCaret() {
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount) return null;
+  let n = sel.getRangeAt(0).startContainer;
+  if (n && n.nodeType === 3) n = n.parentNode;
+  return n && n.closest ? n.closest("th,td") : null;
+}
+function tableCellNav(cell, mode) {
+  const table = cell.closest("table");
+  if (!table) return;
+  let rows = Array.from(table.rows);
+  const tr = cell.parentElement;
+  const ci = Array.from(tr.children).indexOf(cell);
+  const ri = rows.indexOf(tr);
+  const go = (r, c) => {
+    rows = Array.from(table.rows);
+    if (r >= rows.length) addTableRow(table);
+    rows = Array.from(table.rows);
+    const row = rows[Math.max(0, r)];
+    if (!row) return;
+    const target = row.children[Math.min(c, row.children.length - 1)];
+    if (!target) return;
+    target.focus();
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    range.collapse(false);
+    setSelRange(range);
+  };
+  if (mode === "next") {
+    if (ci + 1 < tr.children.length) go(ri, ci + 1);
+    else go(ri + 1, 0);
+  } else if (mode === "prev") {
+    if (ci > 0) go(ri, ci - 1);
+    else if (ri > 0) go(ri - 1, Array.from(rows[ri - 1].children).length - 1);
+  } else {
+    go(ri + 1, ci);
+  }
+}
+function buildTable(el, text) {
+  const rows = parseTableRows(text);
+  const wrap = document.createElement("div"); wrap.className = "tbl-wrap";
+  const tbl = document.createElement("table"); tbl.className = "nt";
+  const tb = document.createElement("tbody");
+  rows.forEach((cells, ri) => {
+    const tr = document.createElement("tr");
+    cells.forEach(c => {
+      const cell = document.createElement(ri === 0 ? "th" : "td");
+      cell.setAttribute("contenteditable", "true");
+      cell.textContent = c || "";
+      tr.appendChild(cell);
+    });
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+  const tools = document.createElement("div");
+  tools.className = "tbl-tools";
+  tools.setAttribute("contenteditable", "false");
+  [["row", "+ Row"], ["col", "+ Col"], ["delrow", "− Row"], ["delcol", "− Col"]].forEach(([act, label]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.dataset.tbl = act; b.textContent = label;
+    tools.appendChild(b);
+  });
+  wrap.append(tbl, tools);
+  el.appendChild(wrap);
+}
 function makeBlock(type, text) {
   const d = document.createElement("div");
   d.className = "ln";
   if (type && type !== "p") d.dataset.t = type;
   /* a divider holds no text: a lone <br> keeps the caret able to land on it */
   if (type === "hr") { d.appendChild(document.createElement("br")); return d; }
+  if (type === "embed") { buildEmbed(d, String(text || "").trim()); return d; }
+  if (type === "table") { buildTable(d, text); return d; }
   /* code is literal: no url sniffing, no image tokens */
   if (type === "code") d.textContent = text;
   else appendInline(d, text);
@@ -1381,14 +1587,24 @@ function renderEditor(text) {
     for (const l of run) frag.appendChild(makeBlock("code", l));
     run = [];
   };
-  for (const line of lines) {
+  for (let li = 0; li < lines.length; li++) {
+    const line = lines[li];
     if (/^```/.test(line)) {
       if (inCode) { closeCode(); inCode = false; } else { inCode = true; }
       continue;
     }
     if (inCode) { run.push(line); continue; }
     let m;
-    if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) frag.appendChild(makeBlock("hr", ""));
+    if (/^:::table\s*$/.test(line.trim())) {
+      const buf = [];
+      li++;
+      while (li < lines.length && lines[li].trim() !== ":::") { buf.push(lines[li]); li++; }
+      frag.appendChild(makeBlock("table", buf.join("\n")));
+    }
+    else if ((m = /^@\[embed\]\((https?:\/\/[^\s)]+)\)\s*$/i.exec(line.trim()))) frag.appendChild(makeBlock("embed", m[1]));
+    else if ((m = /^!!!\s?(.*)$/.exec(line))) frag.appendChild(makeBlock("hint", m[1] || ""));
+    else if ((m = /^>\s?(.*)$/.exec(line))) frag.appendChild(makeBlock("quote", m[1] || ""));
+    else if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) frag.appendChild(makeBlock("hr", ""));
     else if ((m = /^(#{1,3})(?:\s+(.*))?$/.exec(line))) frag.appendChild(makeBlock("h" + m[1].length, m[2] || ""));
     else if ((m = /^[-*](?:\s+(.*))?$/.exec(line))) frag.appendChild(makeBlock("ul", m[1] || ""));
     else if ((m = /^\d+[.)](?:\s+(.*))?$/.exec(line))) frag.appendChild(makeBlock("ol", m[1] || ""));
@@ -1425,6 +1641,9 @@ function decorateBlocks() {
 
 /* one block's inline text: text nodes, image tokens, hard breaks */
 function blockText(el) {
+  const bt = blockType(el);
+  if (bt === "embed") return "@[embed](" + (el.dataset.url || "") + ")";
+  if (bt === "table") return tableText(el);
   const parts = [];
   const walk = (node) => {
     const kids = node.childNodes;
@@ -1468,6 +1687,8 @@ function serializeEditor() {
     const t = blockType(el);
     const text = blockText(el);
     if (t === "hr") { out.push("---"); continue; }
+    if (t === "embed") { out.push(text); continue; }
+    if (t === "table") { out.push(":::table", ...text.split("\n"), ":::"); continue; }
     if (t === "code") {
       const first = el.classList.contains("code-first");
       const last = el.classList.contains("code-last");
@@ -1493,10 +1714,16 @@ function plainBody(body) {
   return String(body || "")
     .replace(/!\[image\]\(slateimg:[a-z0-9]+\)/gi, " ")
     .replace(/^```.*$/gm, " ")
+    .replace(/^:::table\s*$/gm, " ")
+    .replace(/^:::\s*$/gm, " ")
+    .replace(/^@\[embed\]\(.*\)$/gm, " ")
+    .replace(/^!!!\s*/gm, "")
+    .replace(/^>\s*/gm, "")
     .replace(/^(?:-{3,}|\*{3,}|_{3,})\s*$/gm, " ")
     .replace(/^#{1,3}\s+/gm, "")
     .replace(/^[-*]\s+/gm, "")
     .replace(/^\d+[.)]\s+/gm, "")
+    .replace(/^\|.*\|$/gm, (row) => row.replace(/\|/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -1627,6 +1854,12 @@ function normalizeBlock(el) {
   if ((m = /^(#{1,3})\s/.exec(text))) {
     stripChars(el, m[0].length);
     setBlockType(el, "h" + m[1].length);
+  } else if ((m = /^>\s/.exec(text))) {
+    stripChars(el, 2);
+    setBlockType(el, "quote");
+  } else if ((m = /^!{3}\s/.exec(text))) {
+    stripChars(el, 4);
+    setBlockType(el, "hint");
   } else if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(text.trim())) {
     /* --- on its own line becomes a divider */
     el.replaceChildren(document.createElement("br"));
@@ -1649,7 +1882,8 @@ function normalizeBlock(el) {
 /* ---------- links appear once you leave the block you typed them in ---------- */
 function linkifyBlock(el) {
   if (!el || !el.isConnected || !bodyEl.contains(el)) return;
-  if (blockType(el) === "code") return;
+  const bt = blockType(el);
+  if (bt === "code" || bt === "table" || bt === "embed") return;
   const text = blockText(el);
   const hasUrl = new RegExp(URL_RE.source, "gi").test(text);
   const hasInline = /\*\*|~~|==|`|\*[^*\s]/.test(text);
@@ -1866,6 +2100,186 @@ document.getElementById("editorTools").addEventListener("click", (e) => {
   if (inl) applyInline(inl.dataset.inline);
 });
 
+/* ---------- emoji picker and the insert menu ---------- */
+const EMOJIS = ["😀","😄","😁","😊","😍","🤩","😎","🤔","😅","😂","🙂","😉","😢","😮","😴","🤯",
+  "🔥","✨","💡","⚠️","✅","❌","📌","🎯","🚀","🧠","💻","🔒","🛠️","📝","📚","🧪",
+  "🌱","☕","🎧","🎮","🎨","🏋️","🧘","🌙","⭐","❤️","💚","💙","🙌","👀","👍","👋"];
+function closePops() {
+  for (const id of ["emojiPop", "insertPop"]) {
+    const el = $(id);
+    if (el) el.classList.remove("show");
+  }
+}
+function openPop(pop, anchor) {
+  closePops();
+  pop.classList.add("show");
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  const left = Math.min(window.innerWidth - w - 10, Math.max(10, r.left));
+  let top = r.bottom + 8;
+  if (top + h > window.innerHeight - 10) top = Math.max(10, r.top - h - 8);
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+}
+function focusBlockEnd(el, atStart) {
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  r.collapse(!!atStart);
+  setSelRange(r);
+  el.focus();
+}
+function insertEmoji(ch) {
+  const sel = window.getSelection();
+  let saved = null;
+  if (sel && sel.rangeCount && bodyEl.contains(sel.getRangeAt(0).startContainer)) saved = sel.getRangeAt(0).cloneRange();
+  bodyEl.focus();
+  if (saved) { sel.removeAllRanges(); sel.addRange(saved); }
+  else caretToEnd();
+  let ok = false;
+  try { ok = document.execCommand("insertText", false, ch); } catch (_) { ok = false; }
+  if (!ok) {
+    const s2 = window.getSelection();
+    if (s2 && s2.rangeCount) {
+      const r = s2.getRangeAt(0);
+      r.deleteContents();
+      r.insertNode(document.createTextNode(ch));
+      r.collapse(false);
+      s2.removeAllRanges();
+      s2.addRange(r);
+    }
+  }
+  commitEditor();
+}
+function insertAfterCaret(el) {
+  const cur = blockOfCaret();
+  const base = cur || blocksOf().slice(-1)[0];
+  if (base && base.parentNode === bodyEl) base.after(el); else bodyEl.appendChild(el);
+  return el;
+}
+function insertBlockPair(el) {
+  const p = makeBlock("p", "");
+  insertAfterCaret(el);
+  el.after(p);
+  commitEditor();
+  return p;
+}
+function insertStructured(kind) {
+  if (kind === "quote" || kind === "hint") {
+    const el = makeBlock(kind, "");
+    insertBlockPair(el);
+    focusBlockEnd(el, true);
+    return;
+  }
+  if (kind === "table") {
+    const el = makeBlock("table", "| Column 1 | Column 2 |\n| | |");
+    insertBlockPair(el);
+    const first = el.querySelector("th");
+    if (first) {
+      first.focus();
+      const r = document.createRange();
+      r.selectNodeContents(first);
+      setSelRange(r);
+    }
+    return;
+  }
+  if (kind === "embed") {
+    let url = "";
+    try { url = window.prompt("URL to embed (YouTube, Vimeo or any link)", "https://") || ""; } catch (_) { url = ""; }
+    url = url.trim();
+    if (!url || url === "https://" || url === "http://") return;
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    const el = makeBlock("embed", url);
+    const p = insertBlockPair(el);
+    focusBlockEnd(p, true);
+  }
+}
+(function buildEmojiPop() {
+  const pop = $("emojiPop");
+  pop.innerHTML = '<div class="pop-title">Emoji</div><div class="emoji-grid"></div>';
+  const grid = pop.querySelector(".emoji-grid");
+  for (const ch of EMOJIS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = ch;
+    b.addEventListener("click", () => { insertEmoji(ch); closePops(); });
+    grid.appendChild(b);
+  }
+})();
+(function buildInsertPop() {
+  const pop = $("insertPop");
+  pop.innerHTML = '<div class="pop-title">Insert</div>';
+  const items = [
+    ["image", "🖼", "Image"], ["hint", "💡", "Hint"], ["quote", "❝", "Quote"],
+    ["embed", "🔗", "Embed URL"], ["table", "▦", "Table"]
+  ];
+  for (const [act, ico, label] of items) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pop-item";
+    b.innerHTML = '<span class="ico">' + ico + '</span><span>' + label + '</span>';
+    b.addEventListener("click", () => {
+      closePops();
+      if (act === "image") { bodyEl.focus(); $("bodyImageInput").click(); return; }
+      insertStructured(act);
+    });
+    pop.appendChild(b);
+  }
+})();
+for (const id of ["emojiBtn", "insertBtn"]) {
+  $(id).addEventListener("mousedown", (e) => e.preventDefault());
+}
+$("emojiBtn").addEventListener("click", (e) => openPop($("emojiPop"), e.currentTarget));
+$("insertBtn").addEventListener("click", (e) => openPop($("insertPop"), e.currentTarget));
+$("emojiPop").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+$("insertPop").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
+$("bodyImageInput").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (f) await attachToNote(f);
+});
+document.addEventListener("pointerdown", (e) => {
+  if (!e.target.closest || !e.target.closest(".pop, #emojiBtn, #insertBtn")) closePops();
+});
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") closePops(); });
+window.addEventListener("resize", closePops);
+/* table buttons must not steal the caret from the cell they act on */
+bodyEl.addEventListener("mousedown", (e) => {
+  if (e.target.closest && e.target.closest("[data-tbl]")) e.preventDefault();
+});
+bodyEl.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest("[data-tbl]");
+  if (!btn) return;
+  const block = btn.closest('[data-t="table"]');
+  const table = block && block.querySelector("table");
+  if (!table) return;
+  const rows = Array.from(table.rows);
+  const active = cellAtCaret();
+  const tr = active ? active.parentElement : rows[rows.length - 1];
+  const ri = rows.indexOf(tr);
+  const ci = active ? Array.from(tr.children).indexOf(active) : rows[0].children.length - 1;
+  const act = btn.dataset.tbl;
+  if (act === "row") {
+    const nt = addTableRow(table, ri);
+    const target = nt.children[Math.min(ci, nt.children.length - 1)];
+    if (target) {
+      target.focus();
+      const r = document.createRange();
+      r.selectNodeContents(target);
+      r.collapse(true);
+      setSelRange(r);
+    }
+  } else if (act === "col") {
+    addTableCol(table, ci);
+  } else if (act === "delrow") {
+    if (rows.length > 2 && ri > 0) tr.remove();
+    else toast("Keep the header and at least one row.");
+  } else if (act === "delcol") {
+    if (rows[0].children.length > 1) rows.forEach(row => { if (row.children[ci]) row.children[ci].remove(); });
+    else toast("Keep at least one column.");
+  }
+  commitEditor();
+});
+
 /* ---------- copy a code block ---------- */
 const codeCopy = document.getElementById("codeCopy");
 let copyRun = null;
@@ -2063,6 +2477,16 @@ function adjacentImg(dir) {
   return null;
 }
 bodyEl.addEventListener("keydown", (e) => {
+  const cell = e.target && e.target.closest ? e.target.closest("td[contenteditable], th[contenteditable]") : null;
+  if (cell && bodyEl.contains(cell)) {
+    if (e.key === "Tab" || e.key === "Enter") {
+      e.preventDefault();
+      tableCellNav(cell, e.key === "Enter" ? "down" : (e.shiftKey ? "prev" : "next"));
+      commitEditor();
+      return;
+    }
+    if (e.key === "Backspace" && !cell.textContent) { e.preventDefault(); return; }
+  }
   const mod = e.metaKey || e.ctrlKey;
   if (mod) {
     const code = e.code;
@@ -2092,6 +2516,17 @@ bodyEl.addEventListener("keydown", (e) => {
     const empty = !b.textContent.trim() && !b.querySelector("img");
     if (t === "hr") {
       /* Enter on a divider opens a paragraph after it */
+      e.preventDefault();
+      const p = makeBlock("p", "");
+      b.after(p);
+      commitEditor();
+      const r = document.createRange();
+      r.selectNodeContents(p);
+      r.collapse(true);
+      setSelRange(r);
+      return;
+    }
+    if (t === "table" || t === "embed") {
       e.preventDefault();
       const p = makeBlock("p", "");
       b.after(p);
@@ -2132,7 +2567,7 @@ bodyEl.addEventListener("keydown", (e) => {
       }
       return;
     }
-    if (b && t !== "p" && t !== "code" && caretOffset(b) === 0) {
+    if (b && t !== "p" && t !== "code" && t !== "table" && t !== "embed" && caretOffset(b) === 0) {
       e.preventDefault();                        /* step out of the block type first */
       setBlockType(b, "p");
       commitEditor();
@@ -2332,7 +2767,9 @@ function noteDoc(n) {
     }
     flush();
   };
-  for (const line of body.split("\n")) {
+  const lines = body.split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (/^```/.test(line)) {
       if (code) { blocks.push(code); code = null; }
       else code = { type: "code", lines: [] };
@@ -2340,6 +2777,16 @@ function noteDoc(n) {
     }
     if (code) { code.lines.push(line); continue; }
     let m;
+    if (/^:::table\s*$/.test(line.trim())) {
+      const rows = [];
+      i++;
+      while (i < lines.length && lines[i].trim() !== ":::") { rows.push(splitRow(lines[i])); i++; }
+      blocks.push({ type: "table", rows: normalizeRows(rows) });
+      continue;
+    }
+    if ((m = /^@\[embed\]\((https?:\/\/[^\s)]+)\)\s*$/i.exec(line.trim()))) { blocks.push({ type: "embed", url: m[1] }); continue; }
+    if ((m = /^!!!\s?(.*)$/.exec(line))) { pushRuns("hint", parseInline(m[1] || "")); continue; }
+    if ((m = /^>\s?(.*)$/.exec(line))) { pushRuns("quote", parseInline(m[1] || "")); continue; }
     if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) blocks.push({ type: "hr" });
     else if ((m = /^(#{1,3})\s+(.*)$/.exec(line))) pushRuns("h" + m[1].length, parseInline(m[2]));
     else if ((m = /^[-*]\s+(.*)$/.exec(line))) pushRuns("ul", parseInline(m[1]));
@@ -2372,6 +2819,17 @@ function docMarkdown(doc, n) {
       out.push(src ? "![image](" + src + ")" : "![image]()");
       continue;
     }
+    if (b.type === "quote") { listCount = 0; out.push("> " + runMarkdown(b.runs).replace(/\n/g, "\n> ")); continue; }
+    if (b.type === "hint") { listCount = 0; out.push("!!! " + runMarkdown(b.runs).replace(/\n/g, "\n!!! ")); continue; }
+    if (b.type === "embed") { listCount = 0; out.push("@[embed](" + b.url + ")"); continue; }
+    if (b.type === "table") {
+      listCount = 0;
+      const cell = (c) => String(c).replace(/\|/g, "\\|");
+      out.push("| " + b.rows[0].map(cell).join(" | ") + " |");
+      out.push("| " + b.rows[0].map(() => "---").join(" | ") + " |");
+      for (const row of b.rows.slice(1)) out.push("| " + row.map(cell).join(" | ") + " |");
+      continue;
+    }
     const text = runMarkdown(b.runs);
     if (b.type === "ul") { listCount = 0; out.push("- " + text); }
     else if (b.type === "ol") { listCount++; out.push(listCount + ". " + text); }
@@ -2387,6 +2845,14 @@ function docPlain(doc) {
     if (b.type === "hr") { out.push("──────────"); continue; }
     if (b.type === "code") { out.push(...b.lines); out.push(""); continue; }
     if (b.type === "img") { out.push("[image]"); continue; }
+    if (b.type === "quote") { out.push("│ " + runText(b.runs)); continue; }
+    if (b.type === "hint") { out.push("💡 " + runText(b.runs)); continue; }
+    if (b.type === "embed") { out.push(b.url); continue; }
+    if (b.type === "table") {
+      for (const row of b.rows) out.push(row.join(" | "));
+      out.push("");
+      continue;
+    }
     const text = runText(b.runs);
     if (b.type === "ul" || b.type === "ol") out.push("• " + text);
     else out.push(text);
@@ -2428,6 +2894,20 @@ function buildHtml(doc, n) {
       if (src) body.push('<figure><img src="' + htmlEsc(src) + '" alt="image" loading="lazy"></figure>');
       continue;
     }
+    if (b.type === "quote") { body.push("<blockquote>" + htmlRuns(b.runs) + "</blockquote>"); continue; }
+    if (b.type === "hint") { body.push('<div class="hint">💡 ' + htmlRuns(b.runs) + "</div>"); continue; }
+    if (b.type === "embed") {
+      const src = embedSrc(b.url);
+      if (src) body.push('<div class="embed"><iframe src="' + htmlEsc(src) + '" loading="lazy" allowfullscreen title="Embedded media"></iframe></div>');
+      else body.push('<p class="embed-link"><a href="' + htmlEsc(b.url) + '">' + htmlEsc(b.url) + "</a></p>");
+      continue;
+    }
+    if (b.type === "table") {
+      const head = b.rows[0].map(c => "<th>" + htmlEsc(c) + "</th>").join("");
+      const rows = b.rows.slice(1).map(r => "<tr>" + r.map(c => "<td>" + htmlEsc(c) + "</td>").join("") + "</tr>").join("");
+      body.push("<table class=\"nt\"><thead><tr>" + head + "</tr></thead><tbody>" + rows + "</tbody></table>");
+      continue;
+    }
     if (b.type === "ul" || b.type === "ol") {
       if (!openList) { openList = b.type; body.push("<" + openList + ">"); }
       body.push("<li>" + htmlRuns(b.runs) + "</li>");
@@ -2450,7 +2930,11 @@ function buildHtml(doc, n) {
     "code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:#f1ede4;padding:1px 4px;border-radius:4px}",
     "pre{background:#f5f3ec;padding:14px 16px;border-radius:9px;overflow:auto}pre code{background:none;padding:0;font-size:.92em}",
     "a{color:#b3572f}figure{margin:1.2em 0;text-align:center}img{max-width:100%;border-radius:8px;border:1px solid #e7e2d8}",
-    "@media (prefers-color-scheme:dark){body{background:#141310;color:#ece7dc}main{background:#191712;box-shadow:none}hr{border-color:#2b2720}code{background:#221f19}pre{background:#221f19}mark{background:#33241b}a{color:#e0855a}img{border-color:#2b2720}}"
+    "blockquote{margin:1em 0;padding:.15em 0 .15em 16px;border-left:3px solid #e0d9cb;color:#5f584c}",
+    ".hint{margin:1em 0;padding:12px 14px;border:1px solid #e7e2d8;border-radius:9px;background:#f7efe6}",
+    "table.nt{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}table.nt th,table.nt td{border:1px solid #e7e2d8;padding:7px 10px;text-align:left}table.nt th{background:#f2eee6}",
+    ".embed{margin:1em 0;position:relative;padding-top:56.25%;border-radius:9px;overflow:hidden;background:#000}.embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
+    "@media (prefers-color-scheme:dark){body{background:#141310;color:#ece7dc}main{background:#191712;box-shadow:none}hr{border-color:#2b2720}code{background:#221f19}pre{background:#221f19}mark{background:#33241b}a{color:#e0855a}img{border-color:#2b2720}blockquote{border-color:#332e25;color:#b8b0a2}.hint{background:#241f17;border-color:#2b2720}table.nt th,table.nt td{border-color:#2b2720}table.nt th{background:#221f19}}"
   ].join("\n");
   return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
@@ -2542,7 +3026,9 @@ function buildPdf(doc, images) {
   const newPage = () => { pages.push(ops); ops = []; y = PAGE_H - M; };
   const need = (h) => { if (y - h < M) newPage(); };
   const text = (str, x, yy, size, kind) => {
-    ops.push("BT /" + PDF_FONTS[kind] + " " + size + " Tf 1 0 0 1 " + x.toFixed(2) + " " + yy.toFixed(2) + " Tm (" + pdfEscape(str) + ") Tj ET");
+    /* base-14 fonts have no emoji; drop them rather than draw octal noise */
+    const clean = String(str).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}]/gu, "");
+    ops.push("BT /" + PDF_FONTS[kind] + " " + size + " Tf 1 0 0 1 " + x.toFixed(2) + " " + yy.toFixed(2) + " Tm (" + pdfEscape(clean) + ") Tj ET");
   };
   /* rectangles must not leak their fill colour into the text that follows */
   const rect = (x, yy, w, h, color) => {
@@ -2637,6 +3123,72 @@ function buildPdf(doc, images) {
       rect(M - 2, y - dh - 4, dw + 4, dh + 8, "0.97 0.96 0.94");
       ops.push("q " + dw.toFixed(2) + " 0 0 " + dh.toFixed(2) + " " + M.toFixed(2) + " " + (y - dh).toFixed(2) + " cm /Im" + im.name + " Do Q");
       y -= dh + 14;
+      continue;
+    }
+    if (b.type === "quote") {
+      const size = 10.5, leading = 15;
+      const lines = layout(b.runs, size, 18);
+      const h = lines.length * leading;
+      need(h + 8);
+      rect(M + 6, y - h + leading - 6, 2, h + 2, "0.72 0.69 0.62");
+      drawLines(lines, size, 18, leading, "quote");
+      y -= 4;
+      continue;
+    }
+    if (b.type === "hint") {
+      const size = 10.5, leading = 15, pad = 9;
+      const lines = layout(b.runs, size, 14);
+      const h = lines.length * leading + pad * 2;
+      need(h + 8);
+      rect(M, y - h + leading - 2, CW, h, "0.96 0.93 0.88");
+      y -= pad;
+      drawLines(lines, size, 14, leading, "hint");
+      y -= pad + 3;
+      continue;
+    }
+    if (b.type === "embed") {
+      const size = 10;
+      need(20);
+      text("LINK", M, y, 7.5, "bold");
+      text(b.url, M + 30, y, size, "regular");
+      rect(M + 30, y - 3, widthOf(b.url, "regular", size), 0.5, "0.4 0.5 0.7");
+      y -= 20;
+      continue;
+    }
+    if (b.type === "table") {
+      const size = 9.5, pad = 6, cols = b.rows[0].length, colW = CW / cols;
+      const wrapCell = (txt) => {
+        const words = String(txt).split(/\s+/).filter(Boolean);
+        const lines = [];
+        let cur = "";
+        for (const word of words) {
+          const test = cur ? cur + " " + word : word;
+          if (widthOf(test, "regular", size) > colW - pad * 2 && cur) { lines.push(cur); cur = word; }
+          else cur = test;
+        }
+        lines.push(cur || "");
+        return lines;
+      };
+      const cellLines = b.rows.map(r => r.map(c => wrapCell(c)));
+      const rowH = cellLines.map(r => Math.max(1, ...r.map(l => l.length)) * 12 + pad * 2);
+      const totalH = rowH.reduce((a, h) => a + h, 0);
+      need(totalH + 14);
+      const tableTop = y;
+      for (let ri = 0; ri < b.rows.length; ri++) {
+        if (ri === 0) rect(M, y - rowH[ri], CW, rowH[ri], "0.95 0.94 0.91");
+        for (let ci = 0; ci < cols; ci++) {
+          let ty = y - pad - size;
+          for (const lineText of cellLines[ri][ci]) {
+            text(lineText, M + ci * colW + pad, ty, size, ri === 0 ? "bold" : "regular");
+            ty -= 12;
+          }
+        }
+        y -= rowH[ri];
+        rect(M, y, CW, 0.6, "0.78 0.76 0.71");
+      }
+      rect(M, tableTop, CW, 0.6, "0.78 0.76 0.71");
+      for (let ci = 0; ci <= cols; ci++) rect(M + ci * colW, y, 0.6, tableTop - y, "0.78 0.76 0.71");
+      y -= 24;
       continue;
     }
     if (b.type === "ul" || b.type === "ol") {
@@ -2851,6 +3403,36 @@ function buildDocx(doc, images) {
         '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm>' +
         '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>' +
         "</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>");
+      continue;
+    }
+    if (b.type === "quote") {
+      body.push('<w:p><w:pPr><w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="D9D4C8"/></w:pBdr>' +
+        '<w:ind w:left="360" w:right="120"/><w:spacing w:after="120"/></w:pPr>' +
+        docxRuns(b.runs.map(r => Object.assign({}, r, { i: 1 }))) + "</w:p>");
+      continue;
+    }
+    if (b.type === "hint") {
+      body.push('<w:p><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F7EFE6"/>' +
+        '<w:ind w:left="120" w:right="120"/><w:spacing w:before="80" w:after="160"/></w:pPr>' +
+        docxRuns([{ t: "💡 " }].concat(b.runs)) + "</w:p>");
+      continue;
+    }
+    if (b.type === "embed") {
+      body.push("<w:p><w:pPr><w:spacing w:after=\"160\"/></w:pPr>" + docxRuns([{ t: b.url, link: 1 }]) + "</w:p>");
+      continue;
+    }
+    if (b.type === "table") {
+      const borders = "<w:tblBorders>" +
+        ["top", "left", "bottom", "right", "insideH", "insideV"]
+          .map(side => '<w:' + side + ' w:val="single" w:sz="4" w:space="0" w:color="D9D4C8"/>').join("") +
+        "</w:tblBorders>";
+      const tblPr = "<w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/>" + borders + "</w:tblPr>";
+      const grid = "<w:tblGrid>" + b.rows[0].map(() => '<w:gridCol w:w="2400"/>').join("") + "</w:tblGrid>";
+      const rowsXml = b.rows.map((row, ri) => "<w:tr>" + row.map(c => "<w:tc><w:tcPr>" +
+        (ri === 0 ? '<w:shd w:val="clear" w:color="auto" w:fill="F2EEE6"/>' : "") +
+        "</w:tcPr><w:p>" + docxRuns([{ t: c || " ", b: ri === 0 ? 1 : 0 }]) + "</w:p></w:tc>").join("") + "</w:tr>").join("");
+      body.push("<w:tbl>" + tblPr + grid + rowsXml + "</w:tbl>");
+      body.push('<w:p><w:pPr><w:spacing w:after="120"/></w:pPr></w:p>');
       continue;
     }
     if (b.type === "ul" || b.type === "ol") {
