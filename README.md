@@ -205,8 +205,15 @@ python3 slate-gui.py        # the Slate panel (tkinter)
 
 A small window in the app's own paper palette: brand mark, live server status with a
 copy-address button, **Open Slate** / **Open as an app window**, a remembered port, the app
-folder, an application-menu shortcut, About, and a light/dark toggle that sticks. `Enter`
-opens Slate, `Esc` closes the panel.
+folder, an application-menu shortcut, About, and a light/dark toggle that sticks. **Close**
+(or the window X, or `Esc`) closes the panel.
+
+When you open **Open as an app window**, the panel watches that window and closes itself
+when the app window closes, stopping the local server with it. On macOS the launcher
+starts the app through the system launcher and cannot watch the window, so it stays open;
+use Close.
+If a browser hands the window to an existing session, it cannot tell that apart from a
+quick exit and will not close itself, so use Close.
 
 ![The Slate panel](preview/launcher.png)
 

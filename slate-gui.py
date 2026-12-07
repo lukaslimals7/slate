@@ -15,6 +15,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 import webbrowser
 from pathlib import Path
 from typing import Literal
@@ -26,6 +27,8 @@ APP = "Slate"
 ABOUT = (
     "Slate — notes and sketches, offline.\n\n"
     "The panel serves this folder on a local port and opens the app.\n"
+    "The panel has a Close button. When you open an app window, closing that window\n"
+    "closes the panel too.\n"
     "Notes live in the browser profile, keyed to the app's address —\n"
     "keep using the same launcher (and port) to keep them together.\n"
     "A file:// copy of index.html uses a different storage, so notes\n"
@@ -200,6 +203,8 @@ class Panel:
         self.c = palette(self.theme)
         self._tick_id = None
         self._msg_id = None
+        self._app_proc = None
+        self._app_started = 0.0
 
         root.title("Slate")
         root.configure(bg=self.c["bg"])
@@ -311,6 +316,7 @@ class Panel:
                  bg=c["bg"], fg=c["muted"]).pack(anchor="w", pady=(1, 0))
         self._ghost(head, "☾" if self.theme == "light" else "☀",
                     self.toggle_theme).pack(side="right")
+        self._ghost(head, "Close", self.quit).pack(side="right", padx=(10, 0))
 
         tk.Frame(page, bg=c["line"], height=1).pack(fill="x", pady=(20, 18))
 
@@ -419,8 +425,28 @@ class Panel:
         except Exception:
             pass
 
+    def _app_window_closed(self) -> bool:
+        """True when a tracked app window has exited (after a short grace)."""
+        proc = getattr(self, "_app_proc", None)
+        if proc is None:
+            return False
+        if proc.poll() is None:
+            return False
+        started = getattr(self, "_app_started", 0.0)
+        if started and time.monotonic() - started < 2.5:
+            # A browser handed the window to an existing app often exits this
+            # quickly while the real window keeps running. Don't auto-close.
+            self._app_proc = None
+            return False
+        self._app_proc = None
+        return True
+
     def _tick(self):
         self._tick_id = None
+        if self._app_window_closed():
+            self._message("App window closed. Closing the launcher.")
+            self.root.after(450, self.quit)
+            return
         self._refresh()
         self._tick_id = self.root.after(700, self._tick)
 
@@ -446,6 +472,7 @@ class Panel:
 
     # ---- actions --------------------------------------------------------
     def open_browser(self):
+        self._app_proc = None
         url = ensure_server()
         if slate.open_url(url, "browser"):
             self._message("Opened in your browser.")
@@ -455,9 +482,16 @@ class Panel:
 
     def open_window(self):
         url = ensure_server()
-        if slate.open_url(url, "app"):
-            self._message("Opened in an app window.")
+        opened, proc = slate.open_app_window_tracked(url)
+        if opened:
+            self._app_proc = proc
+            self._app_started = time.monotonic()
+            if proc is None:
+                self._message("Opened in an app window. This panel will stay open until you close it.")
+            else:
+                self._message("Opened in an app window. Close it and this panel will close.")
         else:
+            self._app_proc = None
             slate.open_url(url, "browser")
             self._message("No app-window browser found; opened a tab instead.", warn=True)
         self._refresh()

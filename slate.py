@@ -158,22 +158,36 @@ def find_app_browser() -> str | None:
     return None
 
 
-def open_app_window(url: str, browser: str | None = None) -> bool:
-    """Open url in a chrome-less window when a chromium browser exists."""
+def open_app_window_tracked(url: str, browser: str | None = None) -> tuple[bool, "subprocess.Popen | None"]:
+    """Open url in a chrome-less window.
+
+    Returns (opened, process). The process is None when the platform hands the
+    window to another app (notably macOS), in which case the caller can still
+    open it but cannot watch for its close.
+    """
     if sys.platform == "darwin":
         app = browser or find_app_browser()
         if not app:
-            return False
-        subprocess.Popen(["open", "-na", app, "--args", f"--app={url}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return True
+            return False, None
+        try:
+            subprocess.Popen(["open", "-na", app, "--args", f"--app={url}"],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            return False, None
+        return True, None
     exe = browser or find_app_browser()
     if not exe:
-        return False
+        return False, None
     try:
-        subprocess.Popen([exe, f"--app={url}", "--new-window"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return True
+        return True, subprocess.Popen([exe, f"--app={url}", "--new-window"],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except OSError:
-        return False
+        return False, None
+
+
+def open_app_window(url: str, browser: str | None = None) -> bool:
+    """Open url in a chrome-less window when a chromium browser exists."""
+    return open_app_window_tracked(url, browser)[0]
 
 
 def _spawn_quiet(argv: list[str]) -> bool:

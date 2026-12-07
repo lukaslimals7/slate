@@ -155,6 +155,52 @@ except Exception as e:
 browser = slate.find_app_browser()
 check("app browser detection is sane", browser is None or Path(browser).exists(), str(browser))
 
+fake_browser = fake_dir / "fake-browser"
+fake_browser.write_text("#!/bin/sh\nsleep 0.15\n")
+fake_browser.chmod(fake_browser.stat().st_mode | stat.S_IEXEC)
+old_browser = os.environ.get("SLATE_BROWSER")
+os.environ["SLATE_BROWSER"] = str(fake_browser)
+try:
+    opened, proc = slate.open_app_window_tracked("http://127.0.0.1:9/")
+finally:
+    if old_browser is None:
+        os.environ.pop("SLATE_BROWSER", None)
+    else:
+        os.environ["SLATE_BROWSER"] = old_browser
+check("app window launcher returns a trackable process", opened and proc is not None, str((opened, proc)))
+if proc is not None:
+    proc.wait(timeout=3)
+    check("tracked app process exits cleanly", proc.returncode == 0, str(proc.returncode))
+
+class _FakeProc:
+    def __init__(self, code: int) -> None:
+        self.code = code
+
+    def poll(self):
+        return self.code
+
+
+class _AliveProc:
+    def poll(self):
+        return None
+
+
+fake_panel = object.__new__(gui.Panel)
+fake_panel._app_proc = _FakeProc(0)
+fake_panel._app_started = time.monotonic() - 5
+check("a closed app window is detected", fake_panel._app_window_closed() is True, "")
+check("close detection is one-shot", fake_panel._app_proc is None, "")
+
+fake_panel._app_proc = _AliveProc()
+fake_panel._app_started = time.monotonic()
+check("a fresh app window is not closed yet", fake_panel._app_window_closed() is False, "")
+check("a fresh app window stays tracked", fake_panel._app_proc is not None, "")
+
+fake_panel._app_proc = _FakeProc(0)
+fake_panel._app_started = time.monotonic()
+check("an early exit is treated as a browser handoff", fake_panel._app_window_closed() is False, "")
+check("a handoff clears tracking", fake_panel._app_proc is None, "")
+
 failed = [r for r in results if not r[1]]
 for name, ok, detail in results:
     print(("PASS " if ok else "FAIL ") + name + (("  -> " + detail) if not ok else ""))
