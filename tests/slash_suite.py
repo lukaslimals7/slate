@@ -1,4 +1,5 @@
-"""Slash command suite: type / at an empty line for a searchable block menu.
+"""Slash command suite: type / at an empty line, or after a trailing space at the
+end of a paragraph, for a searchable block menu.
 
 Run with:
     exec(open('/home/lukas/Desktop/apps/slate/tests/slash_suite.py').read())
@@ -27,7 +28,14 @@ SUITE = r'''(() => {
   };
   const blocks = () => Array.from(be.children).map(e => ({t: e.dataset.t || 'p', text: e.textContent, html: e.innerHTML}));
   const last = () => blocks()[blocks().length - 1];
-  const put = (src) => { S.renderEditor(src); S.commitEditor(); };
+  const closeMenu = () => {
+    const menu = document.getElementById('slashMenu');
+    if (!menu.classList.contains('show')) return;
+    const input = document.getElementById('slashInput');
+    input.focus();
+    input.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true, cancelable:true}));
+  };
+  const put = (src) => { closeMenu(); S.renderEditor(src); S.commitEditor(); };
   const caretEnd = () => {
     const p = be.lastElementChild;
     be.focus();
@@ -187,6 +195,94 @@ SUITE = r'''(() => {
     p.dispatchEvent(ev);
     if (document.getElementById('slashMenu').classList.contains('show')) return 'menu opened mid-text';
     if (ev.defaultPrevented) return 'slash swallowed mid-text';
+    return true;
+  });
+
+  check('slash after a space and text opens at the end', () => {
+    put('hello ');
+    const o = open();
+    if (!o.menu.classList.contains('show')) return 'menu closed';
+    if (!o.prevented) return 'slash was inserted';
+    if (S.serializeEditor() !== 'hello ') return 'text changed: ' + JSON.stringify(S.serializeEditor());
+    return true;
+  });
+
+  check('slash after a trailing space but not at the end does not open', () => {
+    put('hello ');
+    const p = be.lastElementChild;
+    if (!p) return 'no last block';
+    S.setCaretOffset(p, 2);
+    const ev = new KeyboardEvent('keydown', {key:'/', bubbles:true, cancelable:true});
+    p.dispatchEvent(ev);
+    if (document.getElementById('slashMenu').classList.contains('show')) return 'menu opened mid-text';
+    if (ev.defaultPrevented) return 'slash swallowed mid-text';
+    return true;
+  });
+
+  check('slash directly after text without a space does not open', () => {
+    put('hello');
+    const p = be.lastElementChild;
+    if (!p) return 'no last block';
+    be.focus();
+    const r = document.createRange(); r.selectNodeContents(p); r.collapse(false);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    const ev = new KeyboardEvent('keydown', {key:'/', bubbles:true, cancelable:true});
+    p.dispatchEvent(ev);
+    if (document.getElementById('slashMenu').classList.contains('show')) return 'menu opened';
+    if (ev.defaultPrevented) return 'slash swallowed';
+    return true;
+  });
+
+  check('heading after text keeps the text', () => {
+    put('hello ');
+    open();
+    setQuery('heading1');
+    press('Enter');
+    const p = last();
+    if (p.t !== 'h1') return 'type=' + p.t;
+    if (!p.text.trim().startsWith('hello')) return 'text lost: ' + JSON.stringify(p.text);
+    if (document.getElementById('slashMenu').classList.contains('show')) return 'menu still open';
+    return true;
+  });
+
+  check('divider after text keeps the text before it', () => {
+    put('hello ');
+    open();
+    setQuery('div');
+    press('Enter');
+    const hr = be.querySelector('[data-t="hr"]');
+    if (!hr) return 'no divider';
+    const prev = hr.previousElementSibling;
+    if (!prev || !prev.textContent.trim().startsWith('hello')) return 'text not kept: ' + (prev && prev.textContent);
+    if (!be.querySelector('.ln:last-child')) return 'no trailing paragraph';
+    return true;
+  });
+
+  check('table after text keeps the text and parks the caret in the header', () => {
+    put('hello ');
+    open();
+    setQuery('tab');
+    press('Enter');
+    const table = be.querySelector('table.nt');
+    if (!table) return 'no table';
+    const block = table.closest('.ln');
+    const prev = block && block.previousElementSibling;
+    if (!prev || !prev.textContent.includes('hello')) return 'text not kept: ' + (prev && prev.textContent);
+    if (!caretInTh()) return 'caret not in header';
+    return true;
+  });
+
+  check('embed after text keeps the text before it', () => {
+    put('hello ');
+    open();
+    setQuery('embed');
+    window.prompt = () => 'example.com/a';
+    press('Enter');
+    const emb = be.querySelector('[data-t="embed"]');
+    if (!emb) return 'no embed';
+    const block = emb.closest('.ln');
+    const prev = block && block.previousElementSibling;
+    if (!prev || !prev.textContent.includes('hello')) return 'text not kept: ' + (prev && prev.textContent);
     return true;
   });
 

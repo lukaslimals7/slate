@@ -2166,7 +2166,7 @@ const SLASH_ITEMS = [
   { id: "image", ico: "🖼", label: "Image", hint: "upload a file", aliases: "image picture img photo upload" },
   { id: "divider", ico: "—", label: "Divider", hint: "horizontal rule", aliases: "divider line hr rule separator" }
 ];
-const slash = { block: null, filtered: [], active: 0, query: "", open: false };
+const slash = { block: null, inline: false, filtered: [], active: 0, query: "", open: false };
 
 function slashBlock() {
   const b = slash.block && slash.block.parentNode === bodyEl ? slash.block : null;
@@ -2209,10 +2209,11 @@ function slashFilter() {
   slash.active = Math.min(slash.active, Math.max(0, slash.filtered.length - 1));
   slashRender();
 }
-function slashOpen(block) {
+function slashOpen(block, inline) {
   if (!block) return;
   closePops();
   slash.block = block;
+  slash.inline = !!inline;
   slash.query = "";
   slash.active = 0;
   slash.open = true;
@@ -2227,6 +2228,7 @@ function slashOpen(block) {
 function slashClose(restore) {
   if (!slash.open) return;
   slash.open = false;
+  slash.inline = false;
   const menu = $("slashMenu");
   if (menu) menu.classList.remove("show");
   if (restore) {
@@ -2250,6 +2252,23 @@ function slashReplace(block, el, focusEl) {
     setSelRange(r);
   } else focusBlockEnd(p, false);
 }
+/* keep the text before a mid-paragraph slash, then insert the block after it */
+function slashReplaceInline(block, el, focusEl) {
+  if (!block || block.parentNode !== bodyEl) return;
+  const keep = block.cloneNode(true);
+  block.replaceWith(keep);
+  keep.after(el);
+  const p = makeBlock("p", "");
+  el.after(p);
+  commitEditor();
+  if (focusEl === el) focusBlockEnd(el, false);
+  else if (focusEl && focusEl.tagName === "TH") {
+    focusEl.focus();
+    const r = document.createRange();
+    r.selectNodeContents(focusEl);
+    setSelRange(r);
+  } else focusBlockEnd(p, false);
+}
 function slashConvert(block, type) {
   if (!block || block.parentNode !== bodyEl) return;
   setBlockType(block, type);
@@ -2258,9 +2277,20 @@ function slashConvert(block, type) {
 }
 function slashPick(item) {
   const block = slashBlock();
+  const inlineBlock = slash.inline && block && block.parentNode === bodyEl && blockType(block) === "p" ? block : null;
   if (item.id === "image") {
     slashClose();
-    if (block && block.parentNode === bodyEl) { bodyEl.focus(); focusBlockEnd(block, false); }
+    if (inlineBlock) {
+      const keep = inlineBlock.cloneNode(true);
+      inlineBlock.replaceWith(keep);
+      const empty = makeBlock("p", "");
+      keep.after(empty);
+      bodyEl.focus();
+      focusBlockEnd(empty, false);
+    } else if (block && block.parentNode === bodyEl) {
+      bodyEl.focus();
+      focusBlockEnd(block, false);
+    }
     $("bodyImageInput").click();
     return;
   }
@@ -2270,28 +2300,44 @@ function slashPick(item) {
     try { url = window.prompt("URL to embed", "https://") || ""; } catch (_) { url = ""; }
     url = url.trim();
     if (!url || url === "https://" || url === "http://") {
-      if (block && block.parentNode === bodyEl) focusBlockEnd(block, false);
+      if (inlineBlock) focusBlockEnd(inlineBlock, false);
+      else if (block && block.parentNode === bodyEl) focusBlockEnd(block, false);
       return;
     }
     if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-    slashReplace(block, makeBlock("embed", url), block);
+    if (inlineBlock) slashReplaceInline(inlineBlock, makeBlock("embed", url), inlineBlock);
+    else slashReplace(block, makeBlock("embed", url), block);
     return;
   }
   if (item.id === "divider") {
-    slashReplace(block, makeBlock("hr", ""), null);
+    if (inlineBlock) slashReplaceInline(inlineBlock, makeBlock("hr", ""), null);
+    else slashReplace(block, makeBlock("hr", ""), null);
     return;
   }
   if (item.id === "table") {
     const el = makeBlock("table", "| Column 1 | Column 2 |\n| | |");
-    slashReplace(block, el, el.querySelector("th"));
+    if (inlineBlock) slashReplaceInline(inlineBlock, el, el.querySelector("th"));
+    else slashReplace(block, el, el.querySelector("th"));
     return;
   }
   if (item.id === "quote" || item.id === "hint") {
-    const el = makeBlock(item.id, "");
-    slashReplace(block, el, el);
+    if (inlineBlock) {
+      setBlockType(inlineBlock, item.id);
+      commitEditor();
+      focusBlockEnd(inlineBlock, false);
+    } else {
+      const el = makeBlock(item.id, "");
+      slashReplace(block, el, el);
+    }
     return;
   }
-  slashConvert(block, item.id === "divider" ? "p" : item.id);
+  if (inlineBlock) {
+    setBlockType(inlineBlock, item.id === "divider" ? "p" : item.id);
+    commitEditor();
+    focusBlockEnd(inlineBlock, false);
+  } else {
+    slashConvert(block, item.id === "divider" ? "p" : item.id);
+  }
 }
 $("slashInput").addEventListener("input", (e) => { slash.query = e.target.value; slash.active = 0; slashFilter(); });
 $("slashInput").addEventListener("keydown", (e) => {
@@ -2313,10 +2359,19 @@ bodyEl.addEventListener("keydown", (e) => {
   if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || slash.open) return;
   const b = blockOfCaret();
   if (!b || b.parentNode !== bodyEl || blockType(b) !== "p") return;
-  if (b.textContent.trim()) return;
-  if (caretOffset(b) !== 0) return;
-  e.preventDefault();
-  slashOpen(b);
+  const off = caretOffset(b);
+  const text = b.textContent;
+  if (off === null) return;
+  if (off === 0 && text.length === 0) {
+    e.preventDefault();
+    slashOpen(b, false);
+    return;
+  }
+  /* a slash at the end of a paragraph, right after a space, is a command too */
+  if (off === text.length && text.trim() && /\s$/.test(text)) {
+    e.preventDefault();
+    slashOpen(b, true);
+  }
 });
 function insertEmoji(ch) {
   const sel = window.getSelection();

@@ -82,10 +82,16 @@ cell. The **＋** button opens the insert menu:
   (adding a row at the end), **Enter** moves down. Hover the table for **+ Row**, **+ Col**,
   **− Row** and **− Col**.
 
-**Type `/` for the command menu.** On an empty line, `/` opens a searchable list of every
-block format — paragraph, H1–H3, bullets, numbers, code, quote, hint, table, embed, image
-and divider. Keep typing to filter (try `ta`, `he`, `cod`, `emb`); **↑/↓** moves, **Enter**
-inserts, **Esc** closes. The `/` is a shortcut, not text in the note.
+**Type `/` for the command menu.** At the start of an empty line, or at the end of a
+paragraph after a space, `/` opens a searchable list of every block format — paragraph,
+H1–H3, bullets, numbers, code, quote, hint, table, embed, image and divider. Keep typing
+to filter (try `ta`, `he`, `cod`, `emb`); **↑/↓** moves, **Enter** inserts, **Esc** closes.
+The `/` is a shortcut, not text in the note.
+
+When you trigger it after text, the text stays. Headings, lists, quotes, hints and code
+convert the paragraph in place. Tables, dividers, embeds and images keep the text in a
+paragraph before the new block, so typing `notes /` and choosing Table gives a paragraph
+with `notes` and then the table.
 
 - **Enter** in a list or a code block continues it; **Enter** on an empty list item drops
   back to a paragraph.
