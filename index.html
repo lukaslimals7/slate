@@ -209,6 +209,22 @@
   .emoji-grid{display:grid; grid-template-columns:repeat(8, 1fr); gap:2px; width:250px}
   .emoji-grid button{background:none; border:0; border-radius:7px; font-size:19px; line-height:1; padding:6px 0; cursor:pointer}
   .emoji-grid button:hover{background:var(--hover)}
+  .slash{position:fixed; z-index:90; width:min(330px, calc(100vw - 24px)); display:none; background:var(--panel); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow); overflow:hidden}
+  .slash.show{display:block}
+  .slash-search{display:flex; align-items:center; gap:8px; padding:9px 12px; border-bottom:1px solid var(--line)}
+  .slash-search .ico{font-size:12px; color:var(--muted); font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .slash-search input{flex:1; border:0; outline:0; background:none; color:var(--ink); font:inherit; font-size:13.5px}
+  .slash-search input::placeholder{color:var(--muted)}
+  .slash-list{max-height:320px; overflow-y:auto; padding:6px}
+  .slash-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:8px; padding:8px 9px; font:inherit; color:var(--ink); cursor:pointer}
+  .slash-item:hover, .slash-item.active{background:var(--hover)}
+  .slash-item .ico{width:24px; height:24px; border-radius:7px; background:var(--hover); color:var(--muted); display:grid; place-items:center; font-size:12.5px; flex:none}
+  .slash-item.active .ico{background:var(--active); color:var(--ink)}
+  .slash-item .lbl{min-width:0; flex:1; font-size:13px}
+  .slash-item .hint-text{font-size:11px; color:var(--muted); white-space:nowrap}
+  .slash-empty{padding:12px; font-size:12.5px; color:var(--muted); text-align:center}
+  .slash-foot{display:flex; justify-content:space-between; gap:10px; padding:6px 12px 7px; border-top:1px solid var(--line); font-size:10.5px; color:var(--muted)}
+  .slash-foot kbd{font-family:inherit; color:var(--ink); background:var(--hover); border-radius:4px; padding:0 4px}
   #body mark{background:var(--accent-soft); color:inherit; border-radius:3px; padding:0 2px; box-decoration-break:clone}
   #body code{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:.9em; background:var(--hover); border-radius:4px; padding:1px 4px}
   .code-copy{position:absolute; z-index:3; font-size:11px; color:var(--muted); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:3px 8px; opacity:0; pointer-events:none; transition:opacity .12s; box-shadow:var(--shadow)}
@@ -504,6 +520,11 @@
 <div class="xmenu" id="xmenu" role="menu" aria-label="Export this note"></div>
 <div class="pop" id="emojiPop" role="dialog" aria-label="Insert emoji"></div>
 <div class="pop" id="insertPop" role="menu" aria-label="Insert"></div>
+<div class="slash" id="slashMenu" role="dialog" aria-label="Insert a block">
+  <div class="slash-search"><span class="ico">/</span><input id="slashInput" type="text" placeholder="Search blocks…" autocomplete="off" spellcheck="false"></div>
+  <div class="slash-list" id="slashList" role="listbox" aria-label="Blocks"></div>
+  <div class="slash-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Enter</kbd> select · <kbd>Esc</kbd> close</span><span id="slashCount"></span></div>
+</div>
 <input type="file" id="bodyImageInput" accept="image/*" hidden>
 <script>
 (() => {
@@ -2128,6 +2149,169 @@ function focusBlockEnd(el, atStart) {
   setSelRange(r);
   el.focus();
 }
+
+/* ---------- slash command menu: type / to pick a block format ---------- */
+const SLASH_ITEMS = [
+  { id: "p", ico: "¶", label: "Paragraph", hint: "plain text", aliases: "para text body" },
+  { id: "h1", ico: "H1", label: "Heading 1", hint: "big title", aliases: "heading1 h1 title" },
+  { id: "h2", ico: "H2", label: "Heading 2", hint: "section", aliases: "heading2 h2" },
+  { id: "h3", ico: "H3", label: "Heading 3", hint: "small heading", aliases: "heading3 h3" },
+  { id: "ul", ico: "•", label: "Bulleted list", hint: "bullets", aliases: "ul bullet bullets list unordered" },
+  { id: "ol", ico: "1.", label: "Numbered list", hint: "ordered list", aliases: "ol number numbers ordered list" },
+  { id: "code", ico: "</>", label: "Code block", hint: "monospace code", aliases: "codeblock snippet pre" },
+  { id: "quote", ico: "❝", label: "Quote", hint: "blockquote", aliases: "quote blockquote" },
+  { id: "hint", ico: "💡", label: "Hint", hint: "callout", aliases: "hint callout note tip" },
+  { id: "table", ico: "▦", label: "Table", hint: "2 columns", aliases: "table grid gridtable rows columns" },
+  { id: "embed", ico: "🔗", label: "Embed URL", hint: "player or link", aliases: "embed embedurl link url youtube vimeo" },
+  { id: "image", ico: "🖼", label: "Image", hint: "upload a file", aliases: "image picture img photo upload" },
+  { id: "divider", ico: "—", label: "Divider", hint: "horizontal rule", aliases: "divider line hr rule separator" }
+];
+const slash = { block: null, filtered: [], active: 0, query: "", open: false };
+
+function slashBlock() {
+  const b = slash.block && slash.block.parentNode === bodyEl ? slash.block : null;
+  if (b) return b;
+  const c = blockOfCaret();
+  if (c && c.parentNode === bodyEl) return c;
+  return blocksOf().slice(-1)[0] || null;
+}
+function slashPosition() {
+  const pop = $("slashMenu");
+  if (!pop || !slash.open) return;
+  const b = slashBlock();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let left = Math.max(12, Math.min(window.innerWidth - w - 12, b ? b.getBoundingClientRect().left + 16 : 16));
+  let top = b ? b.getBoundingClientRect().bottom + 6 : 70;
+  if (top + h > window.innerHeight - 12) top = Math.max(12, (b ? b.getBoundingClientRect().top : 70) - h - 6);
+  pop.style.left = left + "px";
+  pop.style.top = top + "px";
+}
+function slashRender() {
+  const list = $("slashList");
+  if (!slash.filtered.length) {
+    list.innerHTML = '<div class="slash-empty">No blocks match</div>';
+    $("slashCount").textContent = "0";
+    return;
+  }
+  list.innerHTML = slash.filtered.map((it, i) => {
+    const ico = it.ico.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return '<button type="button" class="slash-item' + (i === slash.active ? " active" : "") + '" role="option" data-i="' + i + '" aria-selected="' + (i === slash.active) + '">' +
+      '<span class="ico">' + ico + '</span><span class="lbl">' + it.label + '</span><span class="hint-text">' + it.hint + '</span>' +
+    '</button>';
+  }).join("");
+  $("slashCount").textContent = slash.filtered.length;
+  const active = list.querySelector(".slash-item.active");
+  if (active) active.scrollIntoView({ block: "nearest" });
+}
+function slashFilter() {
+  const q = slash.query.trim().toLowerCase();
+  slash.filtered = SLASH_ITEMS.filter(it => !q || (it.label + " " + it.hint + " " + it.aliases).toLowerCase().indexOf(q) !== -1);
+  slash.active = Math.min(slash.active, Math.max(0, slash.filtered.length - 1));
+  slashRender();
+}
+function slashOpen(block) {
+  if (!block) return;
+  closePops();
+  slash.block = block;
+  slash.query = "";
+  slash.active = 0;
+  slash.open = true;
+  const input = $("slashInput");
+  input.value = "";
+  slashFilter();
+  $("slashMenu").classList.add("show");
+  input.focus();
+  slashPosition();
+  requestAnimationFrame(slashPosition);
+}
+function slashClose() {
+  if (!slash.open) return;
+  slash.open = false;
+  const menu = $("slashMenu");
+  if (menu) menu.classList.remove("show");
+}
+function slashReplace(block, el, focusEl) {
+  if (!block || block.parentNode !== bodyEl) return;
+  const p = makeBlock("p", "");
+  block.replaceWith(el);
+  el.after(p);
+  commitEditor();
+  if (focusEl === el) focusBlockEnd(el, false);
+  else if (focusEl && focusEl.tagName === "TH") {
+    focusEl.focus();
+    const r = document.createRange();
+    r.selectNodeContents(focusEl);
+    setSelRange(r);
+  } else focusBlockEnd(p, false);
+}
+function slashConvert(block, type) {
+  if (!block || block.parentNode !== bodyEl) return;
+  setBlockType(block, type);
+  commitEditor();
+  focusBlockEnd(block, false);
+}
+function slashPick(item) {
+  const block = slashBlock();
+  if (item.id === "image") {
+    slashClose();
+    if (block && block.parentNode === bodyEl) { bodyEl.focus(); focusBlockEnd(block, false); }
+    $("bodyImageInput").click();
+    return;
+  }
+  slashClose();
+  if (item.id === "embed") {
+    let url = "";
+    try { url = window.prompt("URL to embed", "https://") || ""; } catch (_) { url = ""; }
+    url = url.trim();
+    if (!url || url === "https://" || url === "http://") {
+      if (block && block.parentNode === bodyEl) focusBlockEnd(block, false);
+      return;
+    }
+    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+    slashReplace(block, makeBlock("embed", url), block);
+    return;
+  }
+  if (item.id === "divider") {
+    slashReplace(block, makeBlock("hr", ""), null);
+    return;
+  }
+  if (item.id === "table") {
+    const el = makeBlock("table", "| Column 1 | Column 2 |\n| | |");
+    slashReplace(block, el, el.querySelector("th"));
+    return;
+  }
+  if (item.id === "quote" || item.id === "hint") {
+    const el = makeBlock(item.id, "");
+    slashReplace(block, el, el);
+    return;
+  }
+  slashConvert(block, item.id === "divider" ? "p" : item.id);
+}
+$("slashInput").addEventListener("input", (e) => { slash.query = e.target.value; slash.active = 0; slashFilter(); });
+$("slashInput").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown") { e.preventDefault(); if (!slash.filtered.length) return; slash.active = (slash.active + 1) % slash.filtered.length; slashFilter(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); if (!slash.filtered.length) return; slash.active = (slash.active - 1 + slash.filtered.length) % slash.filtered.length; slashFilter(); }
+  else if (e.key === "Enter") { e.preventDefault(); if (slash.filtered.length) slashPick(slash.filtered[slash.active]); }
+  else if (e.key === "Escape") { e.preventDefault(); slashClose(); }
+  else if (e.key === "Tab") { e.preventDefault(); slashClose(); }
+});
+$("slashList").addEventListener("mousedown", (e) => { if (e.target.closest && e.target.closest("button")) e.preventDefault(); });
+$("slashList").addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest(".slash-item");
+  if (!b) return;
+  slashPick(slash.filtered[Number(b.dataset.i)]);
+});
+$("slashMenu").addEventListener("mousedown", (e) => { if (e.target.closest && e.target.closest(".slash-item")) e.preventDefault(); });
+window.addEventListener("resize", () => { if (slash.open) slashPosition(); });
+bodyEl.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || slash.open) return;
+  const b = blockOfCaret();
+  if (!b || b.parentNode !== bodyEl || blockType(b) !== "p") return;
+  if (b.textContent.trim()) return;
+  if (caretOffset(b) !== 0) return;
+  e.preventDefault();
+  slashOpen(b);
+});
 function insertEmoji(ch) {
   const sel = window.getSelection();
   let saved = null;
@@ -2238,9 +2422,9 @@ $("bodyImageInput").addEventListener("change", async (e) => {
   if (f) await attachToNote(f);
 });
 document.addEventListener("pointerdown", (e) => {
-  if (!e.target.closest || !e.target.closest(".pop, #emojiBtn, #insertBtn")) closePops();
+  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn")) { closePops(); slashClose(); }
 });
-window.addEventListener("keydown", (e) => { if (e.key === "Escape") closePops(); });
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); slashClose(); } });
 window.addEventListener("resize", closePops);
 /* table buttons must not steal the caret from the cell they act on */
 bodyEl.addEventListener("mousedown", (e) => {
