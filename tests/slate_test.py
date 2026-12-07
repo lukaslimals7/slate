@@ -20,7 +20,7 @@ window.__slate = {
   editorSnapshot, editorSignature, undoEditorPaste, redoEditorPaste,
   flushEditorHistory, resetEditorHistory, selectNote,
   noteDoc, docMarkdown, docPlain, parseInline, buildPdf, buildDocx, rasterize, canvasBytes,
-  buildHtml, htmlRuns, formatSelection, insertDivider,
+  buildHtml, htmlRuns, formatSelection, insertDivider, applyInline, syncInline,
   getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting })
 };
 """

@@ -36,6 +36,7 @@ NOTE = {
     "body": (
         "# Findings\n"
         "Plain paragraph with **bold**, ==highlight==, *italic* and `code`.\n"
+        "Struck ~~old~~ words stay struck.\n"
         "- first bullet\n"
         "- second bullet\n"
         "---\n"
@@ -70,14 +71,14 @@ texts = js("""(() => {
 md = texts["md"]
 check("markdown keeps headings, bold, highlight, code and lists",
       all(x in md for x in ["# Field Notes", "# Findings", "**bold**", "==highlight==",
-                            "*italic*", "`code`", "- first bullet", "1. numbered one",
+                            "*italic*", "`code`", "~~old~~", "- first bullet", "1. numbered one",
                             "```", "const x = 1;"]),
       md)
 check("markdown escapes nothing but keeps the raw body",
       "return <x> & \"quotes\";" in md, md)
 check("markdown keeps the divider", "\n---\n" in md, md)
 check("plain text drops the markers",
-      all(x not in texts["txt"] for x in ["**", "==", "```"]) and "bold" in texts["txt"]
+      all(x not in texts["txt"] for x in ["**", "==", "~~", "```"]) and "bold" in texts["txt"]
       and "Findings" in texts["txt"], texts["txt"])
 
 # --- pdf ---
@@ -148,6 +149,7 @@ try:
     check("docx uses heading styles", 'w:val="Heading1"' in doc_xml, "")
     check("docx keeps bold, highlight and inline code",
           "<w:b/>" in doc_xml and 'w:val="yellow"' in doc_xml and "Consolas" in doc_xml, "")
+    check("docx keeps strikethrough", "<w:strike/>" in doc_xml, doc_xml[:200])
     check("docx keeps the code block in its own style", 'w:val="CodeBlock"' in doc_xml, "")
     check("docx keeps the divider as a paragraph border", "w:pBdr" in doc_xml, "")
     check("docx keeps list numbering", "w:numId" in doc_xml, "")
@@ -192,8 +194,10 @@ class TagCounter(HTMLParser):
 tc = TagCounter()
 tc.feed(html_doc)
 check("html parses with balanced tags", not tc.errors and not tc.stack, str(tc.errors or tc.stack))
-for tag in ["html", "head", "style", "body", "main", "h1", "h2", "ul", "li", "pre", "code", "strong", "mark", "hr", "a"]:
+for tag in ["html", "head", "style", "body", "main", "h1", "h2", "ul", "li", "pre", "code", "strong", "mark", "del", "hr", "a"]:
     check("html has <%s>" % tag, tag in tc.tags, str(tc.tags[:40]))
+check("html keeps strikethrough as <del>", "<del>old</del>" in html_doc,
+      str([l for l in html_doc.splitlines() if "old" in l][:3]))
 check("html title is set", "<title>Field Notes</title>" in html_doc, html_doc[:200])
 check("html escapes metacharacters", "&lt;x&gt;" in html_doc and "&amp;" in html_doc,
       [l for l in html_doc.splitlines() if "x" in l][:3])

@@ -58,8 +58,12 @@ wrote:
 | `https://…` or `www.…` | A link — highlighted when you leave the line, click to open |
 | `**bold**` | **Bold** — renders as you leave the line |
 | `*italic*` | *Italic* |
+| `~~struck~~` | ~~Struck through~~ |
 | `==highlight==` | Highlighted text |
 | `` `code` `` | Inline code |
+
+Select text and use the **B**, *I* or ~~S~~ buttons in the toolbar to wrap it without
+typing markers; press again to remove the formatting.
 
 - **Enter** in a list or a code block continues it; **Enter** on an empty list item drops
   back to a paragraph.
@@ -91,8 +95,8 @@ downloads — no print dialog, no server, no dependency:
 | `.md` | The note as markdown: title, headings, lists, fences and inline markers. Images are inlined as data URLs so the file is self-contained. |
 | `.txt` | Plain text: markers stripped, code kept as-is, `[image]` where a picture was. |
 | `.html` | A single self-contained page: styled with the app's palette, responsive, dark-mode aware, images inlined as data URLs, dividers as `<hr>`. |
-| `.pdf` | A real A4 PDF written by the page itself: title, headings, bold/italic/highlight/inline code, code blocks on a soft band, lists, links, dividers and images embedded as JPEGs. |
-| `.docx` | A real Word document (OOXML in a zip): Title/Heading 1–3 styles, bullet and numbered lists, a Code Block style, bold/italic/highlight/inline-code runs, divider borders, and images in `word/media`. |
+| `.pdf` | A real A4 PDF written by the page itself: title, headings, bold/italic/strikethrough/highlight/inline code, code blocks on a soft band, lists, links, dividers and images embedded as JPEGs. |
+| `.docx` | A real Word document (OOXML in a zip): Title/Heading 1–3 styles, bullet and numbered lists, a Code Block style, bold/italic/strikethrough/highlight/inline-code runs, divider borders, and images in `word/media`. |
 
 Notes:
 
@@ -116,6 +120,8 @@ use Ctrl so they read the same everywhere.
 | `Ctrl+S` | Save now (it autosaves anyway) |
 | `Ctrl+Z` | Undo the last editor action, or a stroke when not typing |
 | `Ctrl+Shift+Z` / `Ctrl+Y` | Redo |
+| `Ctrl+B` / `Ctrl+I` | Bold / italic over the selection |
+| `Ctrl+Shift+X` | Strikethrough over the selection |
 | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Heading 1 / 2 / 3 |
 | `Ctrl+`` | Code block |
 | `Ctrl+Shift+8` | Bulleted list |
