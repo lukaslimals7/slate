@@ -81,6 +81,16 @@ SMOKE = r'''(() => {
     return true;
   });
 
+  check('delete uses a bin icon, not an X', () => {
+    const b = document.getElementById('deleteBtn');
+    if (!b) return 'no delete button';
+    if (!b.querySelector('svg')) return 'no svg inside';
+    if (b.textContent.trim()) return 'still has text: ' + b.textContent.trim();
+    if (!/delete/i.test(b.getAttribute('title') || '')) return 'title=' + b.getAttribute('title');
+    if (b.querySelectorAll('path').length < 3) return 'icon too simple';
+    return true;
+  });
+
   return out;
 })()'''
 import json

@@ -133,6 +133,7 @@
   .icon-btn.danger:hover{background:#f6e3dd; color:#a83a2a}
   html[data-theme="dark"] .icon-btn.danger:hover{background:#3a201a; color:#e58978}
   .icon-btn[aria-pressed="true"]{background:var(--active); color:var(--ink)}
+  .icon-btn svg{display:block}
   .seg{display:flex; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:2px; gap:1px}
   .seg button{padding:4px 10px; border-radius:6px; font-size:12px; color:var(--muted); transition:.12s; white-space:nowrap}
   .seg button:hover{color:var(--ink)}
@@ -387,7 +388,15 @@
         </div>
         <button class="icon-btn" id="exportBtn" title="Export this note" aria-label="Export this note">⇩</button>
         <button class="icon-btn" id="shareBtn" title="Copy link to this note">↗</button>
-        <button class="icon-btn danger" id="deleteBtn" title="Delete note">✕</button>
+        <button class="icon-btn danger" id="deleteBtn" title="Delete note" aria-label="Delete note">
+          <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16"/>
+            <path d="M9.5 7V5.6A1.6 1.6 0 0 1 11.1 4h1.8a1.6 1.6 0 0 1 1.6 1.6V7"/>
+            <path d="M6.4 7l.8 11.1A2 2 0 0 0 9.2 20h5.6a2 2 0 0 0 2-1.9L17.6 7"/>
+            <path d="M10 11.2v5.1M14 11.2v5.1"/>
+          </svg>
+        </button>
       </div>
     </header>
 
