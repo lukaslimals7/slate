@@ -13,6 +13,12 @@ storage, so it works offline and nothing leaves the device.
 - **Notes** — sidebar list, search, autosave, word count. Written in a quiet
   contenteditable page set in Lora; the text is still stored as the same plain,
   markdown-ish string.
+- **Groups and subgroups** — file notes into folders that nest: *Tech*, *Everyday tasks*,
+  *Journal*, with **Linux** and **Web** inside *Tech*. Drag a note onto a group to file it,
+  drag it back to the loose area to take it out, or drag one group onto another to nest them.
+  Groups collapse, show how many notes are inside (counting their subgroups), and deleting one
+  keeps every note — they just move up a level. On a phone, the ⇥ button on a note opens the
+  same move menu without dragging.
 - **Formatting that gets out of the way** — headings, bullet and numbered lists, code
   blocks with a copy button, and links that light up on their own. Type the markdown
   (`# `, `- `, `1. `, `` ``` ``) or use the little row above the page; the syntax
@@ -111,6 +117,32 @@ with `notes` and then the table.
 - **Undo/redo in the editor is per action** — typing, formatting, creating a block and
   pasting each undo in order. Undo typed text that leaves a code block empty and the block
   goes too; redo brings both back. Switching notes starts a fresh undo stream.
+
+## Groups
+
+![Groups in the note pane — Tech with Linux and Web inside it, Everyday tasks, Journal](preview/groups.png)
+
+The note pane is a small tree. **New group** under the New note button makes a top-level
+folder; the group's `⋯` menu makes a **subgroup** inside it, renames it, moves it back to the
+top level, or deletes it.
+
+| To | Do |
+|---|---|
+| File a note | Drag the note onto a group (the group highlights while you hold it there). |
+| Take a note out | Drag it onto the empty space below the list — or use its ⇥ menu. |
+| Nest two groups | Drag one group header onto another. A group can't be dropped inside itself. |
+| Write into a group | Click `＋` on the group header; the new note belongs to that group. |
+| Rename / delete | The `⋯` menu. Deleting keeps every note and every subgroup — they move up a level. |
+| Collapse | Click the group name (or its arrow). The state is remembered. |
+| Find a grouped note | Search flattens the tree; each hit shows its group path (`Tech / Linux · 3h ago`). |
+
+`＋` on a group is the reliable path on a phone, where dragging is a finger gesture browsers
+don't all give you. Group and note counts include everything nested underneath.
+
+Groups live in their own key (`slate.groups.v1`) beside the notes, so a broken or looping
+group tree is repaired on load instead of hiding notes. **Export all** writes both —
+`{app, version: 2, notes, groups}` — and an import rebuilds the tree with fresh ids, so two
+exports from different machines can be merged without colliding.
 
 ## Export
 
@@ -327,7 +359,7 @@ phone to move work across.
 `index.html` holds the whole app — HTML, CSS, vanilla JavaScript. No framework, no bundler,
 no dependencies, no fonts to install (Google Fonts, with system fallbacks). Around it sit the
 pieces a browser needs to install it: `manifest.webmanifest`, `sw.js` (the offline cache) and
-`icons/`. Total: ~75 KB plus icons.
+`icons/`. One file of ~200 KB — ~55 KB over the wire after gzip — plus the icons.
 
 **Strokes are stored as vectors, not pixels** — arrays of normalised points with pressure.
 That means a drawing stays sharp at any window size and re-renders perfectly after a
@@ -350,6 +382,13 @@ still read it, and the file you export is still readable as plain text.
 **Sharing uses the browser's own compression.** `CompressionStream('deflate-raw')` packs
 the note into base64url; the receiver's browser decompresses it. No library, no server,
 no database — a link *is* the note.
+
+**Groups are a separate, tiny record.** A note stores one `group` id; the group stores
+`{id, name, parent, collapsed}`. Rendering walks the tree in one pass — children are looked
+up by parent, so nesting costs nothing extra — and the drag-and-drop is the platform's own
+HTML5 `dragstart`/`dragover`/`drop` on a delegated listener, not a pointer-tracking
+reimplementation. A note filed into a folder does not change its `updated` time, so filing
+never reorders your notes behind your back.
 
 ## Privacy
 

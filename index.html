@@ -103,6 +103,66 @@
   .note-item .s{font-size:12px; color:var(--muted); line-height:1.45; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:1px}
   .note-item .d{font-size:10.5px; color:var(--faint); margin-top:4px; letter-spacing:.02em}
   .empty-list{padding:26px 16px; color:var(--faint); font-size:12.5px; line-height:1.6; text-align:center}
+
+  /* ---------- groups (folders in the note pane) ---------- */
+  .side-sub{padding:0 14px 9px}
+  .sub-btn{
+    width:100%; display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:8px;
+    font-size:12.5px; color:var(--muted); transition:background .12s, color .12s;
+  }
+  .sub-btn:hover{background:var(--hover); color:var(--ink)}
+  .sub-btn .ico{font-size:12px; color:var(--faint); width:14px; text-align:center}
+  .g-block{position:relative}
+  #notes > .g-block{margin-top:8px}
+  #notes > .g-block:first-child{margin-top:0}
+  .g-row{
+    display:flex; align-items:center; gap:4px; margin-bottom:1px; border-radius:8px;
+    padding:6px 6px 6px calc(4px + var(--d,0) * 13px);
+    color:var(--muted); cursor:pointer; transition:background .12s, color .12s;
+  }
+  .g-row:hover{background:var(--hover)}
+  .g-row.dragging{opacity:.45}
+  .g-block.drop-on > .g-row{background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent)}
+  .g-row.has-active .g-name{color:var(--accent)}
+  .g-caret{
+    width:15px; height:15px; flex:0 0 auto; display:grid; place-items:center;
+    font-size:8px; color:var(--faint); border-radius:4px; transition:transform .15s;
+  }
+  .g-caret.open{transform:rotate(90deg)}
+  .g-name{
+    flex:1; min-width:0; font-size:12.5px; font-weight:500; letter-spacing:-.005em; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .g-count{flex:0 0 auto; font-size:10.5px; color:var(--faint); font-variant-numeric:tabular-nums; padding-left:4px}
+  .g-acts{display:flex; gap:1px; flex:0 0 auto; opacity:0; transition:opacity .12s}
+  .g-row:hover .g-acts, .g-row:focus-within .g-acts{opacity:1}
+  @media (pointer: coarse){ .g-acts{opacity:.6} }
+  .g-act{width:22px; height:22px; display:grid; place-items:center; border-radius:5px; font-size:12px; color:var(--faint); line-height:1}
+  .g-act:hover{background:var(--active); color:var(--ink)}
+  .g-body{position:relative}
+  .g-empty{padding:3px 8px 8px calc(19px + var(--d,0) * 13px); font-size:11.5px; color:var(--faint)}
+  .g-sep{padding:11px 8px 4px; font-size:9.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--faint)}
+  .note-row.nested .note-item{padding-left:calc(10px + var(--d,0) * 22px)}
+  .note-row.dragging{opacity:.45}
+  .note-move{
+    position:absolute; right:33px; top:7px; width:24px; height:24px; border-radius:6px;
+    color:var(--faint); font-size:12px; display:grid; place-items:center; opacity:0;
+    transition:opacity .12s, background .12s, color .12s; z-index:2;
+  }
+  .note-row:hover .note-move, .note-move:focus-visible{opacity:1}
+  .note-move:hover{background:var(--hover); color:var(--ink)}
+  @media (pointer: coarse){ .note-move{opacity:.55} }
+  .notes.drop-root{box-shadow:inset 0 0 0 2px var(--accent-soft)}
+  .g-editor{padding:2px 6px 5px calc(6px + var(--d,0) * 13px)}
+  .g-editor input{
+    width:100%; font:inherit; font-size:12.5px; padding:6px 8px; border-radius:7px;
+    border:1px solid var(--accent); background:var(--paper); color:var(--ink); outline:none;
+  }
+  .g-editor input::placeholder{color:var(--faint)}
+  .pop-item .tick{margin-left:auto; color:var(--accent); font-size:11px; flex:none}
+  .pop-item.current{background:var(--hover)}
+  .pop-item .sub{display:block; font-size:10.5px; color:var(--faint); margin-top:1px}
+  #movePop{max-height:min(70vh, 420px); overflow-y:auto}
   .side-foot{display:flex; gap:6px; padding:10px 12px; border-top:1px solid var(--line)}
   .ghost{flex:1; padding:7px 8px; border-radius:7px; font-size:12px; color:var(--muted); border:1px solid transparent; transition:.12s}
   .ghost:hover{background:var(--hover); color:var(--ink)}
@@ -373,6 +433,14 @@
     .paste-chip{top:6px; left:6px}
     .status{padding:0 12px; font-size:11px}
     .note-item{padding:12px 10px 11px}
+    /* groups: bigger rows for fingers, and the indent survives the mobile padding above */
+    .g-row{padding-top:9px; padding-bottom:9px; padding-left:calc(6px + var(--d,0) * 13px)}
+    .g-act{width:32px; height:32px; font-size:14px}
+    .note-row.nested .note-item{padding-left:calc(22px + var(--d,0) * 22px)}
+    .note-move{width:32px; height:32px; top:8px; right:36px}
+    .note-exp{width:32px; height:32px; top:8px; right:4px}
+    .g-editor input{font-size:16px; padding:9px 10px}
+    .g-empty{padding-left:calc(24px + var(--d,0) * 13px)}
     .side-foot{padding:8px 10px; gap:8px}
     .ghost{padding:11px 8px; font-size:12.5px}
     .search{margin:0 12px 8px}
@@ -404,6 +472,11 @@
       <kbd>Ctrl K</kbd>
     </div>
     <button class="new-btn" id="newBtn"><span>+</span> New note <kbd>Ctrl N</kbd></button>
+    <div class="side-sub">
+      <button class="sub-btn" id="newGroupBtn" title="Create a group to file notes in">
+        <span class="ico">▤</span> New group
+      </button>
+    </div>
     <nav class="notes" id="notes" aria-label="Notes"></nav>
     <div class="side-foot">
       <button class="ghost" id="importBtn">Import</button>
@@ -518,6 +591,8 @@
 <div class="toast" id="toast"></div>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview"><img id="lightboxImg" alt=""></div>
 <div class="xmenu" id="xmenu" role="menu" aria-label="Export this note"></div>
+<div class="pop" id="gmenu" role="menu" aria-label="Group options"></div>
+<div class="pop" id="movePop" role="dialog" aria-label="Move note to a group"></div>
 <div class="pop" id="emojiPop" role="dialog" aria-label="Insert emoji"></div>
 <div class="pop" id="insertPop" role="menu" aria-label="Insert"></div>
 <div class="slash" id="slashMenu" role="dialog" aria-label="Insert a block">
@@ -530,7 +605,7 @@
 (() => {
 "use strict";
 
-const LS_NOTES = "slate.notes.v1", LS_THEME = "slate.theme", LS_MODE = "slate.mode";
+const LS_NOTES = "slate.notes.v1", LS_GROUPS = "slate.groups.v1", LS_THEME = "slate.theme", LS_MODE = "slate.mode";
 const $ = (id) => document.getElementById(id);
 const app = $("app"), sidebar = $("sidebar"), backdrop = $("backdrop");
 const notesEl = $("notes"), searchEl = $("search"), titleEl = $("title"), bodyEl = $("body");
@@ -543,16 +618,53 @@ const lightbox = $("lightbox"), lightboxImg = $("lightboxImg");
 const COLORS = ["#1b1a17", "#b3572f", "#2f6b57", "#2b5d8a", "#8a5a2b", "#d8b26a"];
 let color = COLORS[0], brush = 2.4, erasing = false;
 
-let notes = [], activeId = null;
+let notes = [], groups = [], activeId = null;
 let undoStack = [], redoStack = [];
 let saveTimer = null, listTimer = null, dirty = false;
 let drawing = false, stroke = null, W = 0, H = 0, dpr = 1;
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const now = () => Date.now();
-const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", strokes: [], images: [], pasted: [], created: now(), updated: now() }, extra);
+const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, strokes: [], images: [], pasted: [], created: now(), updated: now() }, extra);
+
+/* groups: {id, name, parent, collapsed} — a parent that vanished or a loop
+   would hide the whole subtree, so both are repaired on load */
+function readGroups() {
+  let list = [];
+  try {
+    const raw = localStorage.getItem(LS_GROUPS);
+    const parsed = raw ? JSON.parse(raw) : [];
+    list = Array.isArray(parsed) ? parsed : ((parsed && parsed.groups) || []);
+  } catch (e) { list = []; }
+  const out = [], seen = new Set();
+  for (const g of list) {
+    if (!g || typeof g !== "object") continue;
+    const id = typeof g.id === "string" && g.id ? g.id : uid();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id: id,
+      name: String(g.name || "Group").slice(0, 80),
+      parent: typeof g.parent === "string" ? g.parent : null,
+      collapsed: !!g.collapsed
+    });
+  }
+  const byId = new Map(out.map(g => [g.id, g]));
+  for (const g of out) {
+    if (g.parent && !byId.has(g.parent)) g.parent = null;
+    const chain = new Set([g.id]);
+    let p = g.parent ? byId.get(g.parent) : null;
+    while (p) {
+      if (chain.has(p.id)) { g.parent = null; break; }
+      chain.add(p.id);
+      p = p.parent ? byId.get(p.parent) : null;
+    }
+  }
+  return out;
+}
 
 function load() {
+  groups = readGroups();
   try {
     const raw = localStorage.getItem(LS_NOTES);
     if (raw) {
@@ -564,12 +676,15 @@ function load() {
     id: n.id || uid(),
     title: typeof n.title === "string" ? n.title : "",
     body: typeof n.body === "string" ? n.body : "",
+    group: typeof n.group === "string" ? n.group : null,
     strokes: Array.isArray(n.strokes) ? n.strokes : [],
     images: cleanImages(n.images),
     pasted: cleanPasted(n.pasted),
     created: n.created || now(),
     updated: n.updated || now()
   }));
+  const known = new Set(groups.map(g => g.id));
+  for (const n of notes) if (n.group && !known.has(n.group)) n.group = null;
   if (!notes.length) {
     notes = [blankNote({
       title: "Welcome to Slate",
@@ -599,6 +714,7 @@ function persist() {
   try {
     pruneImages();
     localStorage.setItem(LS_NOTES, JSON.stringify(notes));
+    localStorage.setItem(LS_GROUPS, JSON.stringify(groups));
     dirty = false;
     savedEl.textContent = "Saved";
     savedEl.classList.add("saved-flash");
@@ -633,49 +749,460 @@ function snippet(n) {
   if (n.strokes && n.strokes.length) return "Sketch";
   return (n.images && n.images.length) ? "Image attachment" : "Empty note";
 }
+
+/* ---------- groups: a tree of folders in the note pane ---------- */
+const byUpdated = (a, b) => b.updated - a.updated;
+const groupById = (id) => (id ? groups.find(g => g.id === id) || null : null);
+const childGroups = (parent) => groups.filter(g => (g.parent || null) === (parent || null));
+
+function groupPath(id) {
+  const parts = [], guard = new Set();
+  let g = groupById(id);
+  while (g && !guard.has(g.id)) { guard.add(g.id); parts.unshift(g.name); g = g.parent ? groupById(g.parent) : null; }
+  return parts.join(" / ");
+}
+const groupDepth = (id) => (id ? groupPath(id).split(" / ").length - 1 : 0);
+const groupParentPath = (id) => { const g = groupById(id); return g && g.parent ? groupPath(g.parent) : ""; };
+
+/* a group plus everything nested under it */
+function subtreeIds(id) {
+  const out = new Set([id]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const g of groups) {
+      if (g.parent && out.has(g.parent) && !out.has(g.id)) { out.add(g.id); grew = true; }
+    }
+  }
+  return out;
+}
+function groupNoteCount(id) {
+  const ids = subtreeIds(id);
+  return notes.filter(n => n.group && ids.has(n.group)).length;
+}
+/* open every group above this one so a note can't be hidden by a collapsed parent */
+function expandFor(gid) {
+  const guard = new Set();
+  let g = groupById(gid);
+  while (g && !guard.has(g.id)) { guard.add(g.id); g.collapsed = false; g = g.parent ? groupById(g.parent) : null; }
+}
+function addGroup(name, parent) {
+  name = String(name || "").trim().slice(0, 80);
+  if (!name) return null;
+  const g = { id: uid(), name: name, parent: groupById(parent) ? parent : null, collapsed: false };
+  groups.push(g);
+  scheduleSave();
+  return g;
+}
+function renameGroup(id, name) {
+  const g = groupById(id); if (!g) return false;
+  name = String(name || "").trim().slice(0, 80);
+  if (!name || name === g.name) return false;
+  g.name = name;
+  scheduleSave();
+  return true;
+}
+/* deleting a group never deletes a note: its notes and subgroups move up a level */
+function deleteGroup(id) {
+  const g = groupById(id); if (!g) return false;
+  const parent = g.parent || null;
+  for (const n of notes) if (n.group === id) n.group = parent;
+  for (const c of groups) if (c.parent === id) c.parent = parent;
+  groups = groups.filter(x => x.id !== id);
+  scheduleSave();
+  return true;
+}
+function moveNoteToGroup(noteId, gid) {
+  const n = notes.find(x => x.id === noteId); if (!n) return false;
+  const to = groupById(gid) ? gid : null;
+  if ((n.group || null) === to) return false;
+  n.group = to;
+  if (to) expandFor(to);
+  scheduleSave();
+  return true;
+}
+function moveGroupTo(id, parentId) {
+  const g = groupById(id); if (!g) return false;
+  const to = groupById(parentId) ? parentId : null;
+  if (to === id) return false;
+  if (to && subtreeIds(id).has(to)) return false;   /* never file a group inside itself */
+  if ((g.parent || null) === to) return false;
+  g.parent = to;
+  if (to) expandFor(to);
+  scheduleSave();
+  return true;
+}
+
+/* ---------- dragging ---------- */
+let dragItem = null;
+function startDrag(e, item, el) {
+  dragItem = item;
+  try {
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", "slate:" + item.kind + ":" + item.id);
+    }
+  } catch (_) {}
+  el.classList.add("dragging");
+}
+function endDrag(el) {
+  dragItem = null;
+  if (el) el.classList.remove("dragging");
+  clearDropHints();
+}
+function clearDropHints() {
+  notesEl.classList.remove("drop-root");
+  for (const el of notesEl.querySelectorAll(".drop-on")) el.classList.remove("drop-on");
+}
+/* the innermost group block under the pointer, or null for the loose area */
+function dropGroupId(el) {
+  const block = el && el.closest ? el.closest("[data-gzone]") : null;
+  return block ? block.dataset.gzone : null;
+}
+function applyDrop(item, gid) {
+  if (item.kind === "note") {
+    const n = notes.find(x => x.id === item.id); if (!n) return;
+    if (moveNoteToGroup(n.id, gid)) {
+      renderList();
+      toast(gid ? "Moved to " + groupById(gid).name : "Note taken out of its group");
+    } else {
+      renderList();
+    }
+  } else {
+    const g = groupById(item.id); if (!g) return;
+    if (moveGroupTo(item.id, gid)) {
+      renderList();
+      toast(gid ? "“" + g.name + "” is now inside " + groupById(gid).name : "“" + g.name + "” moved to the top level");
+    } else {
+      renderList();
+      toast(gid && subtreeIds(item.id).has(gid) ? "A group can't go inside itself" : "Group already there");
+    }
+  }
+}
+notesEl.addEventListener("dragover", (e) => {
+  if (!dragItem) return;
+  e.preventDefault();
+  try { e.dataTransfer.dropEffect = "move"; } catch (_) {}
+  const gid = dropGroupId(e.target);
+  clearDropHints();
+  if (!gid) { notesEl.classList.add("drop-root"); return; }
+  const block = Array.from(notesEl.querySelectorAll("[data-gzone]")).find(b => b.dataset.gzone === gid);
+  if (block) block.classList.add("drop-on"); else notesEl.classList.add("drop-root");
+});
+notesEl.addEventListener("dragleave", (e) => {
+  if (!dragItem) return;
+  if (e.relatedTarget && notesEl.contains(e.relatedTarget)) return;
+  clearDropHints();
+});
+notesEl.addEventListener("drop", (e) => {
+  if (!dragItem) return;
+  e.preventDefault();
+  const item = dragItem;
+  const gid = dropGroupId(e.target);
+  dragItem = null;
+  clearDropHints();
+  applyDrop(item, gid);
+});
+
+/* ---------- one note row ---------- */
+function noteRow(n, depth, showPath) {
+  const row = document.createElement("div");
+  row.className = "note-row" + (depth ? " nested" : "");
+  row.dataset.nid = n.id;
+  row.draggable = true;
+  if (depth) row.style.setProperty("--d", depth);
+
+  const b = document.createElement("button");
+  b.className = "note-item" + (n.id === activeId ? " active" : "");
+  b.dataset.id = n.id;
+  const t = document.createElement("div"); t.className = "t"; t.textContent = n.title.trim() || "Untitled";
+  const s = document.createElement("div"); s.className = "s"; s.textContent = snippet(n);
+  const d = document.createElement("div"); d.className = "d";
+  const path = showPath ? groupPath(n.group) : "";
+  d.textContent = (path ? path + " · " : "") + relTime(n.updated);
+  b.append(t, s, d);
+  b.addEventListener("click", () => selectNote(n.id));
+
+  const mv = document.createElement("button");
+  mv.className = "note-move";
+  mv.type = "button";
+  mv.title = "Move to a group";
+  mv.setAttribute("aria-label", "Move " + (n.title.trim() || "Untitled") + " to a group");
+  mv.textContent = "⇥";
+  mv.addEventListener("click", (e) => { e.stopPropagation(); openMoveMenu(mv, n.id); });
+
+  const ex = document.createElement("button");
+  ex.className = "note-exp";
+  ex.type = "button";
+  ex.title = "Export this note";
+  ex.setAttribute("aria-label", "Export " + (n.title.trim() || "Untitled"));
+  ex.textContent = "⇩";
+  ex.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (xmenuTarget === n.id) { closeExportMenu(); return; }
+    openExportMenu(ex, n.id);
+  });
+
+  row.append(b, mv, ex);
+  row.addEventListener("dragstart", (e) => startDrag(e, { kind: "note", id: n.id }, row));
+  row.addEventListener("dragend", () => endDrag(row));
+  return row;
+}
+
+/* ---------- one group and everything inside it ---------- */
+function groupBlock(g, depth) {
+  const active = activeNote();
+  const block = document.createElement("div");
+  block.className = "g-block";
+  block.dataset.gzone = g.id;
+  block.style.setProperty("--d", depth);
+
+  const row = document.createElement("div");
+  row.className = "g-row" + (active && active.group === g.id ? " has-active" : "");
+  row.dataset.gid = g.id;
+  row.draggable = true;
+  row.style.setProperty("--d", depth);
+  row.title = groupPath(g.id);
+
+  const caret = document.createElement("button");
+  caret.type = "button";
+  caret.className = "g-caret" + (g.collapsed ? "" : " open");
+  caret.textContent = "▸";
+  caret.setAttribute("aria-expanded", g.collapsed ? "false" : "true");
+  caret.setAttribute("aria-label", (g.collapsed ? "Expand " : "Collapse ") + g.name);
+
+  const name = document.createElement("span");
+  name.className = "g-name";
+  name.textContent = g.name;
+
+  const count = document.createElement("span");
+  count.className = "g-count";
+  const total = groupNoteCount(g.id);
+  count.textContent = total ? String(total) : "";
+
+  const acts = document.createElement("div");
+  acts.className = "g-acts";
+  const addBtn = document.createElement("button");
+  addBtn.type = "button"; addBtn.className = "g-act"; addBtn.textContent = "＋";
+  addBtn.title = "New note in " + g.name;
+  addBtn.setAttribute("aria-label", "New note in " + g.name);
+  addBtn.addEventListener("click", (e) => { e.stopPropagation(); newNote(g.id); });
+  const moreBtn = document.createElement("button");
+  moreBtn.type = "button"; moreBtn.className = "g-act"; moreBtn.textContent = "⋯";
+  moreBtn.title = "Group options";
+  moreBtn.setAttribute("aria-label", "Options for " + g.name);
+  moreBtn.addEventListener("click", (e) => { e.stopPropagation(); openGroupMenu(moreBtn, g.id); });
+  acts.append(addBtn, moreBtn);
+  row.append(caret, name, count, acts);
+  row.addEventListener("click", (e) => {
+    if (e.target.closest(".g-act")) return;
+    g.collapsed = !g.collapsed;
+    scheduleSave();
+    renderList();
+  });
+  row.addEventListener("dragstart", (e) => startDrag(e, { kind: "group", id: g.id }, row));
+  row.addEventListener("dragend", () => endDrag(row));
+  block.appendChild(row);
+
+  if (!g.collapsed) {
+    const body = document.createElement("div");
+    body.className = "g-body";
+    body.style.setProperty("--d", depth + 1);
+    const kids = childGroups(g.id);
+    const mine = notes.filter(n => n.group === g.id).sort(byUpdated);
+    for (const c of kids) body.appendChild(groupBlock(c, depth + 1));
+    for (const n of mine) body.appendChild(noteRow(n, depth + 1, false));
+    if (!kids.length && !mine.length) {
+      const hint = document.createElement("div");
+      hint.className = "g-empty";
+      hint.textContent = "Empty — drop a note here";
+      body.appendChild(hint);
+    }
+    block.appendChild(body);
+  }
+  return block;
+}
+
 function renderList() {
   const q = searchEl.value.trim().toLowerCase();
-  const list = notes
-    .filter(n => !q || (n.title + " " + n.body).toLowerCase().includes(q))
-    .sort((a, b) => b.updated - a.updated);
-
   notesEl.innerHTML = "";
-  if (!list.length) {
-    const d = document.createElement("div");
-    d.className = "empty-list";
-    d.textContent = q ? "Nothing matches that." : "No notes yet.";
-    notesEl.appendChild(d);
+  notesEl.classList.remove("drop-root");
+
+  if (q) {
+    const list = notes
+      .filter(n => (n.title + " " + n.body).toLowerCase().includes(q))
+      .sort(byUpdated);
+    if (!list.length) {
+      const d = document.createElement("div");
+      d.className = "empty-list";
+      d.textContent = "Nothing matches that.";
+      notesEl.appendChild(d);
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const n of list) frag.appendChild(noteRow(n, 0, !!n.group));
+    notesEl.appendChild(frag);
     return;
   }
+
   const frag = document.createDocumentFragment();
-  for (const n of list) {
-    const row = document.createElement("div");
-    row.className = "note-row";
-    const b = document.createElement("button");
-    b.className = "note-item" + (n.id === activeId ? " active" : "");
-    b.dataset.id = n.id;
-    const t = document.createElement("div"); t.className = "t"; t.textContent = n.title.trim() || "Untitled";
-    const s = document.createElement("div"); s.className = "s"; s.textContent = snippet(n);
-    const d = document.createElement("div"); d.className = "d"; d.textContent = relTime(n.updated);
-    b.append(t, s, d);
-    b.addEventListener("click", () => selectNote(n.id));
-    const ex = document.createElement("button");
-    ex.className = "note-exp";
-    ex.type = "button";
-    ex.title = "Export this note";
-    ex.setAttribute("aria-label", "Export " + (n.title.trim() || "Untitled"));
-    ex.textContent = "⇩";
-    ex.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (xmenuTarget === n.id) { closeExportMenu(); return; }
-      openExportMenu(ex, n.id);
-    });
-    row.append(b, ex);
-    frag.appendChild(row);
+  for (const g of childGroups(null)) frag.appendChild(groupBlock(g, 0));
+
+  const loose = notes.filter(n => !n.group).sort(byUpdated);
+  if (loose.length) {
+    if (groups.length) {
+      const sep = document.createElement("div");
+      sep.className = "g-sep";
+      sep.textContent = "Uncategorized";
+      frag.appendChild(sep);
+    }
+    for (const n of loose) frag.appendChild(noteRow(n, 0, false));
+  }
+  if (!frag.childNodes.length) {
+    const d = document.createElement("div");
+    d.className = "empty-list";
+    d.textContent = groups.length ? "No notes yet." : "No notes yet. Make one to begin.";
+    notesEl.appendChild(d);
+    return;
   }
   notesEl.appendChild(frag);
 }
 function scheduleList() { clearTimeout(listTimer); listTimer = setTimeout(renderList, 250); }
+
+/* ---------- group menu, move menu, naming a group in place ---------- */
+function popButton(ico, label, sub, fn, tick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "pop-item" + (tick ? " current" : "");
+  const i = document.createElement("span"); i.className = "ico"; i.textContent = ico;
+  const lbl = document.createElement("span");
+  lbl.textContent = label;
+  if (sub) {
+    const sm = document.createElement("span"); sm.className = "sub"; sm.textContent = sub;
+    lbl.appendChild(sm);
+  }
+  b.append(i, lbl);
+  if (tick) {
+    const t = document.createElement("span"); t.className = "tick"; t.textContent = "✓";
+    b.appendChild(t);
+  }
+  b.addEventListener("click", () => { closePops(); fn(); });
+  return b;
+}
+function popTitle(text) {
+  const d = document.createElement("div");
+  d.className = "pop-title";
+  d.textContent = text;
+  return d;
+}
+function openGroupMenu(anchor, gid) {
+  const g = groupById(gid); if (!g) return;
+  closeExportMenu();
+  const m = $("gmenu");
+  m.innerHTML = "";
+  m.appendChild(popTitle(g.name));
+  m.appendChild(popButton("▸", "New subgroup", null, () => startGroupEdit({ parent: gid })));
+  m.appendChild(popButton("✎", "Rename", null, () => startGroupEdit({ group: gid })));
+  if (g.parent) {
+    m.appendChild(popButton("⇧", "Move to top level", null, () => { moveGroupTo(gid, null); renderList(); }));
+  }
+  m.appendChild(popButton("🗑", "Delete group", "notes stay, one level up", () => {
+    if (!confirm(`Delete “${g.name}”? Its notes and subgroups move up one level.`)) return;
+    deleteGroup(gid);
+    renderList();
+    toast("Group deleted");
+  }));
+  openPop(m, anchor);
+}
+function openMoveMenu(anchor, noteId) {
+  const n = notes.find(x => x.id === noteId); if (!n) return;
+  closeExportMenu();
+  const m = $("movePop");
+  m.innerHTML = "";
+  const nm = n.title.trim() || "Untitled";
+  m.appendChild(popTitle("Move “" + (nm.length > 22 ? nm.slice(0, 22) + "…" : nm) + "”"));
+  m.appendChild(popButton("·", "No group", null, () => applyDrop({ kind: "note", id: noteId }, null), !n.group));
+  for (const g of groups) {
+    const indent = "\u00a0\u00a0".repeat(groupDepth(g.id));
+    m.appendChild(
+      popButton("▤", indent + g.name, groupParentPath(g.id), () => applyDrop({ kind: "note", id: noteId }, g.id), n.group === g.id)
+    );
+  }
+  if (!groups.length) {
+    const hint = document.createElement("div");
+    hint.className = "pop-title";
+    hint.textContent = "No groups yet";
+    m.appendChild(hint);
+  }
+  openPop(m, anchor);
+}
+
+let groupEdit = null;
+function startGroupEdit(opts) {
+  opts = opts || {};
+  const isNew = !opts.group;
+  const g = isNew ? null : groupById(opts.group);
+  if (!isNew && !g) return;
+  const parent = isNew ? (opts.parent || null) : (g.parent || null);
+  if (parent) expandFor(parent);
+  /* the tree is flat while a search is running, so the name field would land nowhere */
+  if (searchEl.value) searchEl.value = "";
+  renderList();
+
+  const wrap = document.createElement("div");
+  wrap.className = "g-editor";
+  wrap.style.setProperty("--d", parent ? groupDepth(parent) + 1 : 0);
+  const input = document.createElement("input");
+  input.type = "text";
+  input.spellcheck = false;
+  input.autocomplete = "off";
+  input.maxLength = 80;
+  input.placeholder = parent ? "Subgroup name" : "Group name";
+  input.value = g ? g.name : "";
+  input.setAttribute("aria-label", g ? "Rename " + g.name : "Group name");
+  wrap.appendChild(input);
+
+  const rows = Array.from(notesEl.querySelectorAll(".g-row"));
+  const row = g ? rows.find(r => r.dataset.gid === g.id) : null;
+  if (row) {
+    row.insertAdjacentElement("beforebegin", wrap);            /* rename: in place */
+  } else if (parent) {
+    const pblock = Array.from(notesEl.querySelectorAll("[data-gzone]")).find(b => b.dataset.gzone === parent);
+    const body = pblock ? pblock.querySelector(".g-body") : null;
+    if (body) body.insertBefore(wrap, body.firstChild);        /* new subgroup: top of its siblings */
+    else notesEl.appendChild(wrap);
+  } else {
+    notesEl.insertBefore(wrap, notesEl.firstChild);            /* new top-level group */
+  }
+
+  groupEdit = { mode: isNew ? "new" : "rename", id: g ? g.id : null, parent: parent };
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); commitGroupEdit(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancelGroupEdit(); }
+    else if (e.key === "Tab") { e.preventDefault(); commitGroupEdit(); }
+  });
+  input.addEventListener("blur", () => { if (groupEdit) commitGroupEdit(); });
+  input.focus();
+  input.select();
+  try { input.scrollIntoView({ block: "nearest" }); } catch (_) {}
+}
+function commitGroupEdit() {
+  const ed = groupEdit; if (!ed) return;
+  groupEdit = null;
+  const input = notesEl.querySelector(".g-editor input");
+  const name = input ? input.value.trim() : "";
+  if (name) {
+    if (ed.mode === "new") {
+      const g = addGroup(name, ed.parent);
+      if (g) expandFor(g.parent);
+    } else {
+      renameGroup(ed.id, name);
+    }
+  }
+  renderList();
+}
+function cancelGroupEdit() { groupEdit = null; renderList(); }
+$("newGroupBtn").addEventListener("click", () => startGroupEdit({ parent: null }));
 
 /* ---------- editor ---------- */
 function selectNote(id, opts = {}) {
@@ -687,6 +1214,7 @@ function selectNote(id, opts = {}) {
   titleEl.value = n.title;
   renderEditor(n.body);
   undoStack = []; redoStack = [];
+  expandFor(n.group);
   renderList();
   fitCanvas();
   syncTools();
@@ -2126,7 +2654,7 @@ const EMOJIS = ["😀","😄","😁","😊","😍","🤩","😎","🤔","😅","
   "🔥","✨","💡","⚠️","✅","❌","📌","🎯","🚀","🧠","💻","🔒","🛠️","📝","📚","🧪",
   "🌱","☕","🎧","🎮","🎨","🏋️","🧘","🌙","⭐","❤️","💚","💙","🙌","👀","👍","👋"];
 function closePops() {
-  for (const id of ["emojiPop", "insertPop"]) {
+  for (const id of ["emojiPop", "insertPop", "gmenu", "movePop"]) {
     const el = $(id);
     if (el) el.classList.remove("show");
   }
@@ -2483,7 +3011,7 @@ $("bodyImageInput").addEventListener("change", async (e) => {
   if (f) await attachToNote(f);
 });
 document.addEventListener("pointerdown", (e) => {
-  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn")) { closePops(); slashClose(); }
+  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn, .note-move, .g-act")) { closePops(); slashClose(); }
 });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); slashClose(true); } });
 window.addEventListener("resize", closePops);
@@ -2862,20 +3390,22 @@ $("chipX").addEventListener("click", () => {
 });
 
 /* ---------- actions ---------- */
-function newNote() {
+function newNote(groupId) {
   saveNow();
-  const n = blankNote();
+  const gid = groupById(groupId) ? groupId : null;
+  const n = blankNote(gid ? { group: gid } : {});
   notes.unshift(n);
   activeId = n.id;
   titleEl.value = ""; renderEditor("");
   undoStack = []; redoStack = [];
+  if (gid) expandFor(gid);
   renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
   closeDrawer();
   titleEl.focus();
   scheduleSave();
-  toast("New note");
+  toast(gid ? "New note in " + groupById(gid).name : "New note");
 }
-$("newBtn").addEventListener("click", newNote);
+$("newBtn").addEventListener("click", () => newNote());
 
 $("deleteBtn").addEventListener("click", () => {
   const n = activeNote(); if (!n) return;
@@ -2925,8 +3455,8 @@ function download(name, text, type = "application/json") {
 $("exportAllBtn").addEventListener("click", () => {
   saveNow();
   const stamp = new Date().toISOString().slice(0, 10);
-  download(`slate-${stamp}.json`, JSON.stringify({ app: "slate", version: 1, notes }, null, 2));
-  toast(`Exported ${notes.length} note${notes.length === 1 ? "" : "s"}`);
+  download(`slate-${stamp}.json`, JSON.stringify({ app: "slate", version: 2, notes, groups }, null, 2));
+  toast(`Exported ${notes.length} note${notes.length === 1 ? "" : "s"}` + (groups.length ? ` and ${groups.length} group${groups.length === 1 ? "" : "s"}` : ""));
 });
 
 $("importBtn").addEventListener("click", () => $("fileInput").click());
@@ -2937,11 +3467,27 @@ $("fileInput").addEventListener("change", async (e) => {
     const data = JSON.parse(await f.text());
     const incoming = Array.isArray(data) ? data : data.notes;
     if (!Array.isArray(incoming)) throw new Error("no notes");
+    /* groups keep their shape: old ids are remapped so nothing lands in the wrong folder */
+    const idMap = new Map();
+    const inGroups = (Array.isArray(data) ? [] : (data.groups || []));
+    for (const g of inGroups) {
+      if (g && typeof g === "object" && typeof g.id === "string" && g.id) idMap.set(g.id, uid());
+    }
+    for (const g of inGroups) {
+      if (!g || typeof g !== "object" || !idMap.has(g.id)) continue;
+      groups.push({
+        id: idMap.get(g.id),
+        name: String(g.name || "Group").slice(0, 80),
+        parent: g.parent && idMap.has(g.parent) ? idMap.get(g.parent) : null,
+        collapsed: false
+      });
+    }
     let added = 0;
     for (const n of incoming) {
       if (!n || typeof n !== "object") continue;
       notes.unshift({
         id: uid(), title: String(n.title || ""), body: String(n.body || ""),
+        group: n.group && idMap.has(n.group) ? idMap.get(n.group) : null,
         strokes: Array.isArray(n.strokes) ? n.strokes : [],
         images: cleanImages(n.images), pasted: cleanPasted(n.pasted),
         created: n.created || now(), updated: n.updated || now()

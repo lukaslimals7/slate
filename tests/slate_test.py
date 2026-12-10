@@ -23,6 +23,14 @@ window.__slate = {
   buildHtml, htmlRuns, formatSelection, insertDivider, applyInline, syncInline,
   insertStructured, insertEmoji, tableText, parseTableRows, addTableRow, addTableCol,
   embedSrc, plainBody, makeBlock, attachToNote, insertImageAtCaret,
+  /* groups: folders in the note pane */
+  groupsState: () => ({
+    groups: groups.map(g => ({ id: g.id, name: g.name, parent: g.parent || null, collapsed: !!g.collapsed })),
+    notes: notes.map(n => ({ id: n.id, title: n.title, group: n.group || null }))
+  }),
+  addGroup, renameGroup, deleteGroup, moveNoteToGroup, moveGroupTo, groupPath, groupNoteCount,
+  applyDrop, startGroupEdit, commitGroupEdit, renderList,
+  __testReset: () => { groups = []; notes = notes.slice(0, 1).map(n => Object.assign(n, { group: null })); activeId = notes[0].id; renderList(); },
   getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting })
 };
 """
