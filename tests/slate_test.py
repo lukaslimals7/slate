@@ -31,7 +31,13 @@ window.__slate = {
   addGroup, renameGroup, deleteGroup, moveNoteToGroup, moveGroupTo, groupPath, groupNoteCount,
   applyDrop, startGroupEdit, commitGroupEdit, renderList,
   __testReset: () => { groups = []; notes = notes.slice(0, 1).map(n => Object.assign(n, { group: null })); activeId = notes[0].id; renderList(); },
-  getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting })
+  getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting }),
+  /* the real paste path, with the same batching flags, so measurements reflect it */
+  pasteTest: (text, literal) => { pasting = true; try {
+    pastePlain(text, literal);
+    flushEditorHistory("paste");
+    editorWatcherLast = editorSnapshot();
+  } finally { pasting = false; } }
 };
 """
 

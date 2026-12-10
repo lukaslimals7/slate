@@ -1285,27 +1285,59 @@ function pastePlain(text, literal) {
   const lines = String(text).replace(/\r/g, "").split("\n");
   let inCode = !!literal;              /* pasting inside a code block stays literal */
   const drops = [], touched = [];
+  let cur = blockOfCaret();            /* one caret lookup; the paste builds from here */
+  const off0 = cur ? caretOffset(cur) : null;
+  const atEnd = !cur || off0 == null || off0 >= cur.textContent.length;
+  let tail = null;                     /* text that was after the caret (mid-block paste) */
   for (let i = 0; i < lines.length; i++) {
-    if (i > 0) {
-      document.execCommand("insertParagraph");
-      /* a split block copies its type — every pasted line starts clean */
-      const nb = blockOfCaret();
-      if (nb) setBlockType(nb, inCode ? "code" : "p");
-    }
     const line = lines[i];
     if (!literal && /^```/.test(line)) {
       /* a fence is a marker, not a line of the note */
-      const b = blockOfCaret();
-      if (b && !blockText(b).trim()) drops.push(b);
+      if (i === 0 && cur && !blockText(cur).trim()) drops.push(cur);
       inCode = !inCode;
       continue;
     }
-    document.execCommand("insertText", false, line);
-    const b = blockOfCaret();
+    if (i > 0) {
+      /* every pasted line starts a clean block. Building the node directly is one
+         cheap DOM op per line; an editing command per line made big pastes quadratic. */
+      if (!tail && !atEnd) {
+        /* mid-block paste: split once so the text after the caret can ride
+           behind the paste instead of being glued to every line */
+        document.execCommand("insertParagraph");
+        tail = blockOfCaret();
+        if (tail) setBlockType(tail, inCode ? "code" : "p");
+      }
+      if (tail) {
+        cur = makeBlock(inCode ? "code" : "p", line);
+        tail.parentNode.insertBefore(cur, tail);
+      } else if (cur && cur.parentNode === bodyEl) {
+        const nb = makeBlock(inCode ? "code" : "p", line);
+        cur.parentNode.insertBefore(nb, cur.nextSibling);
+        cur = nb;
+      } else {
+        /* no caret in the editor — fall back to the editing commands */
+        document.execCommand("insertParagraph");
+        const nb = blockOfCaret();
+        if (nb) {
+          setBlockType(nb, inCode ? "code" : "p");
+          document.execCommand("insertText", false, line);
+          cur = nb;
+        }
+      }
+    } else {
+      document.execCommand("insertText", false, line);   /* the first line lands at the caret */
+      if (!cur) cur = blockOfCaret();
+    }
+    const b = cur;
     if (!b) continue;
     if (inCode) { setBlockType(b, "code"); continue; }
     normalizeBlock(b);
     touched.push(b);                   /* inline markup is applied after the split */
+  }
+  /* the text that was after the caret joins the end of the paste, as before */
+  if (tail && cur && cur !== tail && tail.parentNode) {
+    while (tail.firstChild) cur.appendChild(tail.firstChild);
+    tail.remove();
   }
   for (const d of drops) if (d.isConnected && blocksOf().length > 1 && !blockText(d).trim()) d.remove();
   let last = null;
@@ -1314,9 +1346,10 @@ function pastePlain(text, literal) {
     linkifyBlock(b);
     last = b;
   }
-  if (last) {
+  const endBlock = last || (literal ? cur : null);
+  if (endBlock && endBlock.isConnected) {
     const r = document.createRange();
-    r.selectNodeContents(last);
+    r.selectNodeContents(endBlock);
     r.collapse(false);
     setSelRange(r);
   }
@@ -1369,7 +1402,7 @@ function resetEditorHistory() {
    marker conversion, image inserts) and batches a whole paste into one step */
 const editorObserver = new MutationObserver(() => {
   queueMicrotask(() => {
-    if (!editorWatcherLast) return;
+    if (!editorWatcherLast || pasting) return;   /* the paste is one step, not one per line */
     const cur = editorSnapshot();
     if (editorSignature(cur) !== editorSignature(editorWatcherLast)) {
       commitEditorChange(editorWatcherLast);
@@ -1452,9 +1485,11 @@ bodyEl.addEventListener("paste", (e) => {
   e.preventDefault();
   const literal = blockType(blockOfCaret()) === "code";
   pasting = true;
-  try { pastePlain(text, literal); }
-  finally { pasting = false; }
-  flushEditorHistory("paste");
+  try {
+    pastePlain(text, literal);
+    flushEditorHistory("paste");
+    editorWatcherLast = editorSnapshot();   /* keep the watcher in step: no phantom step */
+  } finally { pasting = false; }
 });
 
 /* click an image to look at it — a drag-select across it should not open the viewer */
@@ -2454,6 +2489,7 @@ function commitEditor() {
 let editing = null;
 bodyEl.addEventListener("input", (e) => {
   const here = blockOfCaret();
+  if (pasting) { editing = here; return; }   /* one commit for the whole paste, not one per line */
   if (editing && editing !== here) linkifyBlock(editing);
   editing = here;
   if (!pasting && e.inputType !== "historyUndo" && e.inputType !== "historyRedo") normalizeBlock(here);
