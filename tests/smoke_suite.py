@@ -106,6 +106,28 @@ SMOKE = r'''(() => {
     return true;
   });
 
+  check('accent moods change and persist', () => {
+    const btn = document.getElementById('themeBtn'), pop = document.getElementById('themePop'), root = document.documentElement;
+    btn.click();
+    if (!pop.classList.contains('show')) return 'pop did not open';
+    const capp = pop.querySelector('[data-accent-set="cappuccino"]');
+    if (!capp) return 'no cappuccino swatch';
+    capp.click();
+    if (root.getAttribute('data-accent') !== 'cappuccino') return 'accent=' + root.getAttribute('data-accent');
+    if (localStorage.getItem('slate.accent.v1') !== 'cappuccino') return 'stored=' + localStorage.getItem('slate.accent.v1');
+    const min = pop.querySelector('[data-accent-set="minimal"]');
+    if (!min) return 'no minimal swatch';
+    min.click();
+    if (root.getAttribute('data-accent') !== 'minimal') return 'minimal=' + root.getAttribute('data-accent');
+    pop.querySelector('[data-theme-set="dark"]').click();
+    if (root.getAttribute('data-theme') !== 'dark') return 'dark=' + root.getAttribute('data-theme');
+    pop.querySelector('[data-theme-set="light"]').click();
+    if (root.getAttribute('data-theme') !== 'light') return 'light=' + root.getAttribute('data-theme');
+    btn.click();
+    if (pop.classList.contains('show')) return 'pop still open';
+    return true;
+  });
+
   return out;
 })()'''
 import json
@@ -127,6 +149,7 @@ js(r'''(() => {
   return S.serializeEditor();
 })()''')
 js("localStorage.setItem('slate.side.v1','1')")
+js("localStorage.setItem('slate.accent.v1','cappuccino')")
 time.sleep(0.8)
 goto_url(URL.replace("v=smoke", "v=reload"))
 wait_for_load()
@@ -141,9 +164,12 @@ persisted = js(r'''(() => {
           hidden: be.querySelectorAll('.code-fold-hidden').length,
           folds: note ? JSON.stringify(note.folds) : '(no note)',
           sideCollapsed: document.getElementById('app').classList.contains('side-collapsed'),
+          accent: document.documentElement.getAttribute('data-accent'),
+          accentColor: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
           body: note ? note.body : '(no note)'};
 })()''')
 ok = (persisted["hasStrong"] and persisted["hasMark"] and persisted["hasCodeBlock"]
       and persisted["folded"] and persisted["hidden"] == 12 and persisted["folds"] == "[0]"
-      and persisted["sideCollapsed"])
+      and persisted["sideCollapsed"] and persisted["accent"] == "cappuccino"
+      and persisted["accentColor"] == "#9a6b45")
 print("PERSIST", "PASS" if ok else "FAIL", json.dumps(persisted)[:500])

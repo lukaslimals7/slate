@@ -4,14 +4,14 @@ This file is the regression inventory for Slate. It lists every automated test i
 `tests/`, how to run the suites, and the latest recorded result.
 
 Last full run: **2026-12-12**  
-Result: **232 / 233 checks passed**.
+Result: **233 / 234 checks passed**.
 
 ## At a glance
 
 | Suite | Area | Checks | Latest result |
 | --- | --- | ---: | --- |
 | `tests/launcher_suite.py` | launcher, local server and GUI metadata | 49 | **49 / 49 passed** |
-| `tests/smoke_suite.py` | core editor smoke checks and persistence | 7 + persistence | **7 / 7 + PASS** |
+| `tests/smoke_suite.py` | core editor smoke checks and persistence | 8 + persistence | **8 / 8 + PASS** |
 | `tests/paste_suite.py` | paste, undo and code-block folding | 12 | **12 / 12 passed** |
 | `tests/code_select_suite.py` | partial-selection code formatting | 8 | **8 / 8 passed** |
 | `tests/undo_suite.py` | editor undo / redo | 7 | **7 / 7 passed** |
@@ -87,6 +87,9 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [ ] Fold a code block, close the app, reopen it: the block is still folded to the same preview.
 - [ ] Collapse the notes pane with the top-bar button; the editor takes the full width.
 - [ ] Reload the app: the notes pane stays collapsed until the toggle is pressed again.
+- [ ] Open the appearance picker (◐) and try Cappuccino, Matcha, Ocean, Lavender, Rose and Minimal in both light and dark.
+- [ ] Reload the app after choosing an accent: the same accent comes back.
+- [ ] Minimal keeps links, bullets, selection and the active-note marker neutral instead of orange.
 
 ## Automated test inventory
 
@@ -142,7 +145,7 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] an early exit is treated as a browser handoff
 - [x] a handoff clears tracking
 
-### `tests/smoke_suite.py` — 7 / 7 passed
+### `tests/smoke_suite.py` — 8 / 8 passed
 
 - [x] typed marker becomes a block, inline markers render on leaving the line
 - [x] Enter after bold text starts a clean paragraph
@@ -151,7 +154,8 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] code run keeps its copyable text through a paste
 - [x] delete uses a bin icon, not an X
 - [x] the notes pane toggles and remembers its state
-- [x] Persistence: bold, highlight, folded code and the notes-pane state survive a reload
+- [x] accent moods change and persist
+- [x] Persistence: bold, highlight, folded code, the notes-pane state and the accent mood survive a reload
 
 ### `tests/paste_suite.py` — 12 / 12 passed
 

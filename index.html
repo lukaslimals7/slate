@@ -35,6 +35,19 @@
     --accent:#e0855a; --accent-soft:#33241b;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   }
+  /* accent moods — quiet colour, chosen independently of light/dark */
+  html[data-accent="cappuccino"]{ --accent:#9a6b45; --accent-soft:#f0e5d7; }
+  html[data-accent="matcha"]{ --accent:#5f7a54; --accent-soft:#e7ede1; }
+  html[data-accent="ocean"]{ --accent:#4e718c; --accent-soft:#e3ecf1; }
+  html[data-accent="lavender"]{ --accent:#7b6b92; --accent-soft:#ece7f1; }
+  html[data-accent="rose"]{ --accent:#a4626e; --accent-soft:#f5e5e8; }
+  html[data-accent="minimal"]{ --accent:#6f6a60; --accent-soft:#ece9e1; }
+  html[data-theme="dark"][data-accent="cappuccino"]{ --accent:#d3a474; --accent-soft:#33281e; }
+  html[data-theme="dark"][data-accent="matcha"]{ --accent:#a9c194; --accent-soft:#232b1f; }
+  html[data-theme="dark"][data-accent="ocean"]{ --accent:#8fb4cc; --accent-soft:#1d2730; }
+  html[data-theme="dark"][data-accent="lavender"]{ --accent:#bcaad4; --accent-soft:#282335; }
+  html[data-theme="dark"][data-accent="rose"]{ --accent:#d8a0aa; --accent-soft:#332126; }
+  html[data-theme="dark"][data-accent="minimal"]{ --accent:#b8b0a2; --accent-soft:#24211b; }
   *{box-sizing:border-box}
   html,body{height:100%; overscroll-behavior:none}
   body{
@@ -298,6 +311,22 @@
   .emoji-grid{display:grid; grid-template-columns:repeat(8, 1fr); gap:2px; width:250px}
   .emoji-grid button{background:none; border:0; border-radius:7px; font-size:19px; line-height:1; padding:6px 0; cursor:pointer}
   .emoji-grid button:hover{background:var(--hover)}
+  /* appearance picker: light/dark plus a row of quiet accent moods */
+  .theme-pop{min-width:224px; padding:10px}
+  .theme-pop .pop-title{padding:2px 4px 6px}
+  .theme-pop .pop-title + .theme-seg, .theme-pop .pop-title + .theme-grid{margin-bottom:2px}
+  .theme-pop .theme-seg + .pop-title{margin-top:9px; padding-top:9px; border-top:1px solid var(--line)}
+  .theme-seg{display:flex; gap:2px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:2px}
+  .theme-seg button{flex:1; padding:6px 8px; border-radius:6px; font-size:12px; color:var(--muted); transition:.12s}
+  .theme-seg button:hover{color:var(--ink)}
+  .theme-seg button.on{background:var(--paper); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .theme-grid{display:grid; grid-template-columns:1fr 1fr; gap:2px}
+  .theme-swatch{display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; font-size:12.5px; color:var(--muted); text-align:left; transition:.12s}
+  .theme-swatch:hover{background:var(--hover); color:var(--ink)}
+  .theme-swatch.on{background:var(--active); color:var(--ink)}
+  .theme-swatch .dot{width:13px; height:13px; border-radius:50%; flex:none; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+  .theme-swatch.on .dot{box-shadow:0 0 0 2px var(--panel), 0 0 0 4px currentColor}
+  .theme-swatch .nm{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .slash{position:fixed; z-index:90; width:min(330px, calc(100vw - 24px)); display:none; background:var(--panel); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow); overflow:hidden}
   .slash.show{display:block}
   .slash-search{display:flex; align-items:center; gap:8px; padding:9px 12px; border-bottom:1px solid var(--line)}
@@ -497,7 +526,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="side-head">
       <div class="brand"><span class="mark"></span> Slate</div>
-      <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">◐</button>
+      <button class="icon-btn" id="themeBtn" title="Appearance" aria-label="Appearance" aria-haspopup="dialog">◐</button>
     </div>
     <div class="search">
       <input id="search" type="search" placeholder="Search notes…" autocomplete="off" spellcheck="false">
@@ -628,6 +657,7 @@
 <div class="pop" id="movePop" role="dialog" aria-label="Move note to a group"></div>
 <div class="pop" id="emojiPop" role="dialog" aria-label="Insert emoji"></div>
 <div class="pop" id="insertPop" role="menu" aria-label="Insert"></div>
+<div class="pop theme-pop" id="themePop" role="dialog" aria-label="Appearance"></div>
 <div class="slash" id="slashMenu" role="dialog" aria-label="Insert a block">
   <div class="slash-search"><span class="ico">/</span><input id="slashInput" type="text" placeholder="Search blocks…" autocomplete="off" spellcheck="false"></div>
   <div class="slash-list" id="slashList" role="listbox" aria-label="Blocks"></div>
@@ -638,7 +668,7 @@
 (() => {
 "use strict";
 
-const LS_NOTES = "slate.notes.v1", LS_GROUPS = "slate.groups.v1", LS_THEME = "slate.theme", LS_MODE = "slate.mode";
+const LS_NOTES = "slate.notes.v1", LS_GROUPS = "slate.groups.v1", LS_THEME = "slate.theme", LS_MODE = "slate.mode", LS_ACCENT = "slate.accent.v1";
 const $ = (id) => document.getElementById(id);
 const app = $("app"), sidebar = $("sidebar"), backdrop = $("backdrop");
 const notesEl = $("notes"), searchEl = $("search"), titleEl = $("title"), bodyEl = $("body");
@@ -2923,7 +2953,7 @@ const EMOJIS = ["😀","😄","😁","😊","😍","🤩","😎","🤔","😅","
   "🔥","✨","💡","⚠️","✅","❌","📌","🎯","🚀","🧠","💻","🔒","🛠️","📝","📚","🧪",
   "🌱","☕","🎧","🎮","🎨","🏋️","🧘","🌙","⭐","❤️","💚","💙","🙌","👀","👍","👋"];
 function closePops() {
-  for (const id of ["emojiPop", "insertPop", "gmenu", "movePop"]) {
+  for (const id of ["emojiPop", "insertPop", "gmenu", "movePop", "themePop"]) {
     const el = $(id);
     if (el) el.classList.remove("show");
   }
@@ -3298,7 +3328,7 @@ $("bodyImageInput").addEventListener("change", async (e) => {
   if (f) await attachToNote(f);
 });
 document.addEventListener("pointerdown", (e) => {
-  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn, .note-move, .g-act")) { closePops(); slashClose(); }
+  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn, #themeBtn, .note-move, .g-act")) { closePops(); slashClose(); }
 });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); slashClose(true); } });
 window.addEventListener("resize", closePops);
@@ -4842,14 +4872,59 @@ if (coarsePtr && coarsePtr.addEventListener) coarsePtr.addEventListener("change"
 syncHintText();
 
 /* ---------- theme / mode / drawer ---------- */
+const ACCENTS = [
+  { id: "terracotta", name: "Terracotta", light: "#b3572f", dark: "#e0855a" },
+  { id: "cappuccino", name: "Cappuccino", light: "#9a6b45", dark: "#d3a474" },
+  { id: "matcha", name: "Matcha", light: "#5f7a54", dark: "#a9c194" },
+  { id: "ocean", name: "Ocean", light: "#4e718c", dark: "#8fb4cc" },
+  { id: "lavender", name: "Lavender", light: "#7b6b92", dark: "#bcaad4" },
+  { id: "rose", name: "Rose", light: "#a4626e", dark: "#d8a0aa" },
+  { id: "minimal", name: "Minimal", light: "#6f6a60", dark: "#b8b0a2" }
+];
+function applyAccent(id) {
+  const ok = ACCENTS.some(a => a.id === id) ? id : "terracotta";
+  document.documentElement.setAttribute("data-accent", ok);
+  try { localStorage.setItem(LS_ACCENT, ok); } catch (_) {}
+}
+function renderThemePop() {
+  const pop = $("themePop");
+  if (!pop) return;
+  const root = document.documentElement;
+  const theme = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const accent = root.getAttribute("data-accent") || "terracotta";
+  const seg = (id, label) => '<button type="button" data-theme-set="' + id + '"' +
+    (theme === id ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + label + '</button>';
+  const swatch = (a) => {
+    const on = a.id === accent;
+    return '<button type="button" class="theme-swatch' + (on ? ' on' : '') + '" data-accent-set="' + a.id +
+      '" title="' + a.name + '" aria-label="' + a.name + '" aria-pressed="' + on + '">' +
+      '<span class="dot" style="background:' + (theme === "dark" ? a.dark : a.light) + '"></span>' +
+      '<span class="nm">' + a.name + '</span></button>';
+  };
+  pop.innerHTML =
+    '<div class="pop-title">Appearance</div>' +
+    '<div class="theme-seg" role="group" aria-label="Light or dark">' + seg("light", "Light") + seg("dark", "Dark") + '</div>' +
+    '<div class="pop-title">Accent</div>' +
+    '<div class="theme-grid" role="group" aria-label="Accent colour">' + ACCENTS.map(swatch).join("") + '</div>';
+}
 function applyTheme(t) {
   document.documentElement.setAttribute("data-theme", t);
   localStorage.setItem(LS_THEME, t);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", t === "dark" ? "#141310" : "#f7f5f1");
+  if ($("themePop") && $("themePop").classList.contains("show")) renderThemePop();
 }
 $("themeBtn").addEventListener("click", () => {
-  applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  const pop = $("themePop");
+  if (pop.classList.contains("show")) { pop.classList.remove("show"); return; }
+  renderThemePop();
+  openPop(pop, $("themeBtn"));
+});
+$("themePop").addEventListener("click", (e) => {
+  const a = e.target.closest && e.target.closest("[data-accent-set]");
+  if (a) { applyAccent(a.dataset.accentSet); renderThemePop(); return; }
+  const t = e.target.closest && e.target.closest("[data-theme-set]");
+  if (t) applyTheme(t.dataset.themeSet);
 });
 
 function applyMode(m) {
@@ -5006,6 +5081,7 @@ function handleLaunchAction() {
 /* ---------- boot ---------- */
 load();
 applyTheme(localStorage.getItem(LS_THEME) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+applyAccent(localStorage.getItem(LS_ACCENT) || "terracotta");
 buildSwatches();
 applyMode(localStorage.getItem(LS_MODE) || (window.innerWidth <= 940 ? "write" : "split"));
 applySide(localStorage.getItem(LS_SIDE) === "1");

@@ -41,7 +41,9 @@ storage, so it works offline and nothing leaves the device.
   URL hash. Send it; it opens as a note on the other side. No server involved. Big images
   won't fit in a URL — use Export all for those.
 - **Backup** — export everything as JSON, import it back. Also export a drawing as PNG.
-- **Light and dark** — follows your system, or pick one.
+- **Light and dark, with moods** — follows your system, or pick light/dark by hand.
+  The ◐ button also has a quiet accent palette: Terracotta, Cappuccino, Matcha, Ocean,
+  Lavender, Rose, or Minimal for a near-neutral, low-colour workspace. Remembered.
 - **Works offline** — the service worker keeps the app cached, so it opens with no network
   at all. The notes never needed one.
 - **Installs like an app** — on a phone (or Chrome on the desktop) it gets a home-screen
