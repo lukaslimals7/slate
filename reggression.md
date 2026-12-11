@@ -1,0 +1,364 @@
+# Slate regression tests
+
+This file is the regression inventory for Slate. It lists every automated test in
+`tests/`, how to run the suites, and the latest recorded result.
+
+Last full run: **2026-12-12**  
+Result: **227 / 228 checks passed** (one known Firefox-headless clipboard failure;
+see [Known failure](#known-failure)).
+
+## At a glance
+
+| Suite | Area | Checks | Latest result |
+| --- | --- | ---: | --- |
+| `tests/launcher_suite.py` | launcher, local server and GUI metadata | 49 | **49 / 49 passed** |
+| `tests/smoke_suite.py` | core editor smoke checks and persistence | 6 + persistence | **6 / 6 + PASS** |
+| `tests/paste_suite.py` | paste, undo and code-block folding | 9 | **9 / 9 passed** |
+| `tests/code_select_suite.py` | partial-selection code formatting | 8 | **8 / 8 passed** |
+| `tests/undo_suite.py` | editor undo / redo | 7 | **7 / 7 passed** |
+| `tests/blocks_suite.py` | quote, hint, embed, table, emoji, image and block exports | 16 + 10 async/export | **all passed** |
+| `tests/divider_suite.py` | divider block | 10 | **10 / 10 passed** |
+| `tests/inline_suite.py` | bold, italic and strikethrough | 12 | **11 / 12 passed** |
+| `tests/slash_suite.py` | slash command menu | 22 | **22 / 22 passed** |
+| `tests/groups_suite.py` | groups, subgroups and drag/drop | 13 + export + persistence | **all passed** |
+| `tests/export_suite.py` | markdown, text, PDF, DOCX and HTML export | 56 | **56 / 56 passed** |
+| `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
+
+## How to run
+
+The browser suites expect the Slate test harness and a local HTTP server.
+
+```bash
+# 1. regenerate tests/harness/index.html from the shipped index.html
+python3 tests/slate_test.py
+
+# 2. serve the repo root (all ports used by the suites)
+for port in 18768 18769 18774 18776; do
+  python3 -m http.server "$port" --bind 127.0.0.1 &
+done
+```
+
+Then run each suite from the browser test tool:
+
+```python
+exec(open('/home/lukas/Desktop/apps/slate/tests/smoke_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/paste_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/code_select_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/undo_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/blocks_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/divider_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/inline_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/slash_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/groups_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/export_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/perf_suite.py').read())
+```
+
+The launcher suite is pure Python and needs no browser:
+
+```bash
+python3 tests/launcher_suite.py
+```
+
+Ports used by the suites:
+
+| Port | Suites |
+| ---: | --- |
+| `18768` | `smoke_suite.py`, `paste_suite.py` |
+| `18769` | `code_select_suite.py`, `undo_suite.py`, `blocks_suite.py`, `divider_suite.py`, `inline_suite.py`, `slash_suite.py`, `export_suite.py` |
+| `18774` | `groups_suite.py` |
+| `18776` | `perf_suite.py` |
+
+## Manual code-folding checks
+
+Run these when touching the code block, paste or editor rendering paths. The two
+core paste/expand cases are also covered automatically by `paste_suite.py`.
+
+- [ ] Paste a fenced code block longer than 12 lines. It folds to an eight-line preview.
+- [ ] The folded preview shows a button with the number of hidden lines, e.g. `12 lines`.
+- [ ] After the automatic fold, the caret sits below the code block, not inside a hidden line.
+- [ ] Click the folded badge. Every line becomes visible again.
+- [ ] Hover a short multi-line code block and use `Collapse`; then use `Expand`.
+- [ ] On a touch/coarse-pointer device, the fold control is visible without hover.
+- [ ] The Copy button still copies every line, including hidden ones.
+- [ ] The saved note body still contains every code line after folding.
+- [ ] Markdown, text, PDF, DOCX and HTML exports contain the complete code block.
+- [ ] Undo/redo after a folded paste restores the code content correctly.
+- [ ] Fold controls do not leak into the note text, word count or serialized body.
+
+## Automated test inventory
+
+### `tests/launcher_suite.py` — 49 / 49 passed
+
+- [x] free_port returns a usable port
+- [x] server url points at index.html
+- [x] server answers
+- [x] index is 200 html
+- [x] index is the real app
+- [x] no-store header is set
+- [x] service worker is served
+- [x] missing file is 404
+- [x] resolve_port returns a real port
+- [x] resolve_port writes its state
+- [x] state file records the port
+- [x] resolve_port is stable across calls
+- [x] explicit port is remembered
+- [x] saved port is reused
+- [x] port_available rejects a bound port
+- [x] server binds the remembered port
+- [x] remembered-port server answers
+- [x] slate.py --help exits 0
+- [x] slate.py --selftest exits 0
+- [x] selftest reports ok
+- [x] selftest found the shell
+- [x] desktop entry names the app
+- [x] desktop entry runs the gui script
+- [x] desktop entry avoids an ephemeral interpreter
+- [x] desktop entry has an icon
+- [x] desktop entry is a valid desktop file
+- [x] open_url uses a detached opener
+- [x] open_url actually invoked the opener
+- [x] gui picks a backend
+- [x] gui about carries the credit
+- [x] gui has two palettes
+- [x] palettes share their keys
+- [x] palette values are hex colours
+- [x] palette falls back to light
+- [x] panel exposes its actions
+- [x] gui menu has open actions
+- [x] gui menu has the port action
+- [x] gui menu has an about/quit
+- [x] gui selftest exits 0
+- [x] gui selftest reports ok
+- [x] app browser detection is sane
+- [x] app window launcher returns a trackable process
+- [x] tracked app process exits cleanly
+- [x] a closed app window is detected
+- [x] close detection is one-shot
+- [x] a fresh app window is not closed yet
+- [x] a fresh app window stays tracked
+- [x] an early exit is treated as a browser handoff
+- [x] a handoff clears tracking
+
+### `tests/smoke_suite.py` — 6 / 6 passed
+
+- [x] typed marker becomes a block, inline markers render on leaving the line
+- [x] Enter after bold text starts a clean paragraph
+- [x] Backspace at offset 0 turns a heading back into a paragraph
+- [x] URLs still become links when the caret leaves the line
+- [x] code run keeps its copyable text through a paste
+- [x] delete uses a bin icon, not an X
+- [x] Persistence: bold, highlight and code block survive a reload
+
+### `tests/paste_suite.py` — 9 / 9 passed
+
+- [x] code paste keeps every line inside the code block
+- [x] one undo restores the empty code block after a paste
+- [x] markdown paste renders and round-trips inline bold / mark / code
+- [x] one undo restores the paragraph after a markdown paste, redo brings it back
+- [x] HTML paste preserves bold / highlight / italic / code
+- [x] stored markdown renders and serializes back unchanged
+- [x] pasting a fence into a code block stays literal
+- [x] long pasted code folds to a short preview
+- [x] the folded code opens again from its button
+
+### `tests/code_select_suite.py` — 8 / 8 passed
+
+- [x] a selected word becomes code, neighbours stay text
+- [x] a word at the start of a line leaves only the tail
+- [x] selecting part of two lines splits both ends
+- [x] inline formatting in the untouched part survives
+- [x] selecting the whole line still converts it whole
+- [x] a collapsed caret still converts the block (old behaviour)
+- [x] undo restores the single paragraph after a partial code wrap
+- [x] pressed via Ctrl+Backquote, only the selection changes
+
+### `tests/undo_suite.py` — 7 / 7 passed
+
+- [x] undo of typed text removes the code block it emptied
+- [x] redo restores the code block and its text
+- [x] undo of a formatting change removes the block
+- [x] multi-step typing undo and redo in order
+- [x] new edits clear the redo stack
+- [x] loading another note starts a fresh undo stream
+- [x] undo of a paste still restores the exact block structure
+
+### `tests/blocks_suite.py` — 16 block checks + 10 async/export checks passed
+
+- [x] stored quote renders and round-trips
+- [x] typing > then space turns a line into a quote
+- [x] hint renders as a callout and round-trips
+- [x] typing !!! then space turns a line into a hint
+- [x] a normal URL embeds as a link card
+- [x] a YouTube URL embeds as a player
+- [x] table round-trips with its rows and columns
+- [x] table cells escape a pipe so the grid survives
+- [x] + Row / + Col buttons grow the table
+- [x] typing in a cell reaches the saved body
+- [x] Tab moves to the next cell and adds a row at the end
+- [x] the insert menu adds a quote block with a paragraph after it
+- [x] inserting a table can be undone in one step
+- [x] an emoji lands inside the heading, not next to it
+- [x] emoji picker inserts into a plain paragraph too
+- [x] exports keep quote, hint, table and embed
+- [x] chosen image file inserts into the note
+- [x] pdf carries stay kind
+- [x] pdf carries drink water
+- [x] pdf carries Mira
+- [x] pdf carries vimeo.com/12345
+- [x] docx zip is valid
+- [x] docx has a real table
+- [x] docx hint carries shading
+- [x] docx carries cell text
+- [x] docx carries the embed link
+
+### `tests/divider_suite.py` — 10 / 10 passed
+
+- [x] typing --- turns the line into a divider
+- [x] stored --- renders as a divider and round-trips
+- [x] the toolbar divider lands between paragraphs
+- [x] an empty paragraph becomes the divider in place
+- [x] Enter on a divider opens a paragraph after it
+- [x] Backspace removes a divider whole
+- [x] typing on a divider turns it back into a paragraph
+- [x] undo removes an inserted divider
+- [x] a divider at the top still gets a paragraph above it
+- [x] pasting --- creates a divider
+
+### `tests/inline_suite.py` — 11 / 12 passed
+
+- [x] bold wraps the selection and serializes as `**`
+- [x] bold toggles off again
+- [x] italic wraps the selection and serializes as `*`
+- [x] strikethrough wraps the selection and serializes as `~~`
+- [x] a stored `~~strike~~` renders back as a struck element
+- [x] the toolbar B button applies bold and keeps the selection
+- [x] Ctrl+B applies bold from the keyboard
+- [x] Ctrl+Shift+X strikes the selection
+- [ ] pasted HTML strikethrough becomes `~~text~~` — **known failure in Firefox headless**
+- [x] inline buttons report their pressed state
+- [x] bold then italic combines as `***text***` and renders nested
+- [x] strike and bold nest and round-trip
+
+### `tests/slash_suite.py` — 22 / 22 passed
+
+- [x] opens the menu and swallows the slash
+- [x] search filters the list
+- [x] no results shows an empty state and inserts nothing
+- [x] arrow keys move and Enter picks Heading 2
+- [x] typing a query does not move into the note
+- [x] table inserts a real editable 2x2 table and parks the caret in the header
+- [x] clicking a row inserts the block
+- [x] embed inserts the URL prompt result as a card
+- [x] embed cancel leaves the block alone
+- [x] Escape closes and leaves the line empty
+- [x] Escape gives typing back to the note
+- [x] slash inside a heading does not open
+- [x] slash mid-paragraph does not open
+- [x] slash after a space and text opens at the end
+- [x] slash after a trailing space but not at the end does not open
+- [x] slash directly after text without a space does not open
+- [x] heading after text keeps the text
+- [x] divider after text keeps the text before it
+- [x] table after text keeps the text and parks the caret in the header
+- [x] embed after text keeps the text before it
+- [x] search wraps at the end of the list
+- [x] menu closes on outside click
+
+### `tests/groups_suite.py` — 13 / 13 passed
+
+- [x] New group button asks for a name and creates a top-level group
+- [x] Escape in the name field cancels without creating anything
+- [x] Group menu creates a subgroup one level down
+- [x] The + on a group puts the new note inside it
+- [x] Dragging a note onto a group files it there
+- [x] Dragging one group onto another nests it
+- [x] A group cannot be dragged inside its own child
+- [x] Dropping a note on the loose area takes it out of its group
+- [x] The move menu files a note without dragging (touch path)
+- [x] Search flattens the tree and names the group on each hit
+- [x] Clicking a group collapses it and hides what is inside
+- [x] Deleting a group keeps its notes and moves them up a level
+- [x] New group while searching clears the search and shows the tree
+- [x] Groups export payload contains the group tree
+- [x] Groups and note assignments survive a reload
+
+### `tests/export_suite.py` — 56 / 56 passed
+
+- [x] markdown keeps headings, bold, highlight, code and lists
+- [x] markdown escapes nothing but keeps the raw body
+- [x] markdown keeps the divider
+- [x] plain text drops the markers
+- [x] pdf is produced
+- [x] pdfinfo reads the file
+- [x] pdf has one page
+- [x] pdf text carries the title and body
+- [x] pdf text carries the code block
+- [x] pdf text carries the list items
+- [x] docx zip is valid
+- [x] docx has the parts Word needs
+- [x] all docx xml parts parse
+- [x] docx keeps the title as a Title paragraph
+- [x] docx uses heading styles
+- [x] docx keeps bold, highlight and inline code
+- [x] docx keeps strikethrough
+- [x] docx keeps the code block in its own style
+- [x] docx keeps the divider as a paragraph border
+- [x] docx keeps list numbering
+- [x] docx keeps the raw code text
+- [x] docx escapes xml metacharacters
+- [x] html parses with balanced tags
+- [x] html has `<html>`
+- [x] html has `<head>`
+- [x] html has `<style>`
+- [x] html has `<body>`
+- [x] html has `<main>`
+- [x] html has `<h1>`
+- [x] html has `<h2>`
+- [x] html has `<ul>`
+- [x] html has `<li>`
+- [x] html has `<pre>`
+- [x] html has `<code>`
+- [x] html has `<strong>`
+- [x] html has `<mark>`
+- [x] html has `<del>`
+- [x] html has `<hr>`
+- [x] html has `<a>`
+- [x] html keeps strikethrough as `<del>`
+- [x] html title is set
+- [x] html escapes metacharacters
+- [x] html keeps the divider as `<hr>`
+- [x] html link points at the url
+- [x] an image token becomes its own block
+- [x] pdf with an image is produced
+- [x] pdf embeds the jpeg stream
+- [x] pdf with an image still parses
+- [x] docx carries the image as a media part
+- [x] docx keeps its image zip valid
+- [x] docx relates the image to the document
+- [x] docx body draws the image
+- [x] every note row has an export button
+- [x] the export menu opens with the five formats plus copy
+- [x] choosing a format downloads a file with the right extension
+- [x] the menu closes after a choice
+
+### `tests/perf_suite.py` — 7 / 7 passed
+
+- [x] one big paste is not a multi-second freeze
+- [x] the paste produced every line
+- [x] the paste is one undo step, not hundreds
+- [x] typing right after a big paste stays responsive
+- [x] repeated big pastes keep history and heap bounded
+- [x] pasting into a code block keeps one fence and one undo step
+- [x] typing inside the big code block stays responsive
+
+## Known failure
+
+`inline_suite.py` → **“pasted HTML strikethrough becomes ~~text~~”**
+
+- Observed in headless Firefox 162: the synthetic `ClipboardEvent` loses its
+  `clipboardData`, so the paste handler sees no text and the body stays empty.
+- The same test fails on unmodified `HEAD` in the same environment, so it is a
+  test-runner/browser limitation, not a regression from the code-folding work.
+- The suite is expected to pass in the Chromium/Hermes browser environment used by
+  the project’s normal test workflow.
