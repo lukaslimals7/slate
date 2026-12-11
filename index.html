@@ -753,7 +753,7 @@
 (() => {
 "use strict";
 
-const LS_NOTES = "slate.notes.v1", LS_GROUPS = "slate.groups.v1", LS_THEME = "slate.theme", LS_MODE = "slate.mode", LS_ACCENT = "slate.accent.v1";
+const LS_NOTES = "slate.notes.v1", LS_GROUPS = "slate.groups.v1", LS_THEME = "slate.theme", LS_MODE = "slate.mode", LS_ACCENT = "slate.accent.v1", LS_OPEN = "slate.open.v1";
 const $ = (id) => document.getElementById(id);
 const app = $("app"), sidebar = $("sidebar"), backdrop = $("backdrop");
 const notesEl = $("notes"), searchEl = $("search"), titleEl = $("title"), bodyEl = $("body");
@@ -841,7 +841,11 @@ function load() {
     })];
   }
   notes.sort((a, b) => b.updated - a.updated);
-  activeId = notes[0].id;
+  /* reopen the note that was open last time, not merely the newest one */
+  let wanted = "";
+  try { wanted = localStorage.getItem(LS_OPEN) || ""; } catch (_) {}
+  activeId = (notes.find(n => n.id === wanted) || notes[0]).id;
+  rememberOpen(activeId);
 }
 
 /* images whose token was deleted from the text stop paying rent */
@@ -882,6 +886,10 @@ function scheduleSave() {
 function saveNow() { clearTimeout(saveTimer); if (dirty) persist(); }
 const activeNote = () => notes.find(n => n.id === activeId) || null;
 const touch = (n) => { n.updated = now(); };
+/* remember which note is open so a restart lands in the same place */
+function rememberOpen(id) {
+  try { if (id) localStorage.setItem(LS_OPEN, id); } catch (_) {}
+}
 
 /* ---------- sidebar ---------- */
 function relTime(ts) {
@@ -1064,6 +1072,10 @@ function noteRow(n, depth, showPath) {
   const b = document.createElement("button");
   b.className = "note-item" + (n.id === activeId ? " active" : "");
   b.dataset.id = n.id;
+  const noteName = n.title.trim() || "Untitled";
+  b.title = "Open " + noteName;
+  b.setAttribute("aria-label", "Open " + noteName);
+  if (n.id === activeId) b.setAttribute("aria-current", "true");
   const t = document.createElement("div"); t.className = "t"; t.textContent = n.title.trim() || "Untitled";
   const s = document.createElement("div"); s.className = "s"; s.textContent = snippet(n);
   const d = document.createElement("div"); d.className = "d";
@@ -1356,8 +1368,10 @@ $("newGroupBtn").addEventListener("click", () => startGroupEdit({ parent: null }
 /* ---------- editor ---------- */
 function selectNote(id, opts = {}) {
   if (id === activeId && !opts.force) { closeDrawer(); return; }
+  if (!opts.skipCommit) commitEditor();  /* keep the note we are leaving, even mid-keystroke */
   saveNow();
   activeId = id;
+  rememberOpen(id);
   const n = activeNote();
   if (!n) return;
   titleEl.value = n.title;
@@ -3812,11 +3826,13 @@ $("chipX").addEventListener("click", () => {
 
 /* ---------- actions ---------- */
 function newNote(groupId) {
+  commitEditor();  /* flush the note we are leaving before starting a clean slate */
   saveNow();
   const gid = groupById(groupId) ? groupId : null;
   const n = blankNote(gid ? { group: gid } : {});
   notes.unshift(n);
   activeId = n.id;
+  rememberOpen(n.id);
   titleEl.value = ""; renderEditor("");
   undoStack = []; redoStack = [];
   if (gid) expandFor(gid);
@@ -3837,7 +3853,7 @@ $("deleteBtn").addEventListener("click", () => {
   notes.sort((a, b) => b.updated - a.updated);
   activeId = notes[0].id;
   persist();
-  selectNote(activeId, { force: true });
+  selectNote(activeId, { force: true, skipCommit: true });
   toast("Note deleted");
 });
 
@@ -4914,6 +4930,7 @@ async function importFromHash() {
     const n = blankNote({ title: d.title, body: d.body, strokes: d.strokes, images: d.images, pasted: d.pasted });
     notes.unshift(n);
     activeId = n.id;
+    rememberOpen(n.id);
     persist();
     history.replaceState(null, "", location.pathname + location.search);
     titleEl.value = n.title; renderEditor(n.body);

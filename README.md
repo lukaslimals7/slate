@@ -10,9 +10,10 @@ storage, so it works offline and nothing leaves the device.
 
 ## What it does
 
-- **Notes** — sidebar list, search, autosave, word count. Written in a quiet
-  contenteditable page set in Lora; the text is still stored as the same plain,
-  markdown-ish string.
+- **Notes** — sidebar list, search, autosave, word count. Click any saved note to open it,
+  or **New note** for a clean slate; the note you had open reopens when you launch the app.
+  Written in a quiet contenteditable page set in Lora; the text is still stored as the same
+  plain, markdown-ish string.
 - **Groups and subgroups** — file notes into folders that nest: *Tech*, *Everyday tasks*,
   *Journal*, with **Linux** and **Web** inside *Tech*. Drag a note onto a group to file it,
   drag it back to the loose area to take it out, or drag one group onto another to nest them.
