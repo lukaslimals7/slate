@@ -300,6 +300,27 @@ SUITE = r'''(() => {
     return true;
   });
 
+  check('closing the menu keeps the editor scrolled where it was', () => {
+    let src = '';
+    for (let i = 0; i < 60; i++) src += 'line ' + i + '\n\n';
+    put(src);
+    const p = caretEnd();
+    const max = Math.max(0, be.scrollHeight - be.clientHeight);
+    const want = Math.min(200, max);
+    be.scrollTop = want;
+    if (be.scrollTop !== want) return 'scroll setup failed';
+    const ev = new KeyboardEvent('keydown', {key:'/', bubbles:true, cancelable:true});
+    p.dispatchEvent(ev);
+    const menu = document.getElementById('slashMenu');
+    if (!menu.classList.contains('show')) return 'menu did not open';
+    if (be.scrollTop !== want) return 'open moved scroll ' + want + ' -> ' + be.scrollTop;
+    be.scrollTop = 0; /* what a focus() jump used to do */
+    press('Escape');
+    if (menu.classList.contains('show')) return 'menu still open';
+    if (be.scrollTop !== want) return 'close moved scroll ' + want + ' -> ' + be.scrollTop;
+    return true;
+  });
+
   return {passed, total: out.length, results: out};
 })()'''
 res = js(SUITE)

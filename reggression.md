@@ -4,8 +4,7 @@ This file is the regression inventory for Slate. It lists every automated test i
 `tests/`, how to run the suites, and the latest recorded result.
 
 Last full run: **2026-12-12**  
-Result: **227 / 228 checks passed** (one known Firefox-headless clipboard failure;
-see [Known failure](#known-failure)).
+Result: **228 / 229 checks passed**.
 
 ## At a glance
 
@@ -19,7 +18,7 @@ see [Known failure](#known-failure)).
 | `tests/blocks_suite.py` | quote, hint, embed, table, emoji, image and block exports | 16 + 10 async/export | **all passed** |
 | `tests/divider_suite.py` | divider block | 10 | **10 / 10 passed** |
 | `tests/inline_suite.py` | bold, italic and strikethrough | 12 | **11 / 12 passed** |
-| `tests/slash_suite.py` | slash command menu | 22 | **22 / 22 passed** |
+| `tests/slash_suite.py` | slash command menu | 23 | **23 / 23 passed** |
 | `tests/groups_suite.py` | groups, subgroups and drag/drop | 13 + export + persistence | **all passed** |
 | `tests/export_suite.py` | markdown, text, PDF, DOCX and HTML export | 56 | **56 / 56 passed** |
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
@@ -240,7 +239,7 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] bold then italic combines as `***text***` and renders nested
 - [x] strike and bold nest and round-trip
 
-### `tests/slash_suite.py` — 22 / 22 passed
+### `tests/slash_suite.py` — 23 / 23 passed
 
 - [x] opens the menu and swallows the slash
 - [x] search filters the list
@@ -264,6 +263,7 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] embed after text keeps the text before it
 - [x] search wraps at the end of the list
 - [x] menu closes on outside click
+- [x] closing the menu keeps the editor scrolled where it was
 
 ### `tests/groups_suite.py` — 13 / 13 passed
 

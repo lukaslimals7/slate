@@ -2912,7 +2912,7 @@ const SLASH_ITEMS = [
   { id: "image", ico: "🖼", label: "Image", hint: "upload a file", aliases: "image picture img photo upload" },
   { id: "divider", ico: "—", label: "Divider", hint: "horizontal rule", aliases: "divider line hr rule separator" }
 ];
-const slash = { block: null, inline: false, filtered: [], active: 0, query: "", open: false };
+const slash = { block: null, inline: false, filtered: [], active: 0, query: "", open: false, scroll: null };
 
 function slashBlock() {
   const b = slash.block && slash.block.parentNode === bodyEl ? slash.block : null;
@@ -2920,6 +2920,18 @@ function slashBlock() {
   const c = blockOfCaret();
   if (c && c.parentNode === bodyEl) return c;
   return blocksOf().slice(-1)[0] || null;
+}
+/* focusing the menu sits outside the viewport for a frame, and some browsers
+   scroll the whole page to chase it. keep the scroll exactly where the note was */
+function slashScrollSnapshot() {
+  const se = document.scrollingElement || document.documentElement;
+  return { body: bodyEl.scrollTop, app: app.scrollTop, win: window.scrollY || (se ? se.scrollTop : 0) || 0 };
+}
+function slashScrollRestore(snap) {
+  if (!snap) return;
+  bodyEl.scrollTop = snap.body;
+  app.scrollTop = snap.app;
+  try { window.scrollTo(0, snap.win); } catch (_) {}
 }
 function slashPosition() {
   const pop = $("slashMenu");
@@ -2965,23 +2977,29 @@ function slashOpen(block, inline) {
   slash.open = true;
   const input = $("slashInput");
   input.value = "";
+  slash.scroll = slashScrollSnapshot();
   slashFilter();
   $("slashMenu").classList.add("show");
-  input.focus();
+  /* position before focusing: otherwise the hidden input's static spot sits
+     below the page and focus can scroll the note before the menu is placed */
   slashPosition();
+  try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
   requestAnimationFrame(slashPosition);
 }
 function slashClose(restore) {
   if (!slash.open) return;
+  const snap = slash.scroll;
   slash.open = false;
   slash.inline = false;
+  slash.scroll = null;
   const menu = $("slashMenu");
   if (menu) menu.classList.remove("show");
   if (restore) {
     const b = slashBlock();
     slash.block = b;
-    bodyEl.focus();
+    try { bodyEl.focus({ preventScroll: true }); } catch (_) { bodyEl.focus(); }
     if (b) focusBlockEnd(b, false);
+    slashScrollRestore(snap);
   }
 }
 function slashReplace(block, el, focusEl) {
