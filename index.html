@@ -27,6 +27,8 @@
     --accent:#b3572f; --accent-soft:#f4e7de;
     /* the notes pane gets its own softly tinted palette */
     --side-bg:#fffdfa; --side-line:#e7e2d8; --side-hover:#f1ede4; --side-active:#ece4d7; --side-field:#f7f5f1;
+    /* and the writing pane its own, a little lighter still */
+    --main-bg:#fffdfa; --main-paper:#fffefb; --main-line:#e7e2d8; --main-hover:#f1ede4; --main-active:#ece4d7;
     --shadow: 0 1px 2px rgba(27,26,23,.04), 0 8px 24px rgba(27,26,23,.06);
     --side: 268px; --top: 62px; --status: 34px;
   }
@@ -36,6 +38,7 @@
     --line:#2b2720; --hover:#221f19; --active:#2a261e;
     --accent:#e0855a; --accent-soft:#33241b;
     --side-bg:#1b1915; --side-line:#2b2720; --side-hover:#221f19; --side-active:#2a261e; --side-field:#141310;
+    --main-bg:#1b1915; --main-paper:#191712; --main-line:#2b2720; --main-hover:#221f19; --main-active:#2a261e;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   }
   /* accent moods — quiet colour, chosen independently of light/dark.
@@ -87,6 +90,43 @@
   html[data-theme="dark"][data-accent="minimal"]{
     --accent:#b8b0a2; --accent-soft:#24211b;
     --side-bg:#1b1a17; --side-line:#2c2923; --side-hover:#23211c; --side-active:#2b2821; --side-field:#141310;
+  }
+  /* the writing pane follows the mood too, kept a touch lighter than the notes pane */
+  html[data-accent="cappuccino"]{
+    --main-bg:#fffcf7; --main-paper:#fffdf9; --main-line:#eee3d4; --main-hover:#f7f0e7; --main-active:#f1e6d8;
+  }
+  html[data-accent="matcha"]{
+    --main-bg:#fcfdf9; --main-paper:#fdfefb; --main-line:#e6ecdd; --main-hover:#f1f5ec; --main-active:#e8f0dd;
+  }
+  html[data-accent="ocean"]{
+    --main-bg:#fbfdfe; --main-paper:#fcfefe; --main-line:#e2eaf1; --main-hover:#eff4f8; --main-active:#e5eef5;
+  }
+  html[data-accent="lavender"]{
+    --main-bg:#fdfcff; --main-paper:#fefdff; --main-line:#eae4f2; --main-hover:#f4f0f9; --main-active:#ece5f4;
+  }
+  html[data-accent="rose"]{
+    --main-bg:#fffbfc; --main-paper:#fffcfd; --main-line:#f2e5e8; --main-hover:#fbf1f3; --main-active:#f5e6e9;
+  }
+  html[data-accent="minimal"]{
+    --main-bg:#fdfcfa; --main-paper:#fefdfb; --main-line:#ebe8e1; --main-hover:#f4f2ed; --main-active:#edeae3;
+  }
+  html[data-theme="dark"][data-accent="cappuccino"]{
+    --main-bg:#1c1914; --main-paper:#1a1712; --main-line:#2e2820; --main-hover:#241f18; --main-active:#2d251b;
+  }
+  html[data-theme="dark"][data-accent="matcha"]{
+    --main-bg:#181b16; --main-paper:#161914; --main-line:#293024; --main-hover:#20251d; --main-active:#293121;
+  }
+  html[data-theme="dark"][data-accent="ocean"]{
+    --main-bg:#151a1e; --main-paper:#14181c; --main-line:#253039; --main-hover:#1d242a; --main-active:#24313a;
+  }
+  html[data-theme="dark"][data-accent="lavender"]{
+    --main-bg:#1a171e; --main-paper:#18151c; --main-line:#2b2634; --main-hover:#221e2a; --main-active:#2b2536;
+  }
+  html[data-theme="dark"][data-accent="rose"]{
+    --main-bg:#1d1719; --main-paper:#1b1517; --main-line:#31252a; --main-hover:#271e21; --main-active:#312328;
+  }
+  html[data-theme="dark"][data-accent="minimal"]{
+    --main-bg:#1a1916; --main-paper:#181714; --main-line:#2c2923; --main-hover:#22201b; --main-active:#2b2821;
   }
   *{box-sizing:border-box}
   html,body{height:100%; overscroll-behavior:none}
@@ -242,6 +282,8 @@
 
   /* ---------- main ---------- */
   .main{
+    --panel:var(--main-bg); --paper:var(--main-paper);
+    --line:var(--main-line); --hover:var(--main-hover); --active:var(--main-active);
     display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:var(--top) 1fr var(--status);
     min-width:0; min-height:0;
     /* notch and home-indicator: zero everywhere except a cut-out phone */

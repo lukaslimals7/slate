@@ -110,6 +110,7 @@ SMOKE = r'''(() => {
     const btn = document.getElementById('themeBtn'), pop = document.getElementById('themePop'), root = document.documentElement;
     const side = document.getElementById('sidebar');
     const sideBg = () => getComputedStyle(side).backgroundColor;
+    const editorBg = () => getComputedStyle(document.querySelector('.editor-pane')).backgroundColor;
     btn.click();
     if (!pop.classList.contains('show')) return 'pop did not open';
     const capp = pop.querySelector('[data-accent-set="cappuccino"]');
@@ -118,14 +119,17 @@ SMOKE = r'''(() => {
     if (root.getAttribute('data-accent') !== 'cappuccino') return 'accent=' + root.getAttribute('data-accent');
     if (localStorage.getItem('slate.accent.v1') !== 'cappuccino') return 'stored=' + localStorage.getItem('slate.accent.v1');
     if (sideBg() !== 'rgb(251, 247, 241)') return 'cappuccino pane=' + sideBg();
+    if (editorBg() !== 'rgb(255, 252, 247)') return 'cappuccino editor=' + editorBg();
     const min = pop.querySelector('[data-accent-set="minimal"]');
     if (!min) return 'no minimal swatch';
     min.click();
     if (root.getAttribute('data-accent') !== 'minimal') return 'minimal=' + root.getAttribute('data-accent');
     if (sideBg() !== 'rgb(250, 249, 246)') return 'minimal pane=' + sideBg();
+    if (editorBg() !== 'rgb(253, 252, 250)') return 'minimal editor=' + editorBg();
     pop.querySelector('[data-theme-set="dark"]').click();
     if (root.getAttribute('data-theme') !== 'dark') return 'dark=' + root.getAttribute('data-theme');
     if (sideBg() !== 'rgb(27, 26, 23)') return 'minimal dark pane=' + sideBg();
+    if (editorBg() !== 'rgb(26, 25, 22)') return 'minimal dark editor=' + editorBg();
     pop.querySelector('[data-theme-set="light"]').click();
     if (root.getAttribute('data-theme') !== 'light') return 'light=' + root.getAttribute('data-theme');
     btn.click();
@@ -172,10 +176,12 @@ persisted = js(r'''(() => {
           accent: document.documentElement.getAttribute('data-accent'),
           accentColor: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
           sideBg: getComputedStyle(document.getElementById('sidebar')).backgroundColor,
+          editorBg: getComputedStyle(document.querySelector('.editor-pane')).backgroundColor,
           body: note ? note.body : '(no note)'};
 })()''')
 ok = (persisted["hasStrong"] and persisted["hasMark"] and persisted["hasCodeBlock"]
       and persisted["folded"] and persisted["hidden"] == 12 and persisted["folds"] == "[0]"
       and persisted["sideCollapsed"] and persisted["accent"] == "cappuccino"
-      and persisted["accentColor"] == "#9a6b45" and persisted["sideBg"] == "rgb(251, 247, 241)")
+      and persisted["accentColor"] == "#9a6b45" and persisted["sideBg"] == "rgb(251, 247, 241)"
+      and persisted["editorBg"] == "rgb(255, 252, 247)")
 print("PERSIST", "PASS" if ok else "FAIL", json.dumps(persisted)[:500])
