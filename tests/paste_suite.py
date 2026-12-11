@@ -129,6 +129,37 @@ SUITE = r'''(() => {
     return true;
   });
 
+  check('long pasted code folds to a short preview', () => {
+    reset();
+    const lines = [];
+    for (let i = 1; i <= 20; i++) lines.push('line ' + i);
+    paste('```\n' + lines.join('\n') + '\n```');
+    const code = Array.from(be.querySelectorAll('.ln[data-t="code"]'));
+    if (!code.length || !code[0].classList.contains('code-folded')) return 'folded=false';
+    const visible = code.filter(x => !x.classList.contains('code-fold-hidden'));
+    const hidden = code.filter(x => x.classList.contains('code-fold-hidden'));
+    if (visible.length !== 8 || hidden.length !== 12)
+      return 'visible=' + visible.length + ' hidden=' + hidden.length;
+    const end = be.querySelector('.code-fold-end');
+    const btn = end && end.querySelector('.code-fold-toggle');
+    if (!btn || btn.dataset.more !== '12') return 'button=' + (btn ? btn.dataset.more : 'none');
+    if (btn.textContent !== '') return 'fold ui leaked into code=' + JSON.stringify(btn.textContent);
+    const want = '```\n' + lines.join('\n') + '\n```';
+    if (!S.serializeEditor().startsWith(want)) return 'body=' + JSON.stringify(S.serializeEditor());
+    return true;
+  });
+
+  check('the folded code opens again from its button', () => {
+    const btn = be.querySelector('.code-fold-end .code-fold-toggle');
+    if (!btn) return 'no fold button';
+    btn.click();
+    const code = Array.from(be.querySelectorAll('.ln[data-t="code"]'));
+    if (code[0].classList.contains('code-folded')) return 'still folded';
+    if (code.some(x => x.classList.contains('code-fold-hidden'))) return 'lines still hidden';
+    if (code[code.length - 1].textContent !== 'line 20') return 'last=' + code[code.length - 1].textContent;
+    return true;
+  });
+
   return results;
 })()'''
 

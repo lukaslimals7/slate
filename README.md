@@ -104,6 +104,9 @@ with `notes` and then the table.
 - **Backspace** at the start of a formatted line turns it back into a paragraph first, so
   you never eat the line above by accident.
 - **Hover a code block** for a Copy button — it copies the block without the fence.
+- **Long code blocks fold automatically** after a paste, keeping an eight-line preview and
+  a `N lines` button; hover any code run for a Collapse/Expand control. Folding only hides
+  the lines on screen — the note, exports and copy button still carry the whole block.
 - **A divider** — type `---` on its own line or press the `—` button in the toolbar. Enter
   on a divider opens a paragraph below it; Backspace removes the divider whole; typing on
   it turns it back into a paragraph. Exports keep it as a rule (`---`, `<hr>`, a PDF line,

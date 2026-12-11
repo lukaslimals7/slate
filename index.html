@@ -229,6 +229,27 @@
   #body .ln[data-t="code"].code-first{padding-top:9px; border-top:1px solid var(--line); border-radius:9px 9px 0 0; margin-top:8px}
   #body .ln[data-t="code"].code-last{padding-bottom:9px; border-bottom:1px solid var(--line); border-radius:0 0 9px 9px; margin-bottom:10px}
   #body .ln[data-t="code"].code-first.code-last{border-radius:9px}
+  /* a long code run can fold down to a short preview; the rounded end follows
+     the last visible line, not the real last line hidden by the fold */
+  #body .ln[data-t="code"].code-fold-hidden{display:none}
+  #body .ln[data-t="code"].code-fold-end{padding-bottom:9px; border-bottom:1px solid var(--line); border-radius:0 0 9px 9px; margin-bottom:10px}
+  #body .ln[data-t="code"].code-first.code-fold-end{border-radius:9px}
+  .code-fold-toggle{
+    position:absolute; right:8px; bottom:3px; z-index:2;
+    height:16px; padding:0 7px; display:inline-flex; align-items:center; gap:5px;
+    border:1px solid var(--line); border-radius:6px; background:var(--bg);
+    color:var(--muted); font-family:var(--ui); font-size:10px; line-height:1;
+    letter-spacing:.01em; box-shadow:var(--shadow); cursor:pointer;
+    opacity:0; pointer-events:none; user-select:none;
+    transition:opacity .12s, color .12s, background .12s;
+  }
+  #body .ln[data-t="code"]:hover > .code-fold-toggle,
+  #body .ln[data-t="code"].code-fold-end > .code-fold-toggle{opacity:1; pointer-events:auto}
+  .code-fold-toggle:hover{background:var(--hover); color:var(--ink)}
+  .code-fold-toggle::before{content:""; width:5px; height:5px; margin-bottom:2px; border-right:1.4px solid currentColor; border-bottom:1.4px solid currentColor; transform:rotate(45deg)}
+  #body .ln[data-t="code"].code-fold-end > .code-fold-toggle::before{transform:rotate(-135deg); margin-bottom:-2px}
+  .code-fold-toggle::after{content:"Collapse"}
+  #body .ln[data-t="code"].code-fold-end > .code-fold-toggle::after{content:attr(data-more) " lines"}
   /* a divider is a thin rule between sections, not a paragraph */
   #body .ln[data-t="hr"]{min-height:1.72em; position:relative; margin:12px 0; outline:none}
   #body .ln[data-t="hr"]::before{content:""; position:absolute; left:0; right:0; top:50%; height:1px; background:var(--line); transition:background .12s}
@@ -455,6 +476,7 @@
     .note-item:hover{background:none}
     .note-item.active:hover{background:var(--active)}
     .code-copy{font-size:12px; padding:5px 10px}
+    .code-fold-toggle{height:20px; padding:0 8px; font-size:11px; opacity:1; pointer-events:auto}
   }
   @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
 </style>
@@ -1484,9 +1506,11 @@ bodyEl.addEventListener("paste", (e) => {
   if (text === "" && !(dt && dt.types && dt.types.length)) return;
   e.preventDefault();
   const literal = blockType(blockOfCaret()) === "code";
+  const codeRunsBefore = literal ? null : codeRunFirsts();
   pasting = true;
   try {
     pastePlain(text, literal);
+    if (!literal) autoCollapsePastedCode(codeRunsBefore);
     flushEditorHistory("paste");
     editorWatcherLast = editorSnapshot();   /* keep the watcher in step: no phantom step */
   } finally { pasting = false; }
@@ -2208,6 +2232,162 @@ function renderEditor(text) {
   resetEditorHistory();
 }
 
+/* ---------- folding long code runs ---------- */
+const CODE_FOLD_PREVIEW = 8;    /* lines kept visible while folded */
+const CODE_AUTO_FOLD_MIN = 12;  /* a pasted block at least this long folds itself */
+
+function codeRunList(el) {
+  const { first, last } = codeRunOf(el);
+  const list = [];
+  for (let n = first; n; n = n.nextElementSibling) {
+    list.push(n);
+    if (n === last) break;
+  }
+  return list;
+}
+function directFoldButton(line) {
+  for (const child of line.children) {
+    if (child.classList && child.classList.contains("code-fold-toggle")) return child;
+  }
+  return null;
+}
+function dropFoldUi(line) {
+  line.classList.remove("code-folded", "code-fold-hidden", "code-fold-end");
+  delete line.dataset.foldMore;
+  const btn = directFoldButton(line);
+  if (btn) btn.remove();
+}
+/* keep the fold controls and the preview in step with the current run */
+function paintCodeFold(run) {
+  if (!run || !run.length) return;
+  const first = run[0], count = run.length;
+  if (count < 2 && first.classList.contains("code-folded")) first.classList.remove("code-folded");
+  for (let i = 1; i < count; i++) run[i].classList.remove("code-folded");
+  const folded = count > 1 && first.classList.contains("code-folded");
+  const visible = folded ? Math.min(CODE_FOLD_PREVIEW, count - 1) : count;
+  const endIndex = folded ? visible - 1 : count - 1;
+
+  for (let i = 0; i < count; i++) {
+    const line = run[i];
+    const hidden = folded && i >= visible;
+    const isEnd = folded && i === endIndex;
+    if (line.classList.contains("code-fold-hidden") !== hidden) line.classList.toggle("code-fold-hidden", hidden);
+    if (line.classList.contains("code-fold-end") !== isEnd) line.classList.toggle("code-fold-end", isEnd);
+    if (!isEnd && line.dataset.foldMore) delete line.dataset.foldMore;
+  }
+
+  const target = count > 1 ? run[endIndex] : null;
+  for (const line of run) {
+    if (line === target) continue;
+    const old = directFoldButton(line);
+    if (old) old.remove();
+  }
+  if (!target) return;
+
+  const more = folded ? String(count - visible) : "";
+  if (more) target.dataset.foldMore = more;
+  else if (target.dataset.foldMore) delete target.dataset.foldMore;
+
+  let btn = directFoldButton(target);
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-fold-toggle";
+    btn.contentEditable = "false";
+    btn.tabIndex = -1;
+    target.appendChild(btn);
+  }
+  const title = folded ? "Expand this code block" : "Collapse this code block";
+  if (btn.dataset.more !== more) btn.dataset.more = more;
+  if (btn.title !== title) {
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+  }
+  const expanded = folded ? "false" : "true";
+  if (btn.getAttribute("aria-expanded") !== expanded) btn.setAttribute("aria-expanded", expanded);
+}
+function paintAllCodeFolds() {
+  const list = blocksOf();
+  let i = 0;
+  while (i < list.length) {
+    if (blockType(list[i]) !== "code") {
+      dropFoldUi(list[i]);
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < list.length && blockType(list[j + 1]) === "code") j++;
+    paintCodeFold(list.slice(i, j + 1));
+    i = j + 1;
+  }
+}
+/* continue right after a code run, so a collapsed block never traps the caret */
+function caretAfterCodeRun(run) {
+  const last = run[run.length - 1];
+  let next = last.nextElementSibling;
+  const t = next ? blockType(next) : "";
+  if (!next || t === "table" || t === "embed" || t === "hr") {
+    next = makeBlock("p", "");
+    last.after(next);
+  }
+  bodyEl.focus();
+  const r = document.createRange();
+  r.selectNodeContents(next);
+  r.collapse(true);
+  setSelRange(r);
+}
+function collapseCodeRun(el) {
+  const run = codeRunList(el);
+  if (run.length < 2) return false;
+  const caret = blockOfCaret();
+  const caretInside = !!(caret && run.includes(caret));
+  run[0].classList.add("code-folded");
+  paintCodeFold(run);
+  if (caretInside) caretAfterCodeRun(run);
+  return true;
+}
+function expandCodeRun(el) {
+  const run = codeRunList(el);
+  if (run.length < 2) return false;
+  run[0].classList.remove("code-folded");
+  paintCodeFold(run);
+  return true;
+}
+function toggleCodeRun(el) {
+  const run = codeRunList(el);
+  if (run.length < 2) return;
+  if (run[0].classList.contains("code-folded")) expandCodeRun(el);
+  else collapseCodeRun(el);
+}
+function codeRunFirsts() {
+  const set = new Set();
+  const list = blocksOf();
+  for (let i = 0; i < list.length; i++) {
+    if (blockType(list[i]) === "code" && (i === 0 || blockType(list[i - 1]) !== "code")) set.add(list[i]);
+  }
+  return set;
+}
+/* after an external paste, fold freshly pasted code that would flood the page */
+function autoCollapsePastedCode(beforeFirsts) {
+  if (!beforeFirsts) return;
+  const list = blocksOf();
+  let lastRun = null;
+  let i = 0;
+  while (i < list.length) {
+    if (blockType(list[i]) !== "code") { i++; continue; }
+    let j = i;
+    while (j + 1 < list.length && blockType(list[j + 1]) === "code") j++;
+    const run = list.slice(i, j + 1);
+    if (!beforeFirsts.has(run[0]) && run.length >= CODE_AUTO_FOLD_MIN) {
+      run[0].classList.add("code-folded");
+      paintCodeFold(run);
+      lastRun = run;
+    }
+    i = j + 1;
+  }
+  if (lastRun) caretAfterCodeRun(lastRun);
+}
+
 /* numbers, and the rounded ends of a code run */
 function decorateBlocks() {
   let n = 0;
@@ -2221,6 +2401,7 @@ function decorateBlocks() {
     el.classList.toggle("code-first", isCode && (!prev || blockType(prev) !== "code"));
     el.classList.toggle("code-last", isCode && (!next || blockType(next) !== "code"));
   });
+  paintAllCodeFolds();
 }
 
 /* one block's inline text: text nodes, image tokens, hard breaks */
@@ -2235,6 +2416,7 @@ function blockText(el) {
       const ch = kids[i];
       if (ch.nodeType === 3) { parts.push(ch.data.replace(/\u00a0/g, " ")); continue; }
       if (ch.nodeType !== 1) continue;
+      if (ch.classList && ch.classList.contains("code-fold-toggle")) continue;
       const tag = ch.tagName;
       if (tag === "IMG") { if (ch.dataset.img) parts.push(tokenFor(ch.dataset.img)); continue; }
       if (tag === "BR") {
@@ -3101,7 +3283,11 @@ function codeRunOf(el) {
 function showCopy(el) {
   const { first, last } = codeRunOf(el);
   const pane = document.querySelector(".editor-pane").getBoundingClientRect();
-  const a = first.getBoundingClientRect(), b = last.getBoundingClientRect();
+  const a = first.getBoundingClientRect();
+  /* a folded run has hidden tail lines: the button belongs under the last line you can see */
+  let visibleLast = last;
+  while (visibleLast !== first && visibleLast.getBoundingClientRect().height === 0) visibleLast = visibleLast.previousElementSibling;
+  const b = visibleLast.getBoundingClientRect();
   const lines = [];
   for (let n = first; n; n = n.nextElementSibling) {
     lines.push(n.textContent);
@@ -3141,6 +3327,21 @@ codeCopy.addEventListener("click", () => {
     () => toast("Couldn't copy")
   );
   hideCopy();
+});
+
+/* fold controls live inside the code line, so keep the click from moving the caret */
+bodyEl.addEventListener("mousedown", (e) => {
+  if (e.target.closest && e.target.closest(".code-fold-toggle")) e.preventDefault();
+});
+bodyEl.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest(".code-fold-toggle");
+  if (!btn) return;
+  const line = btn.closest('.ln[data-t="code"]');
+  if (!line) return;
+  e.preventDefault();
+  e.stopPropagation();
+  hideCopy();
+  toggleCodeRun(line);
 });
 
 /* ---------- images still go in at the caret ---------- */
