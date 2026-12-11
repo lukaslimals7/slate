@@ -88,6 +88,7 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [ ] Collapse the notes pane with the top-bar button; the editor takes the full width.
 - [ ] Reload the app: the notes pane stays collapsed until the toggle is pressed again.
 - [ ] Open the appearance picker (◐) and try Cappuccino, Matcha, Ocean, Lavender, Rose and Minimal in both light and dark.
+- [ ] Each mood tints the notes pane (background, search field, hover rows, active note) while the editor keeps its paper colour.
 - [ ] Reload the app after choosing an accent: the same accent comes back.
 - [ ] Minimal keeps links, bullets, selection and the active-note marker neutral instead of orange.
 
@@ -154,7 +155,7 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] code run keeps its copyable text through a paste
 - [x] delete uses a bin icon, not an X
 - [x] the notes pane toggles and remembers its state
-- [x] accent moods change and persist
+- [x] accent moods change, tint the notes pane and persist
 - [x] Persistence: bold, highlight, folded code, the notes-pane state and the accent mood survive a reload
 
 ### `tests/paste_suite.py` — 12 / 12 passed

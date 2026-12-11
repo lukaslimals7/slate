@@ -43,7 +43,9 @@ storage, so it works offline and nothing leaves the device.
 - **Backup** — export everything as JSON, import it back. Also export a drawing as PNG.
 - **Light and dark, with moods** — follows your system, or pick light/dark by hand.
   The ◐ button also has a quiet accent palette: Terracotta, Cappuccino, Matcha, Ocean,
-  Lavender, Rose, or Minimal for a near-neutral, low-colour workspace. Remembered.
+  Lavender, Rose, or Minimal for a near-neutral, low-colour workspace. Each mood gently
+  tints the notes pane — its background, search field, hover rows and active note — so the
+  whole shell changes with it. Remembered.
 - **Works offline** — the service worker keeps the app cached, so it opens with no network
   at all. The notes never needed one.
 - **Installs like an app** — on a phone (or Chrome on the desktop) it gets a home-screen

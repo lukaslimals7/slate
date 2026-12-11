@@ -25,6 +25,8 @@
     --ink:#1b1a17; --muted:#8c867c; --faint:#b3ada2;
     --line:#e7e2d8; --hover:#f1ede4; --active:#ece4d7;
     --accent:#b3572f; --accent-soft:#f4e7de;
+    /* the notes pane gets its own softly tinted palette */
+    --side-bg:#fffdfa; --side-line:#e7e2d8; --side-hover:#f1ede4; --side-active:#ece4d7; --side-field:#f7f5f1;
     --shadow: 0 1px 2px rgba(27,26,23,.04), 0 8px 24px rgba(27,26,23,.06);
     --side: 268px; --top: 62px; --status: 34px;
   }
@@ -33,21 +35,59 @@
     --ink:#ece7dc; --muted:#9a9386; --faint:#6f6a60;
     --line:#2b2720; --hover:#221f19; --active:#2a261e;
     --accent:#e0855a; --accent-soft:#33241b;
+    --side-bg:#1b1915; --side-line:#2b2720; --side-hover:#221f19; --side-active:#2a261e; --side-field:#141310;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   }
-  /* accent moods — quiet colour, chosen independently of light/dark */
-  html[data-accent="cappuccino"]{ --accent:#9a6b45; --accent-soft:#f0e5d7; }
-  html[data-accent="matcha"]{ --accent:#5f7a54; --accent-soft:#e7ede1; }
-  html[data-accent="ocean"]{ --accent:#4e718c; --accent-soft:#e3ecf1; }
-  html[data-accent="lavender"]{ --accent:#7b6b92; --accent-soft:#ece7f1; }
-  html[data-accent="rose"]{ --accent:#a4626e; --accent-soft:#f5e5e8; }
-  html[data-accent="minimal"]{ --accent:#6f6a60; --accent-soft:#ece9e1; }
-  html[data-theme="dark"][data-accent="cappuccino"]{ --accent:#d3a474; --accent-soft:#33281e; }
-  html[data-theme="dark"][data-accent="matcha"]{ --accent:#a9c194; --accent-soft:#232b1f; }
-  html[data-theme="dark"][data-accent="ocean"]{ --accent:#8fb4cc; --accent-soft:#1d2730; }
-  html[data-theme="dark"][data-accent="lavender"]{ --accent:#bcaad4; --accent-soft:#282335; }
-  html[data-theme="dark"][data-accent="rose"]{ --accent:#d8a0aa; --accent-soft:#332126; }
-  html[data-theme="dark"][data-accent="minimal"]{ --accent:#b8b0a2; --accent-soft:#24211b; }
+  /* accent moods — quiet colour, chosen independently of light/dark.
+     each one also tints the notes pane so the whole shell follows the mood */
+  html[data-accent="cappuccino"]{
+    --accent:#9a6b45; --accent-soft:#f0e5d7;
+    --side-bg:#fbf7f1; --side-line:#eadfd0; --side-hover:#f4ebdf; --side-active:#eee0ce; --side-field:#f4ede3;
+  }
+  html[data-accent="matcha"]{
+    --accent:#5f7a54; --accent-soft:#e7ede1;
+    --side-bg:#f9fbf6; --side-line:#e2e8d9; --side-hover:#f0f4ea; --side-active:#e6eed9; --side-field:#f2f5eb;
+  }
+  html[data-accent="ocean"]{
+    --accent:#4e718c; --accent-soft:#e3ecf1;
+    --side-bg:#f7fafc; --side-line:#dfe7ee; --side-hover:#eef3f7; --side-active:#e2ebf2; --side-field:#eff4f7;
+  }
+  html[data-accent="lavender"]{
+    --accent:#7b6b92; --accent-soft:#ece7f1;
+    --side-bg:#faf8fd; --side-line:#e7e1ef; --side-hover:#f2eef8; --side-active:#e9e2f3; --side-field:#f3eff8;
+  }
+  html[data-accent="rose"]{
+    --accent:#a4626e; --accent-soft:#f5e5e8;
+    --side-bg:#fdf8f9; --side-line:#f0e1e4; --side-hover:#f9eff1; --side-active:#f3e3e7; --side-field:#f8eef0;
+  }
+  html[data-accent="minimal"]{
+    --accent:#6f6a60; --accent-soft:#ece9e1;
+    --side-bg:#faf9f6; --side-line:#e9e6de; --side-hover:#f2f0ea; --side-active:#ebe8e0; --side-field:#f3f1eb;
+  }
+  html[data-theme="dark"][data-accent="cappuccino"]{
+    --accent:#d3a474; --accent-soft:#33281e;
+    --side-bg:#1e1b16; --side-line:#302a21; --side-hover:#26221b; --side-active:#2e271d; --side-field:#15130f;
+  }
+  html[data-theme="dark"][data-accent="matcha"]{
+    --accent:#a9c194; --accent-soft:#232b1f;
+    --side-bg:#1a1d17; --side-line:#2a3226; --side-hover:#22271e; --side-active:#293222; --side-field:#121510;
+  }
+  html[data-theme="dark"][data-accent="ocean"]{
+    --accent:#8fb4cc; --accent-soft:#1d2730;
+    --side-bg:#161b1f; --side-line:#26313a; --side-hover:#1e252b; --side-active:#24313a; --side-field:#10151a;
+  }
+  html[data-theme="dark"][data-accent="lavender"]{
+    --accent:#bcaad4; --accent-soft:#282335;
+    --side-bg:#1b1820; --side-line:#2c2836; --side-hover:#231f2b; --side-active:#2b2537; --side-field:#141119;
+  }
+  html[data-theme="dark"][data-accent="rose"]{
+    --accent:#d8a0aa; --accent-soft:#332126;
+    --side-bg:#1f181b; --side-line:#33262b; --side-hover:#281f22; --side-active:#322329; --side-field:#171114;
+  }
+  html[data-theme="dark"][data-accent="minimal"]{
+    --accent:#b8b0a2; --accent-soft:#24211b;
+    --side-bg:#1b1a17; --side-line:#2c2923; --side-hover:#23211c; --side-active:#2b2821; --side-field:#141310;
+  }
   *{box-sizing:border-box}
   html,body{height:100%; overscroll-behavior:none}
   body{
@@ -75,7 +115,10 @@
 
   /* ---------- sidebar ---------- */
   .sidebar{
-    background:var(--panel); border-right:1px solid var(--line);
+    /* keep the tinted palette inside the pane: editor and popovers stay neutral */
+    --panel:var(--side-bg); --paper:var(--side-bg);
+    --line:var(--side-line); --hover:var(--side-hover); --active:var(--side-active); --bg:var(--side-field);
+    background:var(--side-bg); border-right:1px solid var(--side-line);
     display:flex; flex-direction:column; min-height:0; min-width:0; z-index:20;
     overflow:hidden; transition:opacity .15s ease;
   }
