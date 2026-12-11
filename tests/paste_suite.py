@@ -149,6 +149,26 @@ SUITE = r'''(() => {
     return true;
   });
 
+  check('the fold state is stored on the note', () => {
+    const n = S.activeNote();
+    const folds = n && n.folds;
+    if (!Array.isArray(folds) || folds.join(',') !== '0') return 'folds=' + JSON.stringify(folds);
+    if (S.serializeEditor().indexOf('code-fold-toggle') !== -1) return 'fold ui leaked into body';
+    return true;
+  });
+
+  check('stored folds come back when the note is rendered again', () => {
+    const n = S.activeNote();
+    S.renderEditor(n.body, n.folds);
+    const code = Array.from(be.querySelectorAll('.ln[data-t="code"]'));
+    if (!code.length || !code[0].classList.contains('code-folded')) return 'folded=false';
+    const hidden = code.filter(x => x.classList.contains('code-fold-hidden')).length;
+    if (hidden !== 12) return 'hidden=' + hidden;
+    const btn = be.querySelector('.code-fold-end .code-fold-toggle');
+    if (!btn || btn.dataset.more !== '12') return 'button=' + (btn ? btn.dataset.more : 'none');
+    return true;
+  });
+
   check('the folded code opens again from its button', () => {
     const btn = be.querySelector('.code-fold-end .code-fold-toggle');
     if (!btn) return 'no fold button';
@@ -157,6 +177,24 @@ SUITE = r'''(() => {
     if (code[0].classList.contains('code-folded')) return 'still folded';
     if (code.some(x => x.classList.contains('code-fold-hidden'))) return 'lines still hidden';
     if (code[code.length - 1].textContent !== 'line 20') return 'last=' + code[code.length - 1].textContent;
+    const folds = S.activeNote().folds;
+    if (!Array.isArray(folds) || folds.length) return 'stored folds=' + JSON.stringify(folds);
+    return true;
+  });
+
+  check('a manual collapse is stored too', () => {
+    const codeLines = () => Array.from(be.querySelectorAll('.ln[data-t="code"]'));
+    let btn = codeLines().pop().querySelector('.code-fold-toggle');
+    if (!btn) return 'no fold button';
+    btn.click();
+    let code = codeLines();
+    if (!code[0].classList.contains('code-folded')) return 'not folded';
+    if (JSON.stringify(S.activeNote().folds) !== '[0]') return 'folds=' + JSON.stringify(S.activeNote().folds);
+    btn = be.querySelector('.code-fold-end .code-fold-toggle');
+    if (!btn) return 'no expand button';
+    btn.click();
+    code = codeLines();
+    if (code[0].classList.contains('code-folded')) return 'not expanded again';
     return true;
   });
 

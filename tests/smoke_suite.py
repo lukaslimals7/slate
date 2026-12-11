@@ -91,6 +91,21 @@ SMOKE = r'''(() => {
     return true;
   });
 
+  check('the notes pane toggles and remembers its state', () => {
+    const btn = document.getElementById('sideBtn'), a = document.getElementById('app');
+    if (!btn) return 'no side toggle';
+    if (a.classList.contains('side-collapsed')) btn.click();
+    if (a.classList.contains('side-collapsed')) return 'did not expand';
+    btn.click();
+    if (!a.classList.contains('side-collapsed')) return 'did not collapse';
+    if (btn.getAttribute('aria-pressed') !== 'true') return 'aria=' + btn.getAttribute('aria-pressed');
+    if (localStorage.getItem('slate.side.v1') !== '1') return 'stored=' + localStorage.getItem('slate.side.v1');
+    btn.click();
+    if (a.classList.contains('side-collapsed')) return 'did not expand again';
+    if (localStorage.getItem('slate.side.v1') !== '0') return 'stored2=' + localStorage.getItem('slate.side.v1');
+    return true;
+  });
+
   return out;
 })()'''
 import json
@@ -106,10 +121,12 @@ js(r'''(() => {
   const b = be.lastElementChild, r = document.createRange(); r.selectNodeContents(b); r.collapse(false);
   const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); be.focus();
   const dt = new DataTransfer();
-  dt.setData('text/plain', '# Persist\n**bold** and ==mark==\n```\nraw text\n```');
+  const lines = []; for (let i = 1; i <= 20; i++) lines.push('line ' + i);
+  dt.setData('text/plain', '# Persist\n**bold** and ==mark==\n```\n' + lines.join('\n') + '\n```');
   be.dispatchEvent(new ClipboardEvent('paste', {clipboardData:dt, bubbles:true, cancelable:true}));
   return S.serializeEditor();
 })()''')
+js("localStorage.setItem('slate.side.v1','1')")
 time.sleep(0.8)
 goto_url(URL.replace("v=smoke", "v=reload"))
 wait_for_load()
@@ -117,8 +134,16 @@ persisted = js(r'''(() => {
   const be = document.getElementById('body');
   const saved = JSON.parse(localStorage.getItem('slate.notes.v1') || '[]');
   const note = Array.isArray(saved) ? saved[0] : (saved.notes || [])[0];
+  const code = be.querySelectorAll('.ln[data-t="code"]');
   return {hasStrong: !!be.querySelector('strong'), hasMark: !!be.querySelector('mark'),
-          hasCodeBlock: !!be.querySelector('.ln[data-t="code"]'),
+          hasCodeBlock: code.length === 20,
+          folded: !!(code[0] && code[0].classList.contains('code-folded')),
+          hidden: be.querySelectorAll('.code-fold-hidden').length,
+          folds: note ? JSON.stringify(note.folds) : '(no note)',
+          sideCollapsed: document.getElementById('app').classList.contains('side-collapsed'),
           body: note ? note.body : '(no note)'};
 })()''')
-print("PERSIST", "PASS" if (persisted["hasStrong"] and persisted["hasMark"] and persisted["hasCodeBlock"]) else "FAIL", json.dumps(persisted)[:500])
+ok = (persisted["hasStrong"] and persisted["hasMark"] and persisted["hasCodeBlock"]
+      and persisted["folded"] and persisted["hidden"] == 12 and persisted["folds"] == "[0]"
+      and persisted["sideCollapsed"])
+print("PERSIST", "PASS" if ok else "FAIL", json.dumps(persisted)[:500])

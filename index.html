@@ -53,10 +53,18 @@
   /* --app-h is set by script when the on-screen keyboard covers the page */
   .app{display:grid; grid-template-columns:var(--side) 1fr; height:100vh; height:100dvh; height:var(--app-h, 100dvh); overflow:hidden}
 
+  /* a focus mode: the notes pane folds to zero width, the editor keeps the room */
+  @media (min-width: 941px){
+    .app{transition:grid-template-columns .18s ease}
+    .app.side-collapsed{grid-template-columns:0 minmax(0, 1fr)}
+    .app.side-collapsed .sidebar{opacity:0; visibility:hidden; pointer-events:none; overflow:hidden; border-right:0}
+  }
+
   /* ---------- sidebar ---------- */
   .sidebar{
     background:var(--panel); border-right:1px solid var(--line);
-    display:flex; flex-direction:column; min-height:0; z-index:20;
+    display:flex; flex-direction:column; min-height:0; min-width:0; z-index:20;
+    overflow:hidden; transition:opacity .15s ease;
   }
   .side-head{display:flex; align-items:center; justify-content:space-between; padding:16px 16px 10px}
   .brand{display:flex; align-items:center; gap:9px; font-weight:600; letter-spacing:-.01em; font-size:15px}
@@ -391,6 +399,7 @@
   .toast.show{opacity:1; transform:translate(-50%,0)}
 
   .only-mobile{display:none}
+  .only-desktop{display:grid}
   .backdrop{position:fixed; inset:0; background:rgba(20,19,16,.42); opacity:0; pointer-events:none; transition:opacity .2s; z-index:15; backdrop-filter:blur(2px)}
   .backdrop.show{opacity:1; pointer-events:auto}
 
@@ -412,6 +421,7 @@
     .sidebar.open{transform:none}
     .notes{overscroll-behavior:contain; -webkit-overflow-scrolling:touch}
     .only-mobile{display:grid}
+    .only-desktop{display:none}
     .topbar{padding:0 6px 0 4px; gap:2px}
     .title{font-size:16.5px; padding:4px 0}
     .top-actions{gap:2px}
@@ -520,6 +530,7 @@
   <main class="main">
     <header class="topbar">
       <button class="icon-btn only-mobile" id="menuBtn" aria-label="Notes">☰</button>
+      <button class="icon-btn only-desktop" id="sideBtn" title="Hide notes pane" aria-label="Hide notes pane" aria-pressed="false">◧</button>
       <input id="title" class="title" placeholder="Untitled" spellcheck="false" autocomplete="off">
       <div class="top-actions">
         <button class="icon-btn only-mobile" id="modeToggle" title="Draw" aria-label="Draw">✎</button>
@@ -647,7 +658,7 @@ let drawing = false, stroke = null, W = 0, H = 0, dpr = 1;
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const now = () => Date.now();
-const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, strokes: [], images: [], pasted: [], created: now(), updated: now() }, extra);
+const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, strokes: [], images: [], pasted: [], folds: [], created: now(), updated: now() }, extra);
 
 /* groups: {id, name, parent, collapsed} — a parent that vanished or a loop
    would hide the whole subtree, so both are repaired on load */
@@ -702,6 +713,7 @@ function load() {
     strokes: Array.isArray(n.strokes) ? n.strokes : [],
     images: cleanImages(n.images),
     pasted: cleanPasted(n.pasted),
+    folds: Array.isArray(n.folds) ? n.folds.filter(i => Number.isInteger(i) && i >= 0) : [],
     created: n.created || now(),
     updated: n.updated || now()
   }));
@@ -1234,7 +1246,7 @@ function selectNote(id, opts = {}) {
   const n = activeNote();
   if (!n) return;
   titleEl.value = n.title;
-  renderEditor(n.body);
+  renderEditor(n.body, n.folds);
   undoStack = []; redoStack = [];
   expandFor(n.group);
   renderList();
@@ -2186,7 +2198,7 @@ function makeBlock(type, text) {
 }
 
 /* the stored text, line by line, decides the block type */
-function renderEditor(text) {
+function renderEditor(text, folds) {
   const frag = document.createDocumentFragment();
   const lines = String(text == null ? "" : text).split("\n");
   let inCode = false, run = [];
@@ -2228,6 +2240,7 @@ function renderEditor(text) {
   }
   bodyEl.replaceChildren(frag);
   decorateBlocks();
+  applyCodeFoldState(folds);
   /* switching notes (or loading one) starts a fresh undo stream */
   resetEditorHistory();
 }
@@ -2358,6 +2371,7 @@ function toggleCodeRun(el) {
   if (run.length < 2) return;
   if (run[0].classList.contains("code-folded")) expandCodeRun(el);
   else collapseCodeRun(el);
+  persistCodeFolds();
 }
 function codeRunFirsts() {
   const set = new Set();
@@ -2366,6 +2380,39 @@ function codeRunFirsts() {
     if (blockType(list[i]) === "code" && (i === 0 || blockType(list[i - 1]) !== "code")) set.add(list[i]);
   }
   return set;
+}
+/* every contiguous code run, in document order */
+function codeRuns() {
+  const list = blocksOf(), runs = [];
+  let i = 0;
+  while (i < list.length) {
+    if (blockType(list[i]) !== "code") { i++; continue; }
+    let j = i;
+    while (j + 1 < list.length && blockType(list[j + 1]) === "code") j++;
+    runs.push(list.slice(i, j + 1));
+    i = j + 1;
+  }
+  return runs;
+}
+/* fold state is stored per note as the ordinal of each folded code run */
+function codeFoldState() {
+  return codeRuns().reduce((out, run, i) => {
+    if (run.length > 1 && run[0].classList.contains("code-folded")) out.push(i);
+    return out;
+  }, []);
+}
+function applyCodeFoldState(folds) {
+  const want = new Set(Array.isArray(folds) ? folds : []);
+  if (!want.size) return;
+  codeRuns().forEach((run, i) => {
+    if (want.has(i) && run.length > 1) run[0].classList.add("code-folded");
+  });
+  paintAllCodeFolds();
+}
+function persistCodeFolds() {
+  const n = activeNote(); if (!n) return;
+  n.folds = codeFoldState();
+  scheduleSave();
 }
 /* after an external paste, fold freshly pasted code that would flood the page */
 function autoCollapsePastedCode(beforeFirsts) {
@@ -2385,7 +2432,10 @@ function autoCollapsePastedCode(beforeFirsts) {
     }
     i = j + 1;
   }
-  if (lastRun) caretAfterCodeRun(lastRun);
+  if (lastRun) {
+    caretAfterCodeRun(lastRun);
+    persistCodeFolds();
+  }
 }
 
 /* numbers, and the rounded ends of a code run */
@@ -2665,6 +2715,7 @@ function commitEditor() {
   const n = activeNote(); if (!n) return;
   decorateBlocks();
   n.body = serializeEditor();
+  n.folds = codeFoldState();
   syncImagesFromDom(n);
   touch(n); scheduleSave(); scheduleList(); updateCounts(); syncFmt();
 }
@@ -4829,6 +4880,29 @@ function closeDrawer() { sidebar.classList.remove("open"); backdrop.classList.re
 $("menuBtn").addEventListener("click", openDrawer);
 backdrop.addEventListener("click", closeDrawer);
 
+/* ---------- notes pane focus mode ---------- */
+const LS_SIDE = "slate.side.v1";
+function applySide(collapsed) {
+  app.classList.toggle("side-collapsed", !!collapsed);
+  const btn = $("sideBtn");
+  if (!btn) return;
+  const label = collapsed ? "Show notes pane" : "Hide notes pane";
+  if (btn.title !== label) { btn.title = label; btn.setAttribute("aria-label", label); }
+  btn.setAttribute("aria-pressed", collapsed ? "true" : "false");
+  btn.textContent = collapsed ? "◨" : "◧";
+}
+function setSideCollapsed(collapsed) {
+  applySide(collapsed);
+  /* never leave the keyboard inside a hidden pane */
+  if (collapsed && sidebar.contains(document.activeElement)) {
+    try { bodyEl.focus({ preventScroll: true }); } catch (_) { bodyEl.focus(); }
+  }
+  try { localStorage.setItem(LS_SIDE, collapsed ? "1" : "0"); } catch (_) {}
+  requestAnimationFrame(fitCanvas);
+  setTimeout(fitCanvas, 220);
+}
+$("sideBtn").addEventListener("click", () => setSideCollapsed(!app.classList.contains("side-collapsed")));
+
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown", (e) => {
   const mod = e.metaKey || e.ctrlKey;
@@ -4934,9 +5008,10 @@ load();
 applyTheme(localStorage.getItem(LS_THEME) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
 buildSwatches();
 applyMode(localStorage.getItem(LS_MODE) || (window.innerWidth <= 940 ? "write" : "split"));
+applySide(localStorage.getItem(LS_SIDE) === "1");
 titleEl.value = activeNote().title;
 $("credit").textContent = "by Lukas <3";
-renderEditor(activeNote().body);
+renderEditor(activeNote().body, activeNote().folds);
 renderList();
 updateCounts();
 renderPasteChip();

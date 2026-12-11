@@ -31,6 +31,8 @@ storage, so it works offline and nothing leaves the device.
   over — hide or remove it from the chip in the corner. Images are re-encoded smaller, they
   persist with the note, and they never leave the device.
 - **Three layouts** — Write (text only), Split (both), Draw (canvas only). Remembered.
+- **Focus mode** — collapse the notes pane with the ◧ button in the top bar; the editor
+  takes the whole width. The pane stays collapsed after a reload until you bring it back.
 - **Export any note** — the ⇩ button on a note (or in the top bar) saves it as
   **Markdown**, **plain text**, **PDF** or **Word (.docx)**, with its images embedded.
   No dialog, no server: the files are built in the page. There is also *Copy as markdown*
@@ -106,7 +108,8 @@ with `notes` and then the table.
 - **Hover a code block** for a Copy button — it copies the block without the fence.
 - **Long code blocks fold automatically** after a paste, keeping an eight-line preview and
   a `N lines` button; hover any code run for a Collapse/Expand control. Folding only hides
-  the lines on screen — the note, exports and copy button still carry the whole block.
+  the lines on screen — the note, exports and copy button still carry the whole block, and
+  a folded block stays folded when you reopen the note.
 - **A divider** — type `---` on its own line or press the `—` button in the toolbar. Enter
   on a divider opens a paragraph below it; Backspace removes the divider whole; typing on
   it turns it back into a paragraph. Exports keep it as a rule (`---`, `<hr>`, a PDF line,
