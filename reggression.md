@@ -4,7 +4,7 @@ This file is the regression inventory for Slate. It lists every automated test i
 `tests/`, how to run the suites, and the latest recorded result.
 
 Last full run: **2026-12-12**  
-Result: **239 / 240 checks passed**.
+Result: **244 / 245 checks passed**.
 
 ## At a glance
 
@@ -13,6 +13,7 @@ Result: **239 / 240 checks passed**.
 | `tests/launcher_suite.py` | launcher, local server and GUI metadata | 49 | **49 / 49 passed** |
 | `tests/smoke_suite.py` | core editor smoke checks and persistence | 8 + persistence | **8 / 8 + PASS** |
 | `tests/notes_suite.py` | opening, switching and reopening notes | 5 + reopen | **5 / 5 + PASS** |
+| `tests/workspace_suite.py` | new slate, open save and import safety | 5 | **5 / 5 passed** |
 | `tests/paste_suite.py` | paste, undo and code-block folding | 12 | **12 / 12 passed** |
 | `tests/code_select_suite.py` | partial-selection code formatting | 8 | **8 / 8 passed** |
 | `tests/undo_suite.py` | editor undo / redo | 7 | **7 / 7 passed** |
@@ -43,6 +44,7 @@ Then run each suite from the browser test tool:
 ```python
 exec(open('/home/lukas/Desktop/apps/slate/tests/smoke_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/notes_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/workspace_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/paste_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/code_select_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/undo_suite.py').read())
@@ -65,7 +67,7 @@ Ports used by the suites:
 
 | Port | Suites |
 | ---: | --- |
-| `18768` | `smoke_suite.py`, `notes_suite.py`, `paste_suite.py` |
+| `18768` | `smoke_suite.py`, `notes_suite.py`, `workspace_suite.py`, `paste_suite.py` |
 | `18769` | `code_select_suite.py`, `undo_suite.py`, `blocks_suite.py`, `divider_suite.py`, `inline_suite.py`, `slash_suite.py`, `export_suite.py` |
 | `18774` | `groups_suite.py` |
 | `18776` | `perf_suite.py` |
@@ -168,6 +170,14 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] switching notes keeps text typed just before the click
 - [x] notes live in local storage as JSON
 - [x] Reopen: the older note that was left open comes back after a reload
+
+### `tests/workspace_suite.py` — 5 / 5 passed
+
+- [x] new slate asks first and cancel keeps the current slate
+- [x] new slate clears notes, groups and the open note
+- [x] open save replaces the slate from an exported JSON file
+- [x] open save keeps the current slate when cancelled
+- [x] an invalid save is rejected without touching the slate
 
 ### `tests/paste_suite.py` — 12 / 12 passed
 

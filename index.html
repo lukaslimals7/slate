@@ -146,11 +146,21 @@
   /* --app-h is set by script when the on-screen keyboard covers the page */
   .app{display:grid; grid-template-columns:var(--side) 1fr; height:100vh; height:100dvh; height:var(--app-h, 100dvh); overflow:hidden}
 
-  /* a focus mode: the notes pane folds to zero width, the editor keeps the room */
+  /* a focus mode: the notes pane folds to zero width, the editor keeps the room.
+     The grid snaps in one layout pass and the pane itself slides out on the
+     compositor — animating the grid track reflows the whole note every frame. */
   @media (min-width: 941px){
-    .app{transition:grid-template-columns .18s ease}
     .app.side-collapsed{grid-template-columns:0 minmax(0, 1fr)}
-    .app.side-collapsed .sidebar{opacity:0; visibility:hidden; pointer-events:none; overflow:hidden; border-right:0}
+    .sidebar{
+      transition:transform .2s cubic-bezier(.2,.7,.3,1), opacity .16s ease, visibility 0s;
+      will-change:transform;
+    }
+    .app.side-collapsed .sidebar{
+      width:var(--side); min-width:var(--side); max-width:var(--side);
+      transform:translateX(-100%); opacity:0;
+      visibility:hidden; pointer-events:none; overflow:hidden; border-right:0;
+      transition:transform .2s cubic-bezier(.2,.7,.3,1), opacity .16s ease, visibility 0s linear .2s;
+    }
   }
 
   /* ---------- sidebar ---------- */
@@ -267,8 +277,8 @@
   .pop-item.current{background:var(--hover)}
   .pop-item .sub{display:block; font-size:10.5px; color:var(--faint); margin-top:1px}
   #movePop{max-height:min(70vh, 420px); overflow-y:auto}
-  .side-foot{display:flex; gap:6px; padding:10px 12px; border-top:1px solid var(--line)}
-  .ghost{flex:1; padding:7px 8px; border-radius:7px; font-size:12px; color:var(--muted); border:1px solid transparent; transition:.12s}
+  .side-foot{display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:10px 12px; border-top:1px solid var(--line)}
+  .ghost{padding:7px 8px; border-radius:7px; font-size:12px; color:var(--muted); border:1px solid transparent; transition:.12s; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .ghost:hover{background:var(--hover); color:var(--ink)}
   /* install card — only shown when the browser says it can be installed */
   .install-btn{display:flex; align-items:center; gap:9px; width:100%; text-align:left; padding:11px 14px; border-top:1px solid var(--line); background:var(--accent-soft); color:var(--ink); font-size:13px; font-weight:500; transition:filter .12s}
@@ -625,9 +635,12 @@
     </div>
     <nav class="notes" id="notes" aria-label="Notes"></nav>
     <div class="side-foot">
-      <button class="ghost" id="importBtn">Import</button>
+      <button class="ghost" id="newSlateBtn" title="Start a fresh slate — clears this workspace">New slate</button>
+      <button class="ghost" id="openSaveBtn" title="Open a saved Slate JSON and replace this slate">Open save</button>
+      <button class="ghost" id="importBtn" title="Add notes from a Slate JSON to this slate">Import</button>
       <button class="ghost" id="exportAllBtn">Export all</button>
       <input type="file" id="fileInput" accept="application/json,.json" hidden>
+      <input type="file" id="openSaveInput" accept="application/json,.json" hidden>
     </div>
     <button class="install-btn" id="installBtn" hidden>
       <span class="install-ico">⤓</span>
@@ -1690,6 +1703,13 @@ function updateCounts() {
 }
 
 /* ---------- canvas ---------- */
+let canvasFitTimer = null;
+/* resizing the canvas bitmap + repainting every frame makes the pane animation
+   stutter; wait until the layout has settled, then fit once */
+function scheduleFitCanvas(delay = 90) {
+  clearTimeout(canvasFitTimer);
+  canvasFitTimer = setTimeout(fitCanvas, delay);
+}
 function fitCanvas() {
   const r = cv.getBoundingClientRect();
   W = Math.max(1, r.width); H = Math.max(1, r.height);
@@ -1890,7 +1910,7 @@ $("pngBtn").addEventListener("click", () => {
 if (window.ResizeObserver) {
   new ResizeObserver(() => {
     const r = cv.getBoundingClientRect();
-    if (Math.abs(r.width - W) > 0.5 || Math.abs(r.height - H) > 0.5) fitCanvas();
+    if (Math.abs(r.width - W) > 0.5 || Math.abs(r.height - H) > 0.5) scheduleFitCanvas();
   }).observe(cv);
 }
 window.addEventListener("resize", fitCanvas);
@@ -3896,44 +3916,99 @@ $("exportAllBtn").addEventListener("click", () => {
   toast(`Exported ${notes.length} note${notes.length === 1 ? "" : "s"}` + (groups.length ? ` and ${groups.length} group${groups.length === 1 ? "" : "s"}` : ""));
 });
 
+/* read an exported JSON file into fresh notes/groups, remapping folder ids */
+function parseSlateFile(data) {
+  const incoming = Array.isArray(data) ? data : (data && data.notes);
+  if (!Array.isArray(incoming)) throw new Error("no notes");
+  const inGroups = Array.isArray(data) ? [] : ((data && Array.isArray(data.groups)) ? data.groups : []);
+  const idMap = new Map();
+  for (const g of inGroups) {
+    if (g && typeof g === "object" && typeof g.id === "string" && g.id) idMap.set(g.id, uid());
+  }
+  const groupsOut = [];
+  for (const g of inGroups) {
+    if (!g || typeof g !== "object" || !idMap.has(g.id)) continue;
+    groupsOut.push({
+      id: idMap.get(g.id),
+      name: String(g.name || "Group").slice(0, 80),
+      parent: g.parent && idMap.has(g.parent) ? idMap.get(g.parent) : null,
+      collapsed: false
+    });
+  }
+  const notesOut = [];
+  for (const n of incoming) {
+    if (!n || typeof n !== "object") continue;
+    notesOut.push({
+      id: uid(), title: String(n.title || ""), body: String(n.body || ""),
+      group: n.group && idMap.has(n.group) ? idMap.get(n.group) : null,
+      strokes: Array.isArray(n.strokes) ? n.strokes : [],
+      images: cleanImages(n.images), pasted: cleanPasted(n.pasted),
+      folds: Array.isArray(n.folds) ? n.folds.filter(i => Number.isInteger(i) && i >= 0) : [],
+      created: n.created || now(), updated: n.updated || now()
+    });
+  }
+  return { groups: groupsOut, notes: notesOut };
+}
+
+/* replace the whole workspace: used by New slate and Open save */
+function replaceSlate(workspace) {
+  groups = workspace.groups.slice();
+  notes = workspace.notes.length ? workspace.notes.slice() : [blankNote()];
+  notes.sort((a, b) => b.updated - a.updated);
+  activeId = notes[0].id;
+  rememberOpen(activeId);
+  imgPool.clear();
+  persist();
+  undoStack = []; redoStack = [];
+  titleEl.value = activeNote().title;
+  renderEditor(activeNote().body, activeNote().folds);
+  searchEl.value = "";
+  closeDrawer();
+  renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
+}
+
+$("newSlateBtn").addEventListener("click", () => {
+  const count = notes.length;
+  const gc = groups.length;
+  const extra = (count ? ` ${count} note${count === 1 ? "" : "s"}` : " the notes") +
+                (gc ? ` and ${gc} group${gc === 1 ? "" : "s"}` : "");
+  if (!confirm(`Start a new slate?\n\nThis removes${extra} from Slate. Export all first if you want to keep them.`)) return;
+  replaceSlate({ notes: [blankNote()], groups: [] });
+  titleEl.focus();
+  toast("New slate — a clean page");
+});
+
+$("openSaveBtn").addEventListener("click", () => $("openSaveInput").click());
+$("openSaveInput").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  try {
+    const parsed = parseSlateFile(JSON.parse(await f.text()));
+    if (!parsed.notes.length) throw new Error("no notes");
+    const label = f.name || "this save";
+    const count = notes.length;
+    if (!confirm(`Open “${label}”?\n\nIt replaces the ${count} note${count === 1 ? "" : "s"} currently in Slate. Export all first if you want to keep them.`)) return;
+    replaceSlate(parsed);
+    toast(`Opened ${parsed.notes.length} note${parsed.notes.length === 1 ? "" : "s"} from ${label}`);
+  } catch (err) {
+    toast("That file isn't a Slate save.");
+  } finally {
+    e.target.value = "";
+  }
+});
+
 $("importBtn").addEventListener("click", () => $("fileInput").click());
 $("fileInput").addEventListener("change", async (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   try {
-    const data = JSON.parse(await f.text());
-    const incoming = Array.isArray(data) ? data : data.notes;
-    if (!Array.isArray(incoming)) throw new Error("no notes");
-    /* groups keep their shape: old ids are remapped so nothing lands in the wrong folder */
-    const idMap = new Map();
-    const inGroups = (Array.isArray(data) ? [] : (data.groups || []));
-    for (const g of inGroups) {
-      if (g && typeof g === "object" && typeof g.id === "string" && g.id) idMap.set(g.id, uid());
-    }
-    for (const g of inGroups) {
-      if (!g || typeof g !== "object" || !idMap.has(g.id)) continue;
-      groups.push({
-        id: idMap.get(g.id),
-        name: String(g.name || "Group").slice(0, 80),
-        parent: g.parent && idMap.has(g.parent) ? idMap.get(g.parent) : null,
-        collapsed: false
-      });
-    }
-    let added = 0;
-    for (const n of incoming) {
-      if (!n || typeof n !== "object") continue;
-      notes.unshift({
-        id: uid(), title: String(n.title || ""), body: String(n.body || ""),
-        group: n.group && idMap.has(n.group) ? idMap.get(n.group) : null,
-        strokes: Array.isArray(n.strokes) ? n.strokes : [],
-        images: cleanImages(n.images), pasted: cleanPasted(n.pasted),
-        created: n.created || now(), updated: n.updated || now()
-      });
-      added++;
-    }
+    const parsed = parseSlateFile(JSON.parse(await f.text()));
+    if (!parsed.notes.length) throw new Error("no notes");
+    groups.push(...parsed.groups);
+    notes.unshift(...parsed.notes);
     persist(); renderList();
-    if (added) selectNote(notes[0].id, { force: true });
-    toast(`Imported ${added} note${added === 1 ? "" : "s"}`);
+    selectNote(notes[0].id, { force: true });
+    toast(`Imported ${parsed.notes.length} note${parsed.notes.length === 1 ? "" : "s"}`);
   } catch (err) {
     toast("That file isn't a Slate export.");
   } finally {
@@ -5075,8 +5150,9 @@ function setSideCollapsed(collapsed) {
     try { bodyEl.focus({ preventScroll: true }); } catch (_) { bodyEl.focus(); }
   }
   try { localStorage.setItem(LS_SIDE, collapsed ? "1" : "0"); } catch (_) {}
-  requestAnimationFrame(fitCanvas);
-  setTimeout(fitCanvas, 220);
+  /* fit once after the width settles; fitting mid-animation redraws the
+     canvas on every frame and makes the pane feel laggy */
+  scheduleFitCanvas(90);
 }
 $("sideBtn").addEventListener("click", () => setSideCollapsed(!app.classList.contains("side-collapsed")));
 

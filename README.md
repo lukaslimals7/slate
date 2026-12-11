@@ -41,7 +41,9 @@ storage, so it works offline and nothing leaves the device.
 - **Share by link** — the whole note, drawing included, is deflate-compressed into the
   URL hash. Send it; it opens as a note on the other side. No server involved. Big images
   won't fit in a URL — use Export all for those.
-- **Backup** — export everything as JSON, import it back. Also export a drawing as PNG.
+- **Backup and workspaces** — **Export all** writes the whole slate as JSON; **Open save**
+  replaces the current slate from an exported JSON file, while **Import** adds those notes to
+  what is already here. **New slate** starts over with one clean note. Also export a drawing as PNG.
 - **Light and dark, with moods** — follows your system, or pick light/dark by hand.
   The ◐ button also has a quiet accent palette: Terracotta, Cappuccino, Matcha, Ocean,
   Lavender, Rose, or Minimal for a near-neutral, low-colour workspace. Each mood gently
