@@ -3,8 +3,9 @@
 This file is the regression inventory for Slate. It lists every automated test in
 `tests/`, how to run the suites, and the latest recorded result.
 
-Last full run: **2026-12-12**  
-Result: **244 / 245 checks passed**.
+Last full run: **2026-12-15**
+
+Result: **all 17 suites green, 0 failures** (16 browser suites + launcher).
 
 ## At a glance
 
@@ -15,15 +16,18 @@ Result: **244 / 245 checks passed**.
 | `tests/notes_suite.py` | opening, switching and reopening notes | 5 + reopen | **5 / 5 + PASS** |
 | `tests/workspace_suite.py` | new slate, open save and import safety | 5 | **5 / 5 passed** |
 | `tests/paste_suite.py` | paste, undo and code-block folding | 12 | **12 / 12 passed** |
+| `tests/paste_undo_suite.py` | paste-then-undo regressions: snippet tails, folded runs, slash after undo/redo | 21 | **21 / 21 passed** |
 | `tests/code_select_suite.py` | partial-selection code formatting | 8 | **8 / 8 passed** |
 | `tests/undo_suite.py` | editor undo / redo | 7 | **7 / 7 passed** |
 | `tests/blocks_suite.py` | quote, hint, embed, table, emoji, image and block exports | 16 + 10 async/export | **all passed** |
 | `tests/divider_suite.py` | divider block | 10 | **10 / 10 passed** |
-| `tests/inline_suite.py` | bold, italic and strikethrough | 12 | **11 / 12 passed** |
+| `tests/inline_suite.py` | bold, italic and strikethrough | 12 | **12 / 12 passed** |
 | `tests/slash_suite.py` | slash command menu | 23 | **23 / 23 passed** |
 | `tests/groups_suite.py` | groups, subgroups and drag/drop | 13 + export + persistence | **all passed** |
 | `tests/export_suite.py` | markdown, text, PDF, DOCX and HTML export | 56 | **56 / 56 passed** |
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
+| `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
+| `tests/code_reload_suite.py` | code blocks with fence-like lines survive a reload | 2 | **2 / 2 passed** |
 
 ## How to run
 
@@ -46,6 +50,7 @@ exec(open('/home/lukas/Desktop/apps/slate/tests/smoke_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/notes_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/workspace_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/paste_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/paste_undo_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/code_select_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/undo_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/blocks_suite.py').read())
@@ -55,6 +60,8 @@ exec(open('/home/lukas/Desktop/apps/slate/tests/slash_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/groups_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/export_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/perf_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/mem_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/code_reload_suite.py').read())
 ```
 
 The launcher suite is pure Python and needs no browser:
@@ -67,10 +74,10 @@ Ports used by the suites:
 
 | Port | Suites |
 | ---: | --- |
-| `18768` | `smoke_suite.py`, `notes_suite.py`, `workspace_suite.py`, `paste_suite.py` |
+| `18768` | `smoke_suite.py`, `notes_suite.py`, `workspace_suite.py`, `paste_suite.py`, `paste_undo_suite.py`, `code_reload_suite.py` |
 | `18769` | `code_select_suite.py`, `undo_suite.py`, `blocks_suite.py`, `divider_suite.py`, `inline_suite.py`, `slash_suite.py`, `export_suite.py` |
 | `18774` | `groups_suite.py` |
-| `18776` | `perf_suite.py` |
+| `18776` | `perf_suite.py`, `mem_suite.py` |
 
 ## Manual code-folding checks
 
@@ -194,6 +201,36 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] the folded code opens again from its button
 - [x] a manual collapse is stored too
 
+### `tests/paste_undo_suite.py` — 21 / 21 passed
+
+Regression suite for the snippet/undo breakage: pasting a fenced snippet must
+leave the surrounding text intact, undo must restore the exact block structure
+(with no duplicates), and code folds must survive undo/redo instead of being
+lost or left stale. It also covers the slash palette after undo/redo, in
+non-last empty paragraphs, and reopening after Escape or an outside click.
+
+- [x] paste fenced code into a paragraph, undo restores the single paragraph, no duplicates
+- [x] paste fenced code before text at caret start, undo restores the text paragraph
+- [x] paste fenced code into an existing code block, undo restores it exactly
+- [x] long code paste auto-folds, undo clears the fold, redo re-folds it
+- [x] paste after a folded code run, undo keeps the old run folded and drops the new one
+- [x] slash opens after undo and picks a block
+- [x] undo then redo chain keeps exactly one copy of each block
+- [x] paste in the middle of a paragraph, undo restores everything around it
+- [x] paste in the middle of a note, undo keeps neighbours and restores the empty block
+- [x] paste fenced code into a non-first empty paragraph, undo restores exact blocks
+- [x] literal multi-line paste inside a code block, undo restores exactly
+- [x] two fenced snippets separated by a blank line, undo restores and folds clear
+- [x] manual fold then undo an unrelated edit keeps the fold
+- [x] fenced snippet with a trailing newline, undo restores and redo matches exactly
+- [x] blank line inside a fenced snippet stays one code run and undo restores
+- [x] slash does not hijack a code block: / types as code text
+- [x] slash works after redo and picks a block after the folded code
+- [x] slash opens in a non-last empty paragraph
+- [x] slash reopens immediately after Escape
+- [x] slash reopens after an outside click
+- [x] paste undo paste the same snippet again, second undo restores the original with no duplicates
+
 ### `tests/code_select_suite.py` — 8 / 8 passed
 
 - [x] a selected word becomes code, neighbours stay text
@@ -257,7 +294,7 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] a divider at the top still gets a paragraph above it
 - [x] pasting --- creates a divider
 
-### `tests/inline_suite.py` — 11 / 12 passed
+### `tests/inline_suite.py` — 12 / 12 passed
 
 - [x] bold wraps the selection and serializes as `**`
 - [x] bold toggles off again
@@ -267,7 +304,7 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] the toolbar B button applies bold and keeps the selection
 - [x] Ctrl+B applies bold from the keyboard
 - [x] Ctrl+Shift+X strikes the selection
-- [ ] pasted HTML strikethrough becomes `~~text~~` — **known failure in Firefox headless**
+- [x] pasted HTML strikethrough becomes `~~text~~`
 - [x] inline buttons report their pressed state
 - [x] bold then italic combines as `***text***` and renders nested
 - [x] strike and bold nest and round-trip
@@ -384,3 +421,40 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [x] repeated big pastes keep history and heap bounded
 - [x] pasting into a code block keeps one fence and one undo step
 - [x] typing inside the big code block stays responsive
+
+### `tests/mem_suite.py` — 5 / 5 passed
+
+Memory regression for long notes. The old editor kept a full before/after copy
+of the whole note for every edit, so typing in a long note grew memory without
+limit. Snapshots are now shared between steps, plain-text snapshots store text
+only instead of text plus HTML, and the undo history is capped at 32 MB with
+the oldest steps dropped. The checks prove the cap holds, the newest edit stays
+undoable, and small notes still get the full 100 steps.
+
+- [x] large paste is one undo step and every line lands
+- [x] large-note undo history respects the byte budget
+- [x] large-note history stays under the entry limit and prunes old steps
+- [x] the newest edit is still undoable after pruning
+- [x] a small note keeps the full 100-step undo limit
+
+Diagnostics (measurements, not pass/fail suites): `tests/mem_probe.py` prints
+heap before/after a paste and after edits for any size
+(`SLATE_LINES=... SLATE_EDITS=... python3 tests/run_suite.py tests/mem_probe.py`),
+and `tests/mem_repeat.py` pastes the same block 20 times to check for
+repeat-paste growth.
+
+### `tests/code_reload_suite.py` — 2 / 2 passed
+
+Reload regression for code blocks whose text contains fence-like lines. The
+note body used a three-backtick fence for every code block, so a code line
+that started with three backticks closed the block early on reload and the
+snippet shattered into paragraphs and fragments. The serializer now picks a
+fence longer than any backtick run in the code (for example five backticks
+when the code contains four), and the parser only closes on a fence at least
+as long as the opener and made of backticks alone. The test also caught a
+second bug: the closing fence was dropped for the last block of a run.
+
+- [x] code with 3/4-backtick fence lines survives reload as one run
+- [x] ordinary code block still survives reload
+- [x] the saved fence is longer than any backtick run in the code
+- [x] the closing fence is emitted for the last block of a run
