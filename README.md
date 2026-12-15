@@ -127,6 +127,11 @@ with `notes` and then the table.
 - **Fenced blocks stay whole** — a pasted code block keeps its own fence lines and language
   tag (a `js` tag after the opening fence) as content, whether it lands on an empty line or
   after existing text.
+- **A fenced document is unwrapped** — when a copied chat answer is one outer fence around a
+  whole markdown document (headings, prose and its own code fences), the outer pair is
+  treated as packaging: the document renders as markdown and its snippets become real code
+  blocks. Notes already saved in the wrapped shape are repaired the same way when opened,
+  and the next save stores the unwrapped document.
 - **Paste inside a code block** stays literal: no markers are read, no fences are eaten,
   and all lines remain in the code block. One `⌘Z` / `Ctrl+Z` undoes the whole paste and
   restores the block you were in; `⌘Shift+Z` / `Ctrl+Y` redoes it.

@@ -27,7 +27,7 @@ Result: **all 17 suites green, 0 failures** (16 browser suites + launcher).
 | `tests/export_suite.py` | markdown, text, PDF, DOCX and HTML export | 58 | **58 / 58 passed** |
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
 | `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
-| `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text | 10 | **10 / 10 passed** |
+| `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text, and fenced markdown documents render as markdown | 15 | **15 / 15 passed** |
 
 ## How to run
 
@@ -445,7 +445,7 @@ heap before/after a paste and after edits for any size
 and `tests/mem_repeat.py` pastes the same block 20 times to check for
 repeat-paste growth.
 
-### `tests/code_reload_suite.py` — 10 / 10 passed
+### `tests/code_reload_suite.py` — 15 / 15 passed
 
 Reload regression for code blocks whose text contains fence-like lines. The
 note body used a three-backtick fence for every code block, so a code line
@@ -461,6 +461,15 @@ as a `js` tag) as a single code block wherever the caret is, so a snippet pasted
 after existing text no longer splits at its own inner fence line. The same
 fence-aware parse is used by the exporters.
 
+A second corruption path came from copying a whole chat answer: the outer
+fence around a markdown document was stored as one code block, so reloading
+showed the entire document as monospaced text (or, with the older per-line
+toggle, inverted prose and code). A bare fence whose content has a markdown
+heading and its own complete fence pair is now treated as document packaging:
+the outer pair is dropped, the content parses as markdown, and the next save
+stores the unwrapped document. Existing notes with the wrapped shape are
+repaired when opened.
+
 - [x] code with 3/4-backtick fence lines survives reload as one run
 - [x] ordinary code block still survives reload
 - [x] pasted block with an inner fence stays one block
@@ -471,3 +480,8 @@ fence-aware parse is used by the exporters.
 - [x] language-tagged block survives reload
 - [x] fenced block pasted after text stays one run
 - [x] fenced block after text survives reload
+- [x] fenced markdown document pastes as markdown
+- [x] fenced markdown document survives reload
+- [x] stored document wrapper renders as markdown
+- [x] repaired note saves without the wrapper
+- [x] repaired note survives another reload

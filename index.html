@@ -1475,6 +1475,117 @@ function fenceFor(lines) {
   return "`".repeat(Math.max(3, maxRun + 1));
 }
 
+/* A paste that is several fenced blocks separated only by blank lines should
+   stay several blocks. If prose sits between the fence groups, the first fence
+   and the last one are one outer block around a document (nested markdown). */
+function separateFenceBlocks(lines) {
+  let i = 0;
+  const last = lines.length - 1;
+  while (i <= last) {
+    const open = FENCE_OPEN_RE.exec(lines[i] || "");
+    if (!open) return false;
+    const len = open[1].length;
+    let j = i + 1;
+    for (; j <= last; j++) {
+      const close = FENCE_ONLY_RE.exec(lines[j] || "");
+      if (close && close[1].length >= len) break;
+    }
+    if (j > last) return false;
+    let k = j + 1;
+    while (k <= last && !lines[k].trim()) k++;
+    if (k > last) return true;
+    if (!FENCE_OPEN_RE.test(lines[k])) return false;
+    i = k;
+  }
+  return false;
+}
+
+/* Find an outer fenced region in a paste. `prefix` is the prose before the
+   fence; `code` is everything between the outer pair, inner fences included. */
+function fencedPasteRegion(lines) {
+  const last = lines.length - 1;
+  if (last < 2) return null;
+  const close = FENCE_ONLY_RE.exec(lines[last] || "");
+  if (!close) return null;
+  let a = 0;
+  while (a < last && !FENCE_OPEN_RE.test(lines[a] || "")) a++;
+  if (a >= last) return null;
+  const open = FENCE_OPEN_RE.exec(lines[a]);
+  if (close[1].length < open[1].length) return null;
+  if (separateFenceBlocks(lines.slice(a))) return null;
+  return { prefix: lines.slice(0, a), code: lines.slice(a + 1, last) };
+}
+
+/* Count complete fenced pairs inside a run of lines, using the same rule the
+   parser uses: an opener may carry an info string; a closer is backticks alone
+   and at least as long as the opener. */
+function innerFencePairs(lines) {
+  let open = 0, pairs = 0;
+  for (const line of lines || []) {
+    const m = /^(`{3,})/.exec(String(line));
+    if (!m) continue;
+    const run = m[1].length;
+    if (!open) open = run;
+    else if (run >= open && FENCE_ONLY_RE.test(line)) { open = 0; pairs++; }
+  }
+  return pairs;
+}
+function maxFenceRun(lines) {
+  let maxRun = 0;
+  for (const line of lines || []) {
+    const m = /^(`{3,})/.exec(String(line));
+    if (m) maxRun = Math.max(maxRun, m[1].length);
+  }
+  return maxRun;
+}
+/* Only a bare fence (or one explicitly tagged markdown) can wrap a document;
+   ```js and ```csharp are always code, whatever their lines look like. */
+function docFenceTag(tag) {
+  const t = String(tag || "").trim().toLowerCase();
+  return t === "" || t === "markdown" || t === "md";
+}
+/* A chat answer copied as raw markdown is often one fence around a whole
+   document (headings, prose, its own code fences). That outer pair is a
+   container, not a code block: rendering it as code turns the document into a
+   wall of monospaced text. A genuine code snippet has no headings and no
+   nested fence pair, so it stays code. The outer fence must also be longer
+   than every fence inside it, or the parser cannot tell which line closes it. */
+function looksLikeDoc(lines, outerLen, equalOk) {
+  if (!lines || !lines.length) return false;
+  const maxRun = maxFenceRun(lines);
+  if (equalOk ? maxRun > outerLen : maxRun >= outerLen) return false;
+  if (!lines.some((l) => /^#{1,6}\s+\S/.test(String(l)))) return false;
+  return innerFencePairs(lines) > 0;
+}
+/* Drop the fence lines of every top-level document container. Code blocks are
+   kept exactly as written. Returns the new lines plus whether anything moved
+   (a note's folded-run ordinals are only valid for the original layout). */
+function unwrapDocFences(lines, equalOk) {
+  const src = lines || [], out = [];
+  let changed = false;
+  for (let i = 0; i < src.length; i++) {
+    const open = FENCE_OPEN_RE.exec(src[i] || "");
+    if (!open || open[2].trim()) { out.push(src[i]); continue; }
+    const len = open[1].length;
+    let j = i + 1;
+    for (; j < src.length; j++) {
+      const close = FENCE_ONLY_RE.exec(src[j] || "");
+      if (close && close[1].length >= len) break;
+    }
+    if (j >= src.length) { out.push(src[i]); continue; }
+    const content = src.slice(i + 1, j);
+    if (looksLikeDoc(content, len, equalOk)) {
+      const inner = unwrapDocFences(content, equalOk);
+      out.push(...inner.lines);
+      changed = true;
+    } else {
+      for (let k = i; k <= j; k++) out.push(src[k]);
+    }
+    i = j;
+  }
+  return { lines: out, changed };
+}
+
 /* Insert a fenced block's content as one code run at the caret, keeping the
    text before and after the caret as paragraphs of their own. */
 function pasteCodeAtCaret(lines) {
@@ -1532,7 +1643,7 @@ function pasteCodeAtCaret(lines) {
 }
 
 function pastePlain(text, literal) {
-  const lines = String(text).replace(/\r/g, "").split("\n");
+  let lines = String(text).replace(/\r/g, "").split("\n");
   /* a pasted fenced block is ONE code block even when its content has its own
      fence lines: only the outer pair is a marker. Two blocks separated by a
      blank line still paste as separate blocks. */
@@ -1540,6 +1651,22 @@ function pastePlain(text, literal) {
      the closing fence is still the last line */
   const bare = lines.slice();
   while (bare.length > 1 && bare[bare.length - 1] === "") bare.pop();
+  /* A fenced markdown document — a chat answer copied as raw markdown — is a
+     container, not a code block. Strip its outer fence and paste the document
+     as markdown so its headings, prose and own snippets keep their shape. */
+  if (!literal) {
+    const region = fencedPasteRegion(bare);
+    if (region) {
+      const outer = FENCE_OPEN_RE.exec(bare[region.prefix.length] || "");
+      if (outer && docFenceTag(outer[2]) && looksLikeDoc(region.code, outer[1].length, true)) {
+        lines = region.prefix.concat(unwrapDocFences(region.code, true).lines);
+        const kept = lines.slice();
+        while (kept.length > 1 && kept[kept.length - 1] === "") kept.pop();
+        bare.length = 0;
+        bare.push(...kept);
+      }
+    }
+  }
   /* A whole fenced block is one code block, even when its content has its own
      fence lines. The outer pair can carry an info string (```js) and the paste
      does not have to start on an empty line. Two blocks separated by a blank
@@ -1549,7 +1676,14 @@ function pastePlain(text, literal) {
   const singleBlock = !literal && !!openFence && !!closeFence
     && closeFence[1].length >= openFence[1].length
     && !bare.slice(1, -1).some((l, i) => !l.trim() && FENCE_OPEN_RE.test(bare[i + 2] || ""));
-  if (singleBlock) return pasteCodeAtCaret(bare.slice(1, -1));
+  if (singleBlock) {
+    const inner = bare.slice(1, -1);
+    if (docFenceTag(openFence[2]) && looksLikeDoc(inner, openFence[1].length, true)) {
+      lines = unwrapDocFences(inner, true).lines;
+    } else {
+      return pasteCodeAtCaret(inner);
+    }
+  }
   let inCode = !!literal;              /* pasting inside a code block stays literal */
   const drops = [], touched = [];
   let cur = blockOfCaret();            /* one caret lookup; the paste builds from here */
@@ -2495,7 +2629,8 @@ function makeBlock(type, text) {
 /* the stored text, line by line, decides the block type */
 function renderEditor(text, folds) {
   const frag = document.createDocumentFragment();
-  const lines = String(text == null ? "" : text).split("\n");
+  const unwrapped = unwrapDocFences(String(text == null ? "" : text).split("\n"), false);
+  const lines = unwrapped.lines;
   let inCode = false, run = [], codeFence = 0;
   const closeCode = () => {
     if (!run.length) run.push("");
@@ -2547,7 +2682,7 @@ function renderEditor(text, folds) {
   }
   bodyEl.replaceChildren(frag);
   decorateBlocks();
-  applyCodeFoldState(folds);
+  applyCodeFoldState(unwrapped.changed ? [] : folds);
   /* switching notes (or loading one) starts a fresh undo stream */
   resetEditorHistory();
 }
@@ -4254,7 +4389,7 @@ function noteDoc(n) {
     }
     flush();
   };
-  const lines = body.split("\n");
+  const lines = unwrapDocFences(body.split("\n"), false).lines;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const fm = /^(`{3,})/.exec(line);

@@ -258,4 +258,82 @@ print(("PASS " if okContextReload else "FAIL ") + "fenced block after text survi
 if not okContextReload:
     print("  detail: " + json.dumps(st))
 
-print("CODE RELOAD %d/%d passed" % (passed, 10))
+
+def read_blocks():
+    return js("""(() => Array.from(document.getElementById('body').children)
+      .map(b => ({t: b.dataset.t || 'p', text: b.textContent})))()""")
+
+
+def shape_ok(blocks):
+    """A fenced document must render as markdown, not as one code run."""
+    texts = [b["text"] for b in blocks]
+    prose = "Prose before." in texts and "Prose after." in texts
+    code = any(b["t"] == "code" and "[HiddenPage]" in b["text"] for b in blocks)
+    heading = any(b["t"] == "h1" and b["text"] == "Guide" for b in blocks)
+    leaked = any(b["t"] == "code" and "Prose before." in b["text"] for b in blocks)
+    return prose and code and heading and not leaked
+
+
+DOC = ("```" + NL + "# Guide" + NL + NL + "Prose before." + NL + NL +
+       "```csharp" + NL + "[HiddenPage]" + NL + "public void RegisterAdmin() {" + NL +
+       "}" + NL + "```" + NL + NL + "Prose after." + NL + "```")
+fresh_note()
+paste_into_empty(DOC)
+st = read_runs()
+blocks = read_blocks()
+okDoc = shape_ok(blocks) and str(st["body"]).lstrip(NL).startswith("# Guide")
+passed += 1 if okDoc else 0
+print(("PASS " if okDoc else "FAIL ") + "fenced markdown document pastes as markdown")
+if not okDoc:
+    print("  detail: " + json.dumps({"blocks": blocks, "body": st["body"]})[:800])
+goto_url(URL + "&reload=%d" % int(time.time()))
+wait_for_load()
+blocks = read_blocks()
+okDocReload = shape_ok(blocks)
+passed += 1 if okDocReload else 0
+print(("PASS " if okDocReload else "FAIL ") + "fenced markdown document survives reload")
+if not okDocReload:
+    print("  detail: " + json.dumps(blocks)[:800])
+
+# A note saved by the older code is one long fence around a whole document.
+# Loading it must render the document, not a wall of code.
+LEGACY = ("# Technical.md" + NL + NL + "````" + NL + "# Guide" + NL + NL +
+          "Prose before." + NL + NL + "```csharp" + NL + "[HiddenPage]" + NL +
+          "public void RegisterAdmin() {" + NL + "}" + NL + "```" + NL + NL +
+          "Prose after." + NL + "````")
+js("""(() => {
+  const n = {id: 'legacy1', title: 'Legacy', body: %s, group: null, strokes: [],
+             images: [], pasted: [], folds: [], created: Date.now(), updated: Date.now()};
+  localStorage.setItem('slate.notes.v1', JSON.stringify([n]));
+  localStorage.setItem('slate.open.v1', 'legacy1');
+})()""" % json.dumps(LEGACY))
+goto_url(URL + "&legacy=%d" % int(time.time()))
+wait_for_load()
+blocks = read_blocks()
+okLegacy = shape_ok(blocks) and any(b["t"] == "h1" and b["text"] == "Technical.md" for b in blocks)
+passed += 1 if okLegacy else 0
+print(("PASS " if okLegacy else "FAIL ") + "stored document wrapper renders as markdown")
+if not okLegacy:
+    print("  detail: " + json.dumps(blocks)[:800])
+
+# Saving the repaired note must persist the unwrapped document, not the wrapper.
+js("window.__slate.commitEditor()")
+time.sleep(0.8)
+st = read_runs()
+saved = str(st["body"])
+okRepair = "````" not in saved and saved.lstrip(NL).startswith("# Technical.md") \
+    and "```csharp" not in saved and "```" + NL + "[HiddenPage]" in saved
+passed += 1 if okRepair else 0
+print(("PASS " if okRepair else "FAIL ") + "repaired note saves without the wrapper")
+if not okRepair:
+    print("  detail: " + json.dumps(st)[:800])
+goto_url(URL + "&reload=%d" % int(time.time()))
+wait_for_load()
+blocks = read_blocks()
+okRepairReload = shape_ok(blocks)
+passed += 1 if okRepairReload else 0
+print(("PASS " if okRepairReload else "FAIL ") + "repaired note survives another reload")
+if not okRepairReload:
+    print("  detail: " + json.dumps(blocks)[:800])
+
+print("CODE RELOAD %d/%d passed" % (passed, 15))
