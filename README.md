@@ -124,6 +124,9 @@ with `notes` and then the table.
 - **Paste** a markdown snippet and it lands formatted: headings, lists, fences and inline
   markers are read as you paste. Copying rendered text with bold/highlight from another app
   keeps that formatting too — the HTML is converted to Slate's markdown-ish body.
+- **Fenced blocks stay whole** — a pasted code block keeps its own fence lines and language
+  tag (a `js` tag after the opening fence) as content, whether it lands on an empty line or
+  after existing text.
 - **Paste inside a code block** stays literal: no markers are read, no fences are eaten,
   and all lines remain in the code block. One `⌘Z` / `Ctrl+Z` undoes the whole paste and
   restores the block you were in; `⌘Shift+Z` / `Ctrl+Y` redoes it.

@@ -112,6 +112,25 @@ def paste_into_empty(snippet):
     time.sleep(0.5)
 
 
+def paste_after_text(snippet):
+    js("window.__snippet2 = " + json.dumps(snippet))
+    js("""(() => {
+      const S = window.__slate, be = document.getElementById('body');
+      S.renderEditor('intro paragraph');
+      S.commitEditor();
+      be.focus();
+      const first = be.firstElementChild;
+      const r = document.createRange(); r.selectNodeContents(first); r.collapse(false);
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      const dt = new DataTransfer();
+      dt.setData('text/plain', window.__snippet2);
+      be.dispatchEvent(new ClipboardEvent('paste', {clipboardData: dt, bubbles: true, cancelable: true}));
+      S.commitEditor();
+      return true;
+    })()""")
+    time.sleep(0.5)
+
+
 def read_runs():
     return js("""(() => {
       const NL = String.fromCharCode(10);
@@ -151,6 +170,8 @@ def type_closing_fence():
 
 HARD = "const x = 1;" + NL + "```" + NL + "const y = 2;" + NL + "```" + NL + "````" + NL + "tick four" + NL + "```" + NL + "```js" + NL + "info string" + NL + "```"
 SIMPLE = "alpha" + NL + "beta" + NL + "gamma"
+LANG = "```js" + NL + "const x = 1;" + NL + "```" + NL + "const y = 2;" + NL + "```"
+LANG_INNER = "const x = 1;" + NL + "```" + NL + "const y = 2;"
 
 passed = 0
 for snippet, label in [(HARD, "code with 3/4-backtick fence lines survives reload"),
@@ -199,4 +220,42 @@ print(("PASS " if okCloseReload else "FAIL ") + "closed block survives reload")
 if not okCloseReload:
     print("  detail: " + json.dumps(st))
 
-print("CODE RELOAD %d/%d passed" % (passed, 6))
+# a fenced block carrying a language tag must still keep its inner fence line
+fresh_note()
+paste_into_empty(LANG)
+st = read_runs()
+okLang = len(st["runs"]) == 1 and st["runs"][0] == LANG_INNER
+passed += 1 if okLang else 0
+print(("PASS " if okLang else "FAIL ") + "language-tagged block keeps an inner fence line")
+if not okLang:
+    print("  detail: " + json.dumps(st))
+goto_url(URL + "&reload=%d" % int(time.time()))
+wait_for_load()
+st = read_runs()
+okLangReload = len(st["runs"]) == 1 and st["runs"][0] == LANG_INNER
+passed += 1 if okLangReload else 0
+print(("PASS " if okLangReload else "FAIL ") + "language-tagged block survives reload")
+if not okLangReload:
+    print("  detail: " + json.dumps(st))
+
+# pasting that same block into a note that already has text keeps both parts
+fresh_note()
+paste_after_text(LANG)
+st = read_runs()
+okContext = len(st["runs"]) == 1 and st["runs"][0] == LANG_INNER \
+    and str(st["body"]).startswith("intro paragraph" + NL)
+passed += 1 if okContext else 0
+print(("PASS " if okContext else "FAIL ") + "fenced block pasted after text stays one run")
+if not okContext:
+    print("  detail: " + json.dumps(st))
+goto_url(URL + "&reload=%d" % int(time.time()))
+wait_for_load()
+st = read_runs()
+okContextReload = len(st["runs"]) == 1 and st["runs"][0] == LANG_INNER \
+    and str(st["body"]).startswith("intro paragraph" + NL)
+passed += 1 if okContextReload else 0
+print(("PASS " if okContextReload else "FAIL ") + "fenced block after text survives reload")
+if not okContextReload:
+    print("  detail: " + json.dumps(st))
+
+print("CODE RELOAD %d/%d passed" % (passed, 10))

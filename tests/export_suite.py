@@ -81,6 +81,31 @@ check("plain text drops the markers",
       all(x not in texts["txt"] for x in ["**", "==", "~~", "```"]) and "bold" in texts["txt"]
       and "Findings" in texts["txt"], texts["txt"])
 
+# code whose text contains fence-like lines stays one block in the exports too
+FENCE_NOTE = {
+    "id": "expfence",
+    "title": "Fences",
+    "body": "````\nconst a = 1;\n```\nconst b = 2;\n```js\nconst c = 3;\n````\n",
+    "images": [], "strokes": [], "pasted": [], "created": 0, "updated": 0,
+}
+fenced = js("""(() => {
+  const S = window.__slate;
+  const note = %s;
+  const doc = S.noteDoc(note);
+  return {blocks: doc.blocks.map(b => ({type: b.type, lines: b.lines || []})),
+          md: S.docMarkdown(doc, note)};
+})()""" % json.dumps(FENCE_NOTE))
+fence_blocks = [b for b in fenced["blocks"] if b["type"] == "code"]
+fence_lines = ["const a = 1;", "```", "const b = 2;", "```js", "const c = 3;"]
+check("export parser keeps a fence-like line inside one code block",
+      len(fence_blocks) == 1 and fence_blocks[0]["lines"] == fence_lines,
+      json.dumps(fenced["blocks"]))
+fence_md = fenced["md"]
+check("markdown export uses a longer fence for fence-like code",
+      fence_md.count("````") >= 2
+      and "````\nconst a = 1;\n```\nconst b = 2;\n```js\nconst c = 3;\n````" in fence_md,
+      fence_md)
+
 # --- pdf ---
 pdf_b64 = js("""(() => {
   const S = window.__slate;

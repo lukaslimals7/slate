@@ -3,7 +3,7 @@
 This file is the regression inventory for Slate. It lists every automated test in
 `tests/`, how to run the suites, and the latest recorded result.
 
-Last full run: **2026-12-15**
+Last full run: **2026-12-16**
 
 Result: **all 17 suites green, 0 failures** (16 browser suites + launcher).
 
@@ -24,10 +24,10 @@ Result: **all 17 suites green, 0 failures** (16 browser suites + launcher).
 | `tests/inline_suite.py` | bold, italic and strikethrough | 12 | **12 / 12 passed** |
 | `tests/slash_suite.py` | slash command menu | 23 | **23 / 23 passed** |
 | `tests/groups_suite.py` | groups, subgroups and drag/drop | 13 + export + persistence | **all passed** |
-| `tests/export_suite.py` | markdown, text, PDF, DOCX and HTML export | 56 | **56 / 56 passed** |
+| `tests/export_suite.py` | markdown, text, PDF, DOCX and HTML export | 58 | **58 / 58 passed** |
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
 | `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
-| `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact | 6 | **6 / 6 passed** |
+| `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text | 10 | **10 / 10 passed** |
 
 ## How to run
 
@@ -353,12 +353,14 @@ non-last empty paragraphs, and reopening after Escape or an outside click.
 - [x] Groups export payload contains the group tree
 - [x] Groups and note assignments survive a reload
 
-### `tests/export_suite.py` — 56 / 56 passed
+### `tests/export_suite.py` — 58 / 58 passed
 
 - [x] markdown keeps headings, bold, highlight, code and lists
 - [x] markdown escapes nothing but keeps the raw body
 - [x] markdown keeps the divider
 - [x] plain text drops the markers
+- [x] export parser keeps a fence-like line inside one code block
+- [x] markdown export uses a longer fence for fence-like code
 - [x] pdf is produced
 - [x] pdfinfo reads the file
 - [x] pdf has one page
@@ -443,7 +445,7 @@ heap before/after a paste and after edits for any size
 and `tests/mem_repeat.py` pastes the same block 20 times to check for
 repeat-paste growth.
 
-### `tests/code_reload_suite.py` — 2 / 2 passed
+### `tests/code_reload_suite.py` — 10 / 10 passed
 
 Reload regression for code blocks whose text contains fence-like lines. The
 note body used a three-backtick fence for every code block, so a code line
@@ -454,7 +456,18 @@ when the code contains four), and the parser only closes on a fence at least
 as long as the opener and made of backticks alone. The test also caught a
 second bug: the closing fence was dropped for the last block of a run.
 
+Pasting now treats one outer fence pair (with or without a language tag such
+as a `js` tag) as a single code block wherever the caret is, so a snippet pasted
+after existing text no longer splits at its own inner fence line. The same
+fence-aware parse is used by the exporters.
+
 - [x] code with 3/4-backtick fence lines survives reload as one run
 - [x] ordinary code block still survives reload
-- [x] the saved fence is longer than any backtick run in the code
-- [x] the closing fence is emitted for the last block of a run
+- [x] pasted block with an inner fence stays one block
+- [x] pasted inner-fence block survives reload
+- [x] typed closing fence closes the block
+- [x] closed block survives reload
+- [x] language-tagged block keeps an inner fence line
+- [x] language-tagged block survives reload
+- [x] fenced block pasted after text stays one run
+- [x] fenced block after text survives reload
