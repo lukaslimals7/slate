@@ -1465,14 +1465,17 @@ function pastePlain(text, literal) {
   const off0 = cur ? caretOffset(cur) : null;
   const atEnd = !cur || off0 == null || off0 >= cur.textContent.length;
   let tail = null;                     /* text that was after the caret (mid-block paste) */
+  let lastFence = false;               /* the paste ended on a fence line */
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!literal && /^```/.test(line)) {
       /* a fence is a marker, not a line of the note */
       if (i === 0 && cur && !blockText(cur).trim()) drops.push(cur);
       inCode = !inCode;
+      lastFence = true;
       continue;
     }
+    lastFence = false;
     if (i > 0) {
       /* every pasted line starts a clean block. Building the node directly is one
          cheap DOM op per line; an editing command per line made big pastes quadratic. */
@@ -1511,12 +1514,26 @@ function pastePlain(text, literal) {
     touched.push(b);                   /* inline markup is applied after the split */
   }
   /* the text that was after the caret joins the end of the paste, as before */
+  let last = null;
   if (tail && cur && cur !== tail && tail.parentNode) {
-    while (tail.firstChild) cur.appendChild(tail.firstChild);
-    tail.remove();
+    /* It may only be appended to the last pasted block when that block is a
+       text block. After a code run — especially one closed by a fence — the
+       tail must start a new paragraph, or the snippet swallows the sentence
+       that followed it and undo leaves a mangled block behind. */
+    const afterCode = !literal && lastFence && !inCode && blockType(cur) === "code";
+    if (afterCode) {
+      const after = makeBlock("p", "");
+      cur.after(after);
+      while (tail.firstChild) after.appendChild(tail.firstChild);
+      tail.remove();
+      cur = after;
+      last = after;
+    } else {
+      while (tail.firstChild) cur.appendChild(tail.firstChild);
+      tail.remove();
+    }
   }
   for (const d of drops) if (d.isConnected && blocksOf().length > 1 && !blockText(d).trim()) d.remove();
-  let last = null;
   for (const b of touched) {
     if (!b.isConnected) continue;
     linkifyBlock(b);
@@ -1547,26 +1564,60 @@ function editorSnapshot() {
     b = list.find(el => el.contains(n)) || null;
   }
   const off = b ? caretOffset(b) : 0;
+  let bytes = 0;
+  const blocks = list.map(el => {
+    const t = blockType(el), text = blockText(el);
+    /* plain lines carry no inline markup: keep text only, HTML is reconstructed */
+    if (el.children.length === 0) {
+      bytes += text.length * 2;
+      return { t, text };
+    }
+    const html = el.innerHTML;
+    bytes += (text.length + html.length) * 2;
+    return { t, text, html };
+  });
   return {
-    blocks: list.map(el => ({ t: blockType(el), text: blockText(el), html: el.innerHTML })),
-    caret: { bi: b ? Math.max(0, list.indexOf(b)) : 0, off: off == null ? 0 : off }
+    blocks,
+    folds: codeFoldState(),
+    caret: { bi: b ? Math.max(0, list.indexOf(b)) : 0, off: off == null ? 0 : off },
+    bytes
   };
 }
+const UNDO_LIMIT = 100;
+const UNDO_BYTE_BUDGET = 32 * 1024 * 1024;   /* approximate JS bytes for undo snapshots */
+
+function editorUndoBytes() {
+  const seen = new Set();
+  let total = 0;
+  for (const rec of editorUndo) {
+    for (const st of [rec.before, rec.after]) {
+      if (!st || seen.has(st)) continue;
+      seen.add(st);
+      total += st.bytes || 0;
+    }
+  }
+  return total;
+}
+
+function pruneEditorUndo() {
+  while (editorUndo.length > UNDO_LIMIT) editorUndo.shift();
+  while (editorUndo.length > 1 && editorUndoBytes() > UNDO_BYTE_BUDGET) editorUndo.shift();
+}
+
 /* type + text, not innerHTML: re-rendering inline markup is not a new edit */
 const editorSignature = (st) => JSON.stringify(st.blocks.map(b => b.t + "\u0000" + b.text));
-function commitEditorChange(before, kind) {
+function commitEditorChange(before, after, kind) {
   if (!before) return;
-  const after = editorSnapshot();
   if (editorSignature(before) === editorSignature(after)) return;
   editorUndo.push({ before, after, kind: kind || "edit" });
   editorRedo.length = 0;
-  if (editorUndo.length > 100) editorUndo.shift();
+  pruneEditorUndo();
 }
 function flushEditorHistory(kind) {
   if (!editorWatcherLast) return;
   const cur = editorSnapshot();
   if (editorSignature(cur) !== editorSignature(editorWatcherLast)) {
-    commitEditorChange(editorWatcherLast, kind);
+    commitEditorChange(editorWatcherLast, cur, kind);
     editorWatcherLast = cur;
   }
 }
@@ -1581,7 +1632,7 @@ const editorObserver = new MutationObserver(() => {
     if (!editorWatcherLast || pasting) return;   /* the paste is one step, not one per line */
     const cur = editorSnapshot();
     if (editorSignature(cur) !== editorSignature(editorWatcherLast)) {
-      commitEditorChange(editorWatcherLast);
+      commitEditorChange(editorWatcherLast, cur);
       editorWatcherLast = cur;
     }
   });
@@ -1596,12 +1647,15 @@ function applyEditorSnapshot(st) {
     const d = document.createElement("div");
     d.className = "ln";
     if (b.t !== "p") d.dataset.t = b.t;
-    d.innerHTML = b.html;
+    if (b.html == null) d.textContent = b.text;
+    else d.innerHTML = b.html;
     frag.appendChild(d);
   }
   if (!frag.childNodes.length) frag.appendChild(makeBlock("p", ""));
   bodyEl.replaceChildren(frag);
   decorateBlocks();
+  /* undo/redo must restore the folded runs too, not just the text and block types */
+  applyCodeFoldState(st.folds || []);
   commitEditor();
   const target = bodyEl.children[Math.min(st.caret.bi, bodyEl.children.length - 1)];
   if (target) setCaretOffset(target, Math.min(st.caret.off, target.textContent.length));
@@ -1639,6 +1693,7 @@ function redoEditorPaste() {
   if (!rec) return false;
   applyWithHistorySync(() => applyEditorSnapshot(rec.after));
   editorUndo.push(rec);
+  pruneEditorUndo();
   return true;
 }
 bodyEl.addEventListener("paste", (e) => {
@@ -2350,7 +2405,7 @@ function makeBlock(type, text) {
 function renderEditor(text, folds) {
   const frag = document.createDocumentFragment();
   const lines = String(text == null ? "" : text).split("\n");
-  let inCode = false, run = [];
+  let inCode = false, run = [], codeFence = 0;
   const closeCode = () => {
     if (!run.length) run.push("");
     for (const l of run) frag.appendChild(makeBlock("code", l));
@@ -2358,8 +2413,20 @@ function renderEditor(text, folds) {
   };
   for (let li = 0; li < lines.length; li++) {
     const line = lines[li];
-    if (/^```/.test(line)) {
-      if (inCode) { closeCode(); inCode = false; } else { inCode = true; }
+    const fm = /^(`{3,})/.exec(line);
+    if (fm) {
+      const fences = fm[1].length;
+      if (inCode) {
+        /* close only on a fence at least as long as the opener and made of
+           backticks alone; fence-looking lines inside the code stay content */
+        if (fences >= codeFence && /^`{3,}\s*$/.test(line)) {
+          closeCode(); inCode = false; codeFence = 0;
+        } else {
+          run.push(line);
+        }
+      } else {
+        inCode = true; codeFence = fences;
+      }
       continue;
     }
     if (inCode) { run.push(line); continue; }
@@ -2647,6 +2714,22 @@ function blockText(el) {
 function serializeEditor() {
   const out = [];
   const list = blocksOf();
+  const fences = new Map();
+  for (let i = 0; i < list.length; ) {
+    if (blockType(list[i]) !== "code") { i++; continue; }
+    let j = i;
+    while (j + 1 < list.length && blockType(list[j + 1]) === "code") j++;
+    /* pick a fence longer than any backtick run in the code, so a code line
+       that looks like a fence can never close the block early */
+    let maxRun = 0;
+    for (let k = i; k <= j; k++) {
+      const m = /^(`+)/.exec(blockText(list[k]));
+      if (m) maxRun = Math.max(maxRun, m[1].length);
+    }
+    const fence = "`".repeat(Math.max(3, maxRun + 1));
+    for (let k = i; k <= j; k++) fences.set(list[k], fence);
+    i = j + 1;
+  }
   for (let i = 0; i < list.length; i++) {
     const el = list[i];
     const t = blockType(el);
@@ -2657,9 +2740,10 @@ function serializeEditor() {
     if (t === "code") {
       const first = el.classList.contains("code-first");
       const last = el.classList.contains("code-last");
-      if (first) out.push("```");
+      const fence = fences.get(el);
+      if (first) out.push(fence);
       if (!(first && last && text === "")) out.push(text);
-      if (last) out.push("```");
+      if (last) out.push(fence);
       continue;
     }
     if (text.indexOf("\n") !== -1) {
