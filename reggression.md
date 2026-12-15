@@ -27,7 +27,7 @@ Result: **all 17 suites green, 0 failures** (16 browser suites + launcher).
 | `tests/export_suite.py` | markdown, text, PDF, DOCX and HTML export | 56 | **56 / 56 passed** |
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
 | `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
-| `tests/code_reload_suite.py` | code blocks with fence-like lines survive a reload | 2 | **2 / 2 passed** |
+| `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact | 6 | **6 / 6 passed** |
 
 ## How to run
 

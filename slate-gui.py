@@ -171,13 +171,13 @@ def zenity_loop(default_app: bool = False) -> int:
 PALETTES = {
     "light": dict(
         bg="#f7f5f1", panel="#fffefb", ink="#1b1a17", muted="#8c867c",
-        faint="#b3ada2", line="#e7e2d8", hover="#f1ede4",
+        faint="#b3ada2", line="#c4bba9", hover="#f1ede4",
         accent="#b3572f", accent_hover="#9d4a27", accent_ink="#fffefb",
         ok="#4f7a4a",
     ),
     "dark": dict(
         bg="#141310", panel="#1b1915", ink="#ece7dc", muted="#9a9386",
-        faint="#6f6a60", line="#2b2720", hover="#221f19",
+        faint="#6f6a60", line="#3a352c", hover="#221f19",
         accent="#e0855a", accent_hover="#c9714a", accent_ink="#141310",
         ok="#7fae78",
     ),

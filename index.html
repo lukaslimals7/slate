@@ -23,22 +23,22 @@
     --serif: "Lora", "Iowan Old Style", Georgia, serif;
     --bg:#f7f5f1; --panel:#fffdfa; --paper:#fffefb;
     --ink:#1b1a17; --muted:#8c867c; --faint:#b3ada2;
-    --line:#e7e2d8; --hover:#f1ede4; --active:#ece4d7;
+    --line:#c4bba9; --hover:#f1ede4; --active:#ece4d7;
     --accent:#b3572f; --accent-soft:#f4e7de;
     /* the notes pane gets its own softly tinted palette */
-    --side-bg:#fffdfa; --side-line:#e7e2d8; --side-hover:#f1ede4; --side-active:#ece4d7; --side-field:#f7f5f1;
+    --side-bg:#fffdfa; --side-line:#c4bba9; --side-hover:#f1ede4; --side-active:#ece4d7; --side-field:#f7f5f1;
     /* and the writing pane its own, a little lighter still */
-    --main-bg:#fffdfa; --main-paper:#fffefb; --main-line:#e7e2d8; --main-hover:#f1ede4; --main-active:#ece4d7;
+    --main-bg:#fffdfa; --main-paper:#fffefb; --main-line:#c4bba9; --main-hover:#f1ede4; --main-active:#ece4d7;
     --shadow: 0 1px 2px rgba(27,26,23,.04), 0 8px 24px rgba(27,26,23,.06);
     --side: 268px; --top: 62px; --status: 34px;
   }
   html[data-theme="dark"]{
     --bg:#141310; --panel:#1b1915; --paper:#191712;
     --ink:#ece7dc; --muted:#9a9386; --faint:#6f6a60;
-    --line:#2b2720; --hover:#221f19; --active:#2a261e;
+    --line:#3a352c; --hover:#221f19; --active:#2a261e;
     --accent:#e0855a; --accent-soft:#33241b;
-    --side-bg:#1b1915; --side-line:#2b2720; --side-hover:#221f19; --side-active:#2a261e; --side-field:#141310;
-    --main-bg:#1b1915; --main-paper:#191712; --main-line:#2b2720; --main-hover:#221f19; --main-active:#2a261e;
+    --side-bg:#1b1915; --side-line:#3a352c; --side-hover:#221f19; --side-active:#2a261e; --side-field:#141310;
+    --main-bg:#1b1915; --main-paper:#191712; --main-line:#3a352c; --main-hover:#221f19; --main-active:#2a261e;
     --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
   }
   /* accent moods — quiet colour, chosen independently of light/dark.
@@ -1459,6 +1459,20 @@ const RICH_HTML_RE = /<(?:b|strong|i|em|mark|code|pre|h[1-6]|li|br|a|s|del|strik
 
 function pastePlain(text, literal) {
   const lines = String(text).replace(/\r/g, "").split("\n");
+  /* a pasted fenced block is ONE code block even when its content has its own
+     fence lines: only the outer pair is a marker. Two blocks separated by a
+     blank line still paste as separate blocks. Only at an empty caret, where
+     the block can become the code block cleanly. */
+  const cur0 = blockOfCaret();
+  const emptyCaret = !cur0 || !blockText(cur0).trim();
+  /* a pasted snippet often ends with a newline; drop one trailing empty line
+     so the closing fence is still the last line */
+  const bare = lines.length > 1 && lines[lines.length - 1] === "" ? lines.slice(0, -1) : lines;
+  const singleBlock = !literal && emptyCaret && bare.length > 2
+    && /^`{3,}\s*$/.test(bare[0]) && /^`{3,}\s*$/.test(bare[bare.length - 1])
+    && (/^(`{3,})/.exec(bare[0])[1].length) === (/^(`{3,})/.exec(bare[bare.length - 1])[1].length)
+    && !bare.slice(1, -1).some((l, i) => l.trim() === "" && /^`{3,}\s*$/.test(bare[i + 2] || ""));
+  if (singleBlock) return pastePlain(bare.slice(1, -1).join("\n"), true);
   let inCode = !!literal;              /* pasting inside a code block stays literal */
   const drops = [], touched = [];
   let cur = blockOfCaret();            /* one caret lookup; the paste builds from here */
@@ -2877,15 +2891,24 @@ function normalizeBlock(el) {
     return;
   }
   if (t === "code") {
-    /* a fence on its own line closes the code block */
-    if (text.trim() === "```") {
-      el.textContent = "";
-      setBlockType(el, "p");
-      const r = document.createRange();
-      r.selectNodeContents(el);
-      r.collapse(true);
-      setSelRange(r);
-    }
+    /* a fence on its own line as the LAST line of the run closes the block:
+       it is the closer, not content. A lone fence line stays code, because it
+       may be the content the user actually wanted. */
+    let first = el;
+    while (first.previousElementSibling && blockType(first.previousElementSibling) === "code") first = first.previousElementSibling;
+    let last = el;
+    while (last.nextElementSibling && blockType(last.nextElementSibling) === "code") last = last.nextElementSibling;
+    let count = 0;
+    for (let n = first; n; n = n.nextElementSibling) { if (blockType(n) !== "code") break; count++; }
+    if (count <= 1) return;
+    if (!/^\s*`{3,}\s*$/.test(last.textContent)) return;
+    const p = makeBlock("p", "");
+    last.after(p);
+    last.remove();
+    const r = document.createRange();
+    r.selectNodeContents(p);
+    r.collapse(true);
+    setSelRange(r);
     return;
   }
   if (t !== "p") return;
@@ -4312,16 +4335,16 @@ function buildHtml(doc, n) {
     "h1.note-title{font-size:2em;margin:0 0 .7em}",
     "h2{font-size:1.45em;margin:1.4em 0 .35em}h3{font-size:1.2em;margin:1.2em 0 .3em}h4{font-size:1.05em;margin:1em 0 .25em}",
     "p{margin:0 0 .8em}ul,ol{margin:.3em 0 1em;padding-left:1.5em}li{margin:.2em 0}",
-    "hr{border:0;border-top:1px solid #e7e2d8;margin:1.6em 0}",
+    "hr{border:0;border-top:1px solid #c4bba9;margin:1.6em 0}",
     "mark{background:#f4e7de;color:inherit;padding:0 2px;border-radius:3px}",
     "code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.9em;background:#f1ede4;padding:1px 4px;border-radius:4px}",
     "pre{background:#f5f3ec;padding:14px 16px;border-radius:9px;overflow:auto}pre code{background:none;padding:0;font-size:.92em}",
-    "a{color:#b3572f}figure{margin:1.2em 0;text-align:center}img{max-width:100%;border-radius:8px;border:1px solid #e7e2d8}",
+    "a{color:#b3572f}figure{margin:1.2em 0;text-align:center}img{max-width:100%;border-radius:8px;border:1px solid #c4bba9}",
     "blockquote{margin:1em 0;padding:.15em 0 .15em 16px;border-left:3px solid #e0d9cb;color:#5f584c}",
-    ".hint{margin:1em 0;padding:12px 14px;border:1px solid #e7e2d8;border-radius:9px;background:#f7efe6}",
-    "table.nt{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}table.nt th,table.nt td{border:1px solid #e7e2d8;padding:7px 10px;text-align:left}table.nt th{background:#f2eee6}",
+    ".hint{margin:1em 0;padding:12px 14px;border:1px solid #c4bba9;border-radius:9px;background:#f7efe6}",
+    "table.nt{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}table.nt th,table.nt td{border:1px solid #c4bba9;padding:7px 10px;text-align:left}table.nt th{background:#f2eee6}",
     ".embed{margin:1em 0;position:relative;padding-top:56.25%;border-radius:9px;overflow:hidden;background:#000}.embed iframe{position:absolute;inset:0;width:100%;height:100%;border:0}",
-    "@media (prefers-color-scheme:dark){body{background:#141310;color:#ece7dc}main{background:#191712;box-shadow:none}hr{border-color:#2b2720}code{background:#221f19}pre{background:#221f19}mark{background:#33241b}a{color:#e0855a}img{border-color:#2b2720}blockquote{border-color:#332e25;color:#b8b0a2}.hint{background:#241f17;border-color:#2b2720}table.nt th,table.nt td{border-color:#2b2720}table.nt th{background:#221f19}}"
+    "@media (prefers-color-scheme:dark){body{background:#141310;color:#ece7dc}main{background:#191712;box-shadow:none}hr{border-color:#3a352c}code{background:#221f19}pre{background:#221f19}mark{background:#33241b}a{color:#e0855a}img{border-color:#3a352c}blockquote{border-color:#332e25;color:#b8b0a2}.hint{background:#241f17;border-color:#3a352c}table.nt th,table.nt td{border-color:#3a352c}table.nt th{background:#221f19}}"
   ].join("\n");
   return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n' +
     '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
