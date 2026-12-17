@@ -38,7 +38,7 @@ window.__slate = {
   packNote, unpackNote,
   boardState: () => { const n = activeNote(); return n && n.canvas ? JSON.parse(JSON.stringify(n.canvas)) : null; },
   boardUi: () => ({ selectedId, editingId, slidePos, slideshowOpen: !$("slideshow").hidden }),
-  __testReset: () => { boardInk = null; groups = []; notes = notes.slice(0, 1).map(n => { Object.assign(n, { group: null }); n.canvas = cleanCanvas(); return n; }); activeId = notes[0].id; selectedId = null; editingId = null; renderList(); if (currentMode() === "canvas") renderBoard(); },
+  __testReset: () => { boardInk = null; boardPen = false; boardDraw.color = COLORS[0]; boardDraw.size = 2.4; boardDraw.erase = false; if (boardEl) boardEl.classList.remove("ink-on"); renderInkTools(); groups = []; notes = notes.slice(0, 1).map(n => { Object.assign(n, { group: null }); n.canvas = cleanCanvas(); return n; }); activeId = notes[0].id; selectedId = null; editingId = null; renderList(); if (currentMode() === "canvas") renderBoard(); },
   getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting, undoBytes: Math.round(editorUndoBytes() / 1048576), undoLimit: UNDO_LIMIT, undoBudget: UNDO_BYTE_BUDGET }),
   /* the real paste path, with the same batching flags, so measurements reflect it */
   pasteTest: (text, literal) => { pasting = true; try {

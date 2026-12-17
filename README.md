@@ -35,14 +35,16 @@ storage, so it works offline and nothing leaves the device.
   Canvas (edgeless blocks). Remembered.
 - **Edgeless canvas** — a fourth layout, **Canvas**, where blocks live anywhere on a
   pannable, zoomable board instead of in a vertical document: rich text, pastel sticky
-  notes, shapes, freehand **✎ Draw** sketches, embedded web pages, multi-view databases
-  (table, board and list), linked pages, slides and images. Drag blocks anywhere, resize
+  notes, shapes, embedded web pages, multi-view databases (table, board and list), linked
+  pages, slides and images — plus freehand ink directly on the board itself. Press
+  **✎ Draw** in the canvas toolbar to sketch with a mouse, finger or pen right over the
+  blocks: six inks, pen/eraser, brush size, undo and clear. Drag blocks anywhere, resize
   from the corner, pan by dragging the empty board, `Ctrl`+wheel zooms around the pointer,
   and **Fit** brings everything back in view. Select a block for its action bar (tone,
-  shape, drawing ink/pen/eraser/size/undo/clear, link page, edit, duplicate, bring to
-  front/back, delete), double-click to edit, and press **▶ Slides** to present every slide
-  block full screen. The canvas is saved per note beside its text, carried by Export all,
-  Open save and Share links, and never changes the note's own body or exports.
+  shape, link page, edit, duplicate, bring to front/back, delete), double-click to edit,
+  and press **▶ Slides** to present every slide block full screen. The canvas and its ink
+  are saved per note beside the text, carried by Export all, Open save and Share links,
+  and never change the note's own body or exports.
 - **Focus mode** — collapse the notes pane with the ◧ button in the top bar; the editor
   takes the whole width. The pane stays collapsed after a reload until you bring it back.
 - **Export any note** — the ⇩ button on a note (or in the top bar) saves it as
@@ -154,10 +156,10 @@ with `notes` and then the table.
 ## Edgeless canvas
 
 Switch to **Canvas** in the layout buttons (on a phone the mode button cycles Write →
-Draw → Canvas). Add blocks from the toolbar: **＋ Text**, **Sticky**, **Shape**, **✎ Draw**,
-**Embed**, **Database**, **Page**, **Slide** and **Image**. Each one lands in the middle of
-the current view, cascading slightly, and text, sticky and slide blocks open for editing
-straight away.
+Draw → Canvas). Add blocks from the toolbar: **＋ Text**, **Sticky**, **Shape**, **Embed**,
+**Database**, **Page**, **Slide** and **Image**; press **✎ Draw** to sketch directly on the
+board. Each block lands in the middle of the current view, cascading slightly, and text,
+sticky and slide blocks open for editing straight away.
 
 | To | Do |
 |---|---|
@@ -165,7 +167,7 @@ straight away.
 | Resize a block | Drag the ◢ handle in its bottom-right corner; each type has a minimum size. |
 | Edit a block | Double-click it, or select it and press **Edit** in the action bar. `Esc` ends editing. |
 | Change a sticky or shape | Pick a pastel tone or accent/ink/soft/line; **Shape** cycles rect → ellipse → diamond → arrow → line. |
-| Draw a sketch | Add a **✎ Draw** block and sketch freehand with a mouse, finger, or pen. Select it for the action bar: ink colours, pen/eraser toggle, brush size, **↶ Undo** the last stroke, and **Clear**. Erasing cuts through strokes; move or resize the block like any other. |
+| Draw a sketch | Press **✎ Draw** in the canvas toolbar and sketch freehand directly on the board with a mouse, finger, or pen. Its controls appear beside it: six ink colours, **Pen / Eraser**, brush size, **↶ Undo** the last stroke, and **Clear**. Press **✎ Draw** again or `Esc` to go back to moving blocks. Ink pans and zooms with the board and sits over the blocks; the eraser cuts only ink. |
 | Link a page | Select a **Page** card and use **Link page…** (or **Choose page** on an unlinked card) to point it at any note in the slate. Its title and snippet update as that note changes, and **Open ↗** jumps to it. |
 | Write a database | Rename rows inline, click a status pill to cycle To do → Doing → Done, add or delete rows, and switch between **Table**, **Board** and **List** views. |
 | Work with embeds | Double-click to enter a URL; YouTube and Vimeo become inline players, other pages get a live frame and an **Open ↗** link. |
@@ -173,20 +175,21 @@ straight away.
 | Roam the board | Drag empty space to pan, use the wheel to pan, `Ctrl`+wheel to zoom around the pointer (25%–250%), the −/100%/+ buttons to zoom, and **Fit** to frame every block. |
 | Select / rearrange | Click a block for the action bar: duplicate (also `Ctrl+D`), bring to front, send to back or delete (also `Delete`/`Backspace`). `Esc` deselects; the canvas background stays focused so editor/ink undo shortcuts never fire there. |
 
-### Drawing blocks
+### Drawing on the canvas
 
-A **✎ Draw** block is a first-class canvas block: drag it, resize it, duplicate it, delete it, and it behaves like any other.
+Ink lives on the board itself, not inside a separate block. Toggle **✎ Draw** in the canvas
+toolbar and draw straight over the edgeless canvas.
 
-- Add one from the toolbar with **✎ Draw**, then draw directly with mouse, finger or pen. Strokes carry per-point pressure, so a pen or tablet tapers the line.
-- Select the block for its controls: six inks (ink, terracotta, green, blue, brown, sand), **Pen / Eraser**, brush size in pixels, **↶ Undo** the last stroke, and **Clear** to wipe the block.
-- Strokes are stored as vectors, not pixels. The drawing stays sharp and redraws cleanly when the block is resized or moved, instead of blurring like a saved bitmap.
-- On load, import and share, strokes are sanitized: colours must be one of the six inks, points are clamped inside the block, pressure into 0–1, widths into 0.5–40, and malformed or oversized strokes are dropped (caps: 400 strokes, 3000 points per stroke, 60000 points per block).
-- Drawings live in `note.canvas` with the rest of the board, so they survive reload, **Export all**, **Open save**/**Import**, and **Share links**.
+- Draw with a mouse, finger or pen; strokes carry per-point pressure, so a pen or tablet tapers the line. While **✎ Draw** is on, the ink layer captures pointer events so you paint instead of dragging blocks; toggle it off (or press `Esc`) to pan, drag, resize and edit blocks again.
+- Controls sit beside **✎ Draw** while it is active: six inks (ink, terracotta, green, blue, brown, sand), **Pen / Eraser**, brush size, **↶ Undo** the last stroke, and **Clear** to wipe all board ink.
+- Ink is stored as vectors in board-world coordinates, not pixels. It pans and zooms with the view, stays sharp at any zoom, and repaints cleanly as blocks move or the window resizes.
+- On load, import and share, board ink is sanitized: colours must be `#` hex (falling back to ink), world coordinates are clamped to ±100000, pressure into 0–1, widths into 0.5–40, and malformed or oversized strokes are dropped (caps: 400 strokes, 3000 points per stroke, 60000 points total).
+- Board ink lives in `note.canvas.strokes` beside `items` and `view`, so it survives reload, **Export all**, **Open save**/**Import**, and **Share links**.
 
-Canvas items live in `note.canvas = { items, view }` and are repaired on load: unknown
-blocks, bad URLs and duplicate ids are dropped, drawing strokes and points are validated
-and clamped, and sizes and zoom are clamped. Images placed on the canvas are stored with
-the note's other images and stay alive when the note is saved.
+Canvas items live in `note.canvas = { items, view, strokes }` and are repaired on load:
+unknown blocks, bad URLs and duplicate ids are dropped, ink strokes and points are
+validated and clamped, and sizes and zoom are clamped. Images placed on the canvas are
+stored with the note's other images and stay alive when the note is saved.
 Canvas content is independent of the note's text: Markdown/text/PDF/Word/HTML exports keep
 using the note body, while Export all, Open save, Import and Share links carry the canvas
 too (page links are remapped to the fresh note ids on import, including self-links in a
@@ -238,7 +241,7 @@ Notes:
   anywhere. Characters outside WinAnsi are dropped (typographic quotes, dashes and bullets
   are mapped).
 - DOCX images are rasterised to PNG up to 1400 px wide; PDF images to JPEG at the same size.
-- Sketches (the pen canvas) are not part of these exports. Use the sketch pane's **⤓ PNG** button to save that drawing as an image. Edgeless canvas drawings live outside the note body too, so they do not appear in Markdown, text, PDF or Word output; they travel with **Export all** as JSON.
+- Sketches (the pen canvas) are not part of these exports. Use the sketch pane's **⤓ PNG** button to save that drawing as an image. Edgeless canvas board ink lives outside the note body too, so it does not appear in Markdown, text, PDF or Word output; it travels with **Export all** as JSON.
 - Everything is generated on your device. Nothing about an export goes to a server.
 
 ## Shortcuts
@@ -261,7 +264,7 @@ use Ctrl so they read the same everywhere.
 | `Ctrl+Shift+7` | Numbered list |
 | `Delete` / `Backspace` | Delete the selected canvas block (when not typing in a field) |
 | `Ctrl+D` | Duplicate the selected canvas block |
-| `Esc` | Close the export menu or notes drawer; close a slideshow; clear a canvas selection or edit |
+| `Esc` | Close the export menu or notes drawer; close a slideshow; stop canvas drawing; clear a canvas selection or edit |
 
 ## Run it
 
