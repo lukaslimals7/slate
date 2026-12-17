@@ -173,6 +173,16 @@ straight away.
 | Roam the board | Drag empty space to pan, use the wheel to pan, `Ctrl`+wheel to zoom around the pointer (25%–250%), the −/100%/+ buttons to zoom, and **Fit** to frame every block. |
 | Select / rearrange | Click a block for the action bar: duplicate (also `Ctrl+D`), bring to front, send to back or delete (also `Delete`/`Backspace`). `Esc` deselects; the canvas background stays focused so editor/ink undo shortcuts never fire there. |
 
+### Drawing blocks
+
+A **✎ Draw** block is a first-class canvas block: drag it, resize it, duplicate it, delete it, and it behaves like any other.
+
+- Add one from the toolbar with **✎ Draw**, then draw directly with mouse, finger or pen. Strokes carry per-point pressure, so a pen or tablet tapers the line.
+- Select the block for its controls: six inks (ink, terracotta, green, blue, brown, sand), **Pen / Eraser**, brush size in pixels, **↶ Undo** the last stroke, and **Clear** to wipe the block.
+- Strokes are stored as vectors, not pixels. The drawing stays sharp and redraws cleanly when the block is resized or moved, instead of blurring like a saved bitmap.
+- On load, import and share, strokes are sanitized: colours must be one of the six inks, points are clamped inside the block, pressure into 0–1, widths into 0.5–40, and malformed or oversized strokes are dropped (caps: 400 strokes, 3000 points per stroke, 60000 points per block).
+- Drawings live in `note.canvas` with the rest of the board, so they survive reload, **Export all**, **Open save**/**Import**, and **Share links**.
+
 Canvas items live in `note.canvas = { items, view }` and are repaired on load: unknown
 blocks, bad URLs and duplicate ids are dropped, drawing strokes and points are validated
 and clamped, and sizes and zoom are clamped. Images placed on the canvas are stored with
@@ -228,8 +238,7 @@ Notes:
   anywhere. Characters outside WinAnsi are dropped (typographic quotes, dashes and bullets
   are mapped).
 - DOCX images are rasterised to PNG up to 1400 px wide; PDF images to JPEG at the same size.
-- Sketches (the pen canvas) are not part of these exports — use the canvas **PNG**
-  button when you need the drawing itself.
+- Sketches (the pen canvas) are not part of these exports. Use the sketch pane's **⤓ PNG** button to save that drawing as an image. Edgeless canvas drawings live outside the note body too, so they do not appear in Markdown, text, PDF or Word output; they travel with **Export all** as JSON.
 - Everything is generated on your device. Nothing about an export goes to a server.
 
 ## Shortcuts
@@ -426,6 +435,8 @@ phone to move work across.
 no dependencies, no fonts to install (Google Fonts, with system fallbacks). Around it sit the
 pieces a browser needs to install it: `manifest.webmanifest`, `sw.js` (the offline cache) and
 `icons/`. One file of ~200 KB — ~55 KB over the wire after gzip — plus the icons.
+
+**The service worker is versioned.** `sw.js` caches the shell under a name (`slate-v10`); bump it when the app ships so the next load picks up the new files instead of the old ones.
 
 **Strokes are stored as vectors, not pixels** — arrays of normalised points with pressure.
 That means a drawing stays sharp at any window size and re-renders perfectly after a
