@@ -31,19 +31,30 @@ storage, so it works offline and nothing leaves the device.
   next to it to remove it. In the canvas it lands under your ink, sized to fit, ready to trace
   over — hide or remove it from the chip in the corner. Images are re-encoded smaller, they
   persist with the note, and they never leave the device.
-- **Three layouts** — Write (text only), Split (both), Draw (canvas only). Remembered.
+- **Four layouts** — Write (text only), Split (both), Draw (sketch canvas only) and
+  Canvas (edgeless blocks). Remembered.
+- **Edgeless canvas** — a fourth layout, **Canvas**, where blocks live anywhere on a
+  pannable, zoomable board instead of in a vertical document: rich text, pastel sticky
+  notes, shapes, embedded web pages, multi-view databases (table, board and list), linked
+  pages, slides and images. Drag blocks anywhere, resize from the corner, pan by dragging
+  the empty board, `Ctrl`+wheel zooms around the pointer, and **Fit** brings everything
+  back in view. Select a block for its action bar (tone, shape, link page, edit, duplicate,
+  bring to front/back, delete), double-click to edit, and press **▶ Slides** to present
+  every slide block full screen. The canvas is saved per note beside its text, carried by
+  Export all, Open save and Share links, and never changes the note's own body or exports.
 - **Focus mode** — collapse the notes pane with the ◧ button in the top bar; the editor
   takes the whole width. The pane stays collapsed after a reload until you bring it back.
 - **Export any note** — the ⇩ button on a note (or in the top bar) saves it as
   **Markdown**, **plain text**, **PDF** or **Word (.docx)**, with its images embedded.
   No dialog, no server: the files are built in the page. There is also *Copy as markdown*
   and the drawing's own PNG export.
-- **Share by link** — the whole note, drawing included, is deflate-compressed into the
-  URL hash. Send it; it opens as a note on the other side. No server involved. Big images
-  won't fit in a URL — use Export all for those.
-- **Backup and workspaces** — **Export all** writes the whole slate as JSON; **Open save**
-  replaces the current slate from an exported JSON file, while **Import** adds those notes to
-  what is already here. **New slate** starts over with one clean note. Also export a drawing as PNG.
+- **Share by link** — the whole note — text, drawing and edgeless canvas — is
+  deflate-compressed into the URL hash. Send it; it opens as a note on the other side.
+  No server involved. Big images won't fit in a URL — use Export all for those.
+- **Backup and workspaces** — **Export all** writes the whole slate as JSON, including each
+  note's canvas; **Open save** replaces the current slate from an exported JSON file (note
+  and canvas page links get fresh ids), while **Import** adds those notes to what is
+  already here. **New slate** starts over with one clean note. Also export a drawing as PNG.
 - **Light and dark, with moods** — follows your system, or pick light/dark by hand.
   The ◐ button also has a quiet accent palette: Terracotta, Cappuccino, Matcha, Ocean,
   Lavender, Rose, or Minimal for a near-neutral, low-colour workspace. Each mood gently
@@ -139,6 +150,34 @@ with `notes` and then the table.
   pasting each undo in order. Undo typed text that leaves a code block empty and the block
   goes too; redo brings both back. Switching notes starts a fresh undo stream.
 
+## Edgeless canvas
+
+Switch to **Canvas** in the layout buttons (on a phone the mode button cycles Write →
+Draw → Canvas). Add blocks from the toolbar: **＋ Text**, **Sticky**, **Shape**, **Embed**,
+**Database**, **Page**, **Slide** and **Image**. Each one lands in the middle of the current
+view, cascading slightly, and text, sticky and slide blocks open for editing straight away.
+
+| To | Do |
+|---|---|
+| Move a block | Drag it anywhere (small jitters under 3 px don't count as a drag). |
+| Resize a block | Drag the ◢ handle in its bottom-right corner; each type has a minimum size. |
+| Edit a block | Double-click it, or select it and press **Edit** in the action bar. `Esc` ends editing. |
+| Change a sticky or shape | Pick a pastel tone or accent/ink/soft/line; **Shape** cycles rect → ellipse → diamond → arrow → line. |
+| Link a page | Select a **Page** card and use **Link page…** (or **Choose page** on an unlinked card) to point it at any note in the slate. Its title and snippet update as that note changes, and **Open ↗** jumps to it. |
+| Write a database | Rename rows inline, click a status pill to cycle To do → Doing → Done, add or delete rows, and switch between **Table**, **Board** and **List** views. |
+| Work with embeds | Double-click to enter a URL; YouTube and Vimeo become inline players, other pages get a live frame and an **Open ↗** link. |
+| Present slides | Add one or more **Slide** blocks, then press **▶ Slides**. `←`/`→`, `↑`/`↓`, `PageUp`/`PageDown`, `Space` and the on-screen buttons move between slides; `Esc` closes the show. |
+| Roam the board | Drag empty space to pan, use the wheel to pan, `Ctrl`+wheel to zoom around the pointer (25%–250%), the −/100%/+ buttons to zoom, and **Fit** to frame every block. |
+| Select / rearrange | Click a block for the action bar: duplicate (also `Ctrl+D`), bring to front, send to back or delete (also `Delete`/`Backspace`). `Esc` deselects; the canvas background stays focused so editor/ink undo shortcuts never fire there. |
+
+Canvas items live in `note.canvas = { items, view }` and are repaired on load: unknown
+blocks, bad URLs and duplicate ids are dropped, sizes and zoom are clamped. Images placed on
+the canvas are stored with the note's other images and stay alive when the note is saved.
+Canvas content is independent of the note's text: Markdown/text/PDF/Word/HTML exports keep
+using the note body, while Export all, Open save, Import and Share links carry the canvas
+too (page links are remapped to the fresh note ids on import, including self-links in a
+shared note).
+
 ## Groups
 
 ![Groups in the note pane — Tech with Linux and Web inside it, Everyday tasks, Journal](preview/groups.png)
@@ -207,7 +246,9 @@ use Ctrl so they read the same everywhere.
 | `Ctrl+`` | Code block |
 | `Ctrl+Shift+8` | Bulleted list |
 | `Ctrl+Shift+7` | Numbered list |
-| `Esc` | Close the export menu or the notes drawer |
+| `Delete` / `Backspace` | Delete the selected canvas block (when not typing in a field) |
+| `Ctrl+D` | Duplicate the selected canvas block |
+| `Esc` | Close the export menu or notes drawer; close a slideshow; clear a canvas selection or edit |
 
 ## Run it
 

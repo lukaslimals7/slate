@@ -469,6 +469,167 @@
   .divider{width:1px; height:18px; background:var(--line); margin:0 2px}
   .canvas-hint{position:absolute; inset:auto 0 18px; text-align:center; color:var(--faint); font-size:12px; pointer-events:none; transition:opacity .4s}
 
+  /* ---------- edgeless canvas: any block, placed anywhere ---------- */
+  .board-pane{display:none; background:var(--paper)}
+  .app[data-mode="canvas"] .board-pane{display:flex}
+  .app[data-mode="canvas"] .editor-pane,
+  .app[data-mode="canvas"] .canvas-pane{display:none}
+  .app[data-mode="canvas"] .workspace{grid-template-columns:1fr}
+  .board-tools{gap:5px; padding:5px 10px; justify-content:space-between}
+  .board-tools .fmt-btn{height:28px; padding:0 8px; font-size:11.5px; border:1px solid transparent}
+  .board-tools .fmt-btn:hover{border-color:var(--line)}
+  .board-tools .board-zoom{min-width:48px; font-variant-numeric:tabular-nums; color:var(--muted)}
+  .board-add, .board-view{gap:4px; flex-wrap:wrap}
+  .board{flex:1; position:relative; min-height:0; overflow:hidden; touch-action:none; user-select:none; cursor:grab; outline:none; background-color:var(--paper); background-image:radial-gradient(var(--line) 1px, transparent 1px); background-size:24px 24px; background-position:0 0}
+  .board:focus, .board:focus-visible{outline:none}
+  .board-world{position:absolute; left:0; top:0; width:0; height:0; transform-origin:0 0; will-change:transform}
+  .board-empty{position:absolute; inset:0; display:grid; place-content:center; gap:8px; text-align:center; padding:24px; color:var(--muted); pointer-events:none}
+  .board-empty[hidden]{display:none}
+  .board-empty strong{font-family:var(--serif); font-weight:500; font-size:20px; color:var(--ink)}
+  .board-empty span{max-width:40ch; font-size:12.5px; line-height:1.55; justify-self:center}
+  .board-hint{position:absolute; left:50%; bottom:10px; transform:translateX(-50%); font-size:11px; color:var(--faint); pointer-events:none; white-space:nowrap; max-width:92vw; overflow:hidden; text-overflow:ellipsis}
+  .board-item{position:absolute; left:0; top:0; border-radius:12px; user-select:none}
+  .board-item.selected{outline:2px solid var(--accent); outline-offset:2px; z-index:5}
+  .board-item.dragging{cursor:grabbing; z-index:8; opacity:.95}
+  .board-item.dragging .board-card, .board-item.dragging .board-sticky-card, .board-item.dragging .board-text-card, .board-item.dragging .board-slide-card{box-shadow:0 18px 44px rgba(0,0,0,.18)}
+  .board-grip{position:absolute; top:6px; right:7px; z-index:4; width:22px; height:20px; display:grid; place-items:center; border-radius:6px; color:var(--muted); background:transparent; opacity:.35; font-size:13px; line-height:1; cursor:grab; touch-action:none; padding:0}
+  .board-item:hover .board-grip, .board-item.selected .board-grip{opacity:.9}
+  .board-grip:hover{background:var(--hover); color:var(--ink)}
+  .board-resize{position:absolute; right:-3px; bottom:-3px; z-index:5; width:18px; height:18px; display:none; align-items:flex-end; justify-content:flex-end; border:0; background:transparent; color:var(--muted); font-size:12px; line-height:1; cursor:nwse-resize; touch-action:none; padding:0 1px 1px 0}
+  .board-item.selected .board-resize, .board-item:hover .board-resize{display:flex}
+  .board-body{position:absolute; inset:0; border-radius:inherit; overflow:hidden}
+  .board-card{width:100%; height:100%; background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); overflow:hidden; display:flex; flex-direction:column; color:var(--ink)}
+  .board-text-card{padding:16px 18px; overflow:auto}
+  .board-sticky-card{padding:18px 18px 16px; overflow:auto; background:#f7e7a4; border-color:rgba(80,64,30,.14); color:#2a251f; font-family:var(--serif); font-size:15px; line-height:1.55}
+  .board-item[data-type="sticky"][data-tone="yellow"] .board-sticky-card{background:#f7e7a4}
+  .board-item[data-type="sticky"][data-tone="rose"] .board-sticky-card{background:#f6d7dc}
+  .board-item[data-type="sticky"][data-tone="sage"] .board-sticky-card{background:#dce8cf}
+  .board-item[data-type="sticky"][data-tone="sky"] .board-sticky-card{background:#d6e6f2}
+  .board-item[data-type="sticky"][data-tone="lilac"] .board-sticky-card{background:#e7def4}
+  .board-rich{font-family:var(--serif); font-size:15px; line-height:1.62; overflow-wrap:anywhere}
+  .board-sticky-card .board-rich, .board-sticky-card .board-field{font-family:var(--serif); font-size:15px; line-height:1.58}
+  .board-rich:empty::before{content:"Double-click to write…"; color:var(--faint)}
+  .board-sticky-card .board-rich:empty::before{content:"Double-click to write…"; color:rgba(42,37,31,.44)}
+  .br-line{min-height:1.35em}
+  .br-empty{color:var(--faint); font-family:var(--serif)}
+  .br-h1{font-family:var(--ui); font-size:21px; font-weight:600; margin:2px 0 4px; line-height:1.25}
+  .br-h2{font-family:var(--ui); font-size:17px; font-weight:600; margin:2px 0 3px; line-height:1.3}
+  .br-h3{font-family:var(--ui); font-size:15px; font-weight:600; margin:2px 0 2px}
+  .br-bullet{padding-left:14px; position:relative}
+  .br-bullet::before{content:"•"; position:absolute; left:2px; color:var(--accent)}
+  .board-sticky-card .br-bullet::before{color:inherit; opacity:.55}
+  .br-ol{padding-left:18px; position:relative}
+  .br-quote{padding-left:10px; border-left:2px solid var(--line); color:var(--muted)}
+  .br-hint{padding:6px 8px; border-radius:7px; background:var(--accent-soft); border:1px solid var(--line); font-size:13px; margin:3px 0}
+  .br-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; background:var(--bg); border-radius:4px; padding:1px 5px; margin:2px 0}
+  .br-hr{height:1px; background:var(--line); margin:8px 0}
+  .board-field{width:100%; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); padding:7px 9px; font:inherit; font-size:14px; line-height:1.5; outline:none; resize:none; user-select:text; touch-action:auto}
+  .board-field:focus{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent-soft)}
+  .board-textarea{flex:1; min-height:0; height:100%; font-family:var(--serif); font-size:15px; line-height:1.58}
+  .board-edit-wrap{width:100%; height:100%; display:flex; flex-direction:column; gap:6px; padding:13px}
+  .board-sticky-card .board-field{background:rgba(255,255,255,.42); border-color:rgba(80,64,30,.18); color:#2a251f}
+  .board-sticky-card .board-field:focus{box-shadow:0 0 0 2px rgba(80,64,30,.14); border-color:rgba(80,64,30,.35)}
+  .board-embed-card{padding:0}
+  .board-embed-head{display:flex; align-items:center; gap:8px; padding:8px 34px 8px 12px; border-bottom:1px solid var(--line); font-size:11.5px; color:var(--muted); min-height:34px; flex:none}
+  .board-embed-head .embed-host{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .board-embed-head a{color:var(--accent); text-decoration:none; border-bottom:0; flex:none}
+  .board-embed-frame{flex:1; width:100%; border:0; background:#000; min-height:0; display:block}
+  .board-embed-edit{padding:12px; display:flex; flex-direction:column; gap:7px; height:100%}
+  .board-embed-edit .board-kind{flex:none}
+  .board-embed-empty{flex:1; display:grid; place-content:center; text-align:center; color:var(--faint); font-size:12.5px; padding:16px; gap:4px}
+  .board-db{padding:0}
+  .board-db-head{display:flex; align-items:center; gap:6px; padding:8px 34px 8px 12px; border-bottom:1px solid var(--line); flex:none; min-height:38px}
+  .board-db-ico{width:20px; height:20px; border-radius:6px; background:var(--hover); display:grid; place-items:center; font-size:11px; color:var(--muted); flex:none}
+  .board-db-title{flex:1; min-width:0; border:0; background:transparent; font:inherit; font-size:13px; font-weight:600; color:var(--ink); outline:none; padding:3px 2px; border-radius:5px; user-select:text}
+  .board-db-title:focus{background:var(--hover)}
+  .board-db-views{display:flex; gap:1px; background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:1px; flex:none}
+  .board-db-views button{font-size:10.5px; padding:3px 7px; border-radius:5px; color:var(--muted)}
+  .board-db-views button.on{background:var(--paper); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.07)}
+  .board-db-content{flex:1; overflow:auto; min-height:0; padding:8px 10px 10px; user-select:text}
+  .board-db-content table{width:100%; border-collapse:collapse; font-size:12px}
+  .board-db-content th{font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); text-align:left; padding:4px 6px; font-weight:600; border-bottom:1px solid var(--line)}
+  .board-db-content td{padding:4px 4px; border-bottom:1px solid var(--line); vertical-align:middle}
+  .board-db-content tr:last-child td{border-bottom:0}
+  .db-name{width:100%; border:0; background:transparent; color:var(--ink); font:inherit; font-size:12px; padding:4px 5px; border-radius:5px; outline:none; user-select:text}
+  .db-name:focus{background:var(--hover)}
+  .db-status{font-size:10.5px; padding:3px 7px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--muted); white-space:nowrap}
+  .db-status[data-s="todo"]{background:var(--hover)}
+  .db-status[data-s="doing"]{background:var(--accent-soft); color:var(--accent); border-color:var(--accent-soft)}
+  .db-status[data-s="done"]{background:var(--bg); color:var(--muted); text-decoration:line-through}
+  .db-del{width:20px; height:20px; border-radius:5px; color:var(--faint); font-size:11px; line-height:1; display:inline-grid; place-items:center}
+  .db-del:hover{background:var(--hover); color:var(--ink)}
+  .db-add{margin-top:7px; font-size:11px; color:var(--muted); border:1px dashed var(--line); border-radius:6px; padding:4px 9px; width:100%}
+  .db-add:hover{background:var(--hover); color:var(--ink)}
+  .board-db-board{display:grid; grid-template-columns:repeat(3, minmax(90px,1fr)); gap:7px; align-items:start; min-width:300px}
+  .db-col{background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:6px; min-width:0}
+  .db-col h4{margin:0 0 6px; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--muted)}
+  .db-board-card{background:var(--panel); border:1px solid var(--line); border-radius:7px; padding:5px 6px; margin-bottom:5px; display:flex; flex-direction:column; gap:3px; box-shadow:0 1px 1px rgba(0,0,0,.04)}
+  .db-board-card .db-name{font-size:11.5px; padding:2px 3px}
+  .db-board-card .db-del{align-self:flex-end}
+  .board-db-list{display:flex; flex-direction:column; gap:4px}
+  .db-list-row{display:flex; align-items:center; gap:6px; padding:2px 2px; border-bottom:1px solid var(--line)}
+  .db-list-row:last-child{border-bottom:0}
+  .board-page-card{padding:13px 14px; display:flex; flex-direction:column; gap:6px}
+  .board-kind{font-size:9.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:600}
+  .board-page-card .board-page-title{font-family:var(--serif); font-size:16.5px; font-weight:500; line-height:1.3; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+  .board-page-card .board-page-snip{font-size:11.5px; color:var(--muted); line-height:1.45; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; flex:1}
+  .board-page-foot{display:flex; align-items:center; gap:6px; margin-top:auto}
+  .board-page-foot .board-page-open{font-size:11px; color:var(--accent); border:1px solid var(--line); background:var(--bg); border-radius:6px; padding:4px 9px; margin-left:auto}
+  .board-page-foot .board-page-open:hover{background:var(--hover)}
+  .board-shape{width:100%; height:100%; position:relative; display:grid; place-items:center}
+  .board-shape-svg{position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none}
+  .board-shape-svg .shape-fill{fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.8; vector-effect:non-scaling-stroke}
+  .board-item[data-tone="ink"] .board-shape-svg .shape-fill{fill:var(--hover); stroke:var(--ink)}
+  .board-item[data-tone="soft"] .board-shape-svg .shape-fill{fill:var(--panel); stroke:var(--line)}
+  .board-item[data-tone="line"] .board-shape-svg .shape-fill{fill:var(--panel); stroke:var(--ink)}
+  .board-shape-line{fill:none!important; stroke:var(--accent); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke}
+  .board-item[data-tone="ink"] .board-shape-line{stroke:var(--ink)}
+  .board-item[data-tone="soft"] .board-shape-line{stroke:var(--line)}
+  .board-item[data-tone="line"] .board-shape-line{stroke:var(--ink)}
+  .board-shape-text{position:relative; z-index:1; padding:10px 14px; text-align:center; font-family:var(--ui); font-size:13px; font-weight:500; line-height:1.35; color:var(--ink); pointer-events:none; word-break:break-word}
+  .board-shape .board-shape-label{position:relative; z-index:2; width:72%; text-align:center; border:0; background:var(--panel); border-radius:6px; padding:4px 6px; font-size:13px; color:var(--ink); outline:none; user-select:text; box-shadow:0 0 0 1px var(--line)}
+  .board-slide-card{padding:16px 18px; gap:8px}
+  .board-slide-title{font-family:var(--ui); font-size:20px; font-weight:600; line-height:1.25; letter-spacing:-.01em; overflow-wrap:anywhere}
+  .board-slide-title:empty::before{content:"Untitled slide"; color:var(--faint)}
+  .board-slide-body{font-family:var(--serif); font-size:14px; line-height:1.55; flex:1; overflow:auto; color:var(--ink)}
+  .board-slide-edit{display:flex; flex-direction:column; gap:7px; height:100%}
+  .board-slide-edit input{flex:none; font-weight:600; font-size:15px}
+  .board-slide-edit textarea{flex:1; min-height:0; font-family:var(--serif); font-size:13.5px; line-height:1.5}
+  .board-slide-hint{font-size:10.5px; color:var(--faint); flex:none}
+  .board-image{width:100%; height:100%; display:grid; place-items:center; background:var(--bg); border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:var(--shadow)}
+  .board-image img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block; pointer-events:none; user-select:none}
+  .board-image span{color:var(--faint); font-size:12px}
+  .board-item .note-img{max-width:100%; max-height:180px; display:inline-block; vertical-align:bottom; border-radius:6px; border:1px solid var(--line); cursor:zoom-in}
+  .board-selbar{position:absolute; left:50%; bottom:34px; transform:translateX(-50%); z-index:10; display:flex; align-items:center; gap:4px; padding:5px 7px; background:var(--panel); border:1px solid var(--line); border-radius:11px; box-shadow:var(--shadow); max-width:calc(100% - 20px); flex-wrap:wrap; justify-content:center}
+  .board-selbar[hidden]{display:none}
+  .sel-kind{font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); padding:0 5px; font-weight:600; white-space:nowrap}
+  .sel-btn{height:26px; padding:0 8px; border-radius:6px; font-size:11.5px; color:var(--muted); border:1px solid transparent; display:inline-flex; align-items:center; gap:4px; white-space:nowrap}
+  .sel-btn:hover{background:var(--hover); color:var(--ink); border-color:var(--line)}
+  .sel-btn.danger:hover{background:var(--accent-soft); color:var(--accent)}
+  .sel-swatch{width:20px; height:20px; border-radius:50%; border:2px solid transparent; box-shadow:inset 0 0 0 1px rgba(0,0,0,.1); padding:0; flex:none}
+  .sel-swatch.on{border-color:var(--panel); box-shadow:0 0 0 2px var(--ink)}
+  .sel-swatch[data-sel-tone="yellow"]{background:#f7e7a4}
+  .sel-swatch[data-sel-tone="rose"]{background:#f6d7dc}
+  .sel-swatch[data-sel-tone="sage"]{background:#dce8cf}
+  .sel-swatch[data-sel-tone="sky"]{background:#d6e6f2}
+  .sel-swatch[data-sel-tone="lilac"]{background:#e7def4}
+  .sel-swatch[data-sel-tone="accent"]{background:var(--accent)}
+  .sel-swatch[data-sel-tone="ink"]{background:var(--ink)}
+  .sel-swatch[data-sel-tone="soft"]{background:var(--paper); box-shadow:inset 0 0 0 1px var(--line)}
+  .sel-swatch[data-sel-tone="line"]{background:transparent; box-shadow:inset 0 0 0 2px var(--ink)}
+  .sel-div{width:1px; height:18px; background:var(--line); margin:0 2px}
+  .slideshow{position:fixed; inset:0; z-index:120; background:rgba(20,19,16,.94); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 22px 78px; gap:14px}
+  .slideshow[hidden]{display:none}
+  .slideshow-stage{width:min(920px,92vw); aspect-ratio:16/9; max-height:calc(100vh - 150px); background:var(--paper); color:var(--ink); border-radius:16px; box-shadow:0 30px 90px rgba(0,0,0,.5); padding:clamp(24px,5vw,60px); overflow:auto; display:flex; flex-direction:column}
+  .slide-frame{flex:1; display:flex; flex-direction:column; gap:18px; min-height:0}
+  .slide-frame-title{font-family:var(--ui); font-size:clamp(24px,4.2vw,44px); font-weight:600; line-height:1.18; letter-spacing:-.02em; overflow-wrap:anywhere}
+  .slide-frame-body{font-family:var(--serif); font-size:clamp(16px,2.1vw,24px); line-height:1.6; overflow:auto; color:var(--ink)}
+  .slide-frame-body .br-line{min-height:1.4em; margin-bottom:2px}
+  .slideshow-bar{position:fixed; bottom:22px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:10px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px 10px; box-shadow:var(--shadow); color:var(--ink)}
+  .slide-pos{font-size:12px; color:var(--muted); min-width:42px; text-align:center; font-variant-numeric:tabular-nums}
+  .slideshow-bar .fmt-btn{height:30px; padding:0 12px; border:1px solid var(--line)}
+  .slideshow-bar .fmt-btn:disabled{opacity:.35; cursor:default}
+
   /* ---------- pasted images ---------- */
   .paste-chip{position:absolute; top:10px; left:10px; display:none; align-items:center; gap:6px; padding:4px 7px 4px 4px; border-radius:9px; background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); font-size:11.5px; color:var(--muted); z-index:4; max-width:calc(100% - 20px)}
   .paste-chip.on{display:flex}
@@ -532,6 +693,8 @@
   .app[data-mode="write"] #body{padding:38px 15%}
   .app[data-mode="draw"] .editor-pane{display:none}
   .app[data-mode="draw"] .workspace{grid-template-columns:1fr}
+  .app[data-mode="canvas"] .editor-pane{display:none}
+  .app[data-mode="canvas"] .workspace{grid-template-columns:1fr}
 
   @media (max-width: 940px){
     :root{ --top:56px; --status:32px; }
@@ -566,6 +729,17 @@
       -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain;
     }
     .app[data-mode="write"] #body{padding:20px 18px 110px}
+    .board-tools{gap:3px; padding:4px 6px}
+    .board-add{flex-wrap:nowrap; overflow-x:auto; flex:1 1 100%; padding-bottom:2px; -webkit-overflow-scrolling:touch}
+    .board-add .fmt-btn{flex:0 0 auto; height:34px; padding:0 11px; font-size:12px; border-color:var(--line)}
+    .board-view{flex:1 1 100%; justify-content:flex-end}
+    .board-view .fmt-btn{height:34px}
+    .board-view .icon-btn{width:38px; height:38px}
+    .board-hint{display:none}
+    .board-selbar{bottom:14px; gap:3px; padding:5px}
+    .sel-btn{height:32px; padding:0 9px}
+    .slideshow{padding:14px 12px 74px}
+    .slideshow-stage{width:100%; aspect-ratio:auto; height:min(72vh, 520px)}
     .empty-hint{top:22px; left:18px; font-size:17px}
     .app[data-mode="write"] .empty-hint{top:22px; left:18px}
     #body .note-img{max-height:46vh}
@@ -665,6 +839,7 @@
           <button data-mode="write">Write</button>
           <button data-mode="split">Split</button>
           <button data-mode="draw">Draw</button>
+          <button data-mode="canvas">Canvas</button>
         </div>
         <button class="icon-btn" id="exportBtn" title="Export this note" aria-label="Export this note">⇩</button>
         <button class="icon-btn" id="shareBtn" title="Copy link to this note">↗</button>
@@ -735,6 +910,37 @@
           </div>
         </div>
       </div>
+      <div class="pane board-pane">
+        <div class="tools board-tools" id="boardTools" role="toolbar" aria-label="Canvas blocks">
+          <div class="tgroup board-add">
+            <button class="fmt-btn" type="button" data-add="text" title="Rich text block">＋ Text</button>
+            <button class="fmt-btn" type="button" data-add="sticky" title="Sticky note">Sticky</button>
+            <button class="fmt-btn" type="button" data-add="shape" title="Shape">Shape</button>
+            <button class="fmt-btn" type="button" data-add="embed" title="Embedded web page">Embed</button>
+            <button class="fmt-btn" type="button" data-add="database" title="Multi-view database">Database</button>
+            <button class="fmt-btn" type="button" data-add="page" title="Linked page">Page</button>
+            <button class="fmt-btn" type="button" data-add="slide" title="Slide">Slide</button>
+            <button class="fmt-btn" type="button" data-add="image" title="Image">Image</button>
+          </div>
+          <div class="tgroup board-view">
+            <span class="divider"></span>
+            <button class="fmt-btn" type="button" id="boardPresent" title="Present slides">▶ Slides</button>
+            <button class="icon-btn" type="button" id="boardZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+            <button class="fmt-btn board-zoom" type="button" id="boardZoom" title="Reset zoom to 100%">100%</button>
+            <button class="icon-btn" type="button" id="boardZoomIn" title="Zoom in" aria-label="Zoom in">＋</button>
+            <button class="fmt-btn" type="button" id="boardFit" title="Fit every block in view">Fit</button>
+          </div>
+        </div>
+        <div class="board" id="board" tabindex="0" aria-label="Edgeless canvas">
+          <div class="board-world" id="boardWorld"></div>
+          <div class="board-empty" id="boardEmpty">
+            <strong>An edgeless canvas for blocks</strong>
+            <span>Add rich text, sticky notes, embeds, databases, linked pages, shapes and slides — drag them anywhere, pan to roam, zoom in.</span>
+          </div>
+          <div class="board-selbar" id="boardSelbar" hidden></div>
+          <div class="board-hint" id="boardHint">Drag to pan · Ctrl+wheel to zoom · double-click a card to edit</div>
+        </div>
+      </div>
     </section>
 
     <footer class="status">
@@ -762,6 +968,17 @@
   <div class="slash-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move · <kbd>Enter</kbd> select · <kbd>Esc</kbd> close</span><span id="slashCount"></span></div>
 </div>
 <input type="file" id="bodyImageInput" accept="image/*" hidden>
+<input type="file" id="boardImageInput" accept="image/*" hidden>
+<div class="pop" id="pagePop" role="menu" aria-label="Link a page"></div>
+<div class="slideshow" id="slideshow" role="dialog" aria-modal="true" aria-label="Slide presentation" hidden>
+  <div class="slideshow-stage" id="slideshowStage"></div>
+  <div class="slideshow-bar">
+    <button class="fmt-btn" type="button" id="slidePrev" title="Previous slide" aria-label="Previous slide">←</button>
+    <span class="slide-pos" id="slidePos"></span>
+    <button class="fmt-btn" type="button" id="slideNext" title="Next slide" aria-label="Next slide">→</button>
+    <button class="fmt-btn" type="button" id="slideClose" title="Close (Esc)" aria-label="Close slides">✕</button>
+  </div>
+</div>
 <script>
 (() => {
 "use strict";
@@ -775,6 +992,7 @@ const cv = $("canvas"), ctx = cv.getContext("2d", { desynchronized: true });
 const hintEl = $("hint");
 const pasteChip = $("pasteChip"), emptyHint = $("emptyHint");
 const lightbox = $("lightbox"), lightboxImg = $("lightboxImg");
+const boardEl = $("board"), worldEl = $("boardWorld"), boardEmpty = $("boardEmpty"), boardSelbar = $("boardSelbar");
 
 const COLORS = ["#1b1a17", "#b3572f", "#2f6b57", "#2b5d8a", "#8a5a2b", "#d8b26a"];
 let color = COLORS[0], brush = 2.4, erasing = false;
@@ -783,10 +1001,11 @@ let notes = [], groups = [], activeId = null;
 let undoStack = [], redoStack = [];
 let saveTimer = null, listTimer = null, dirty = false;
 let drawing = false, stroke = null, W = 0, H = 0, dpr = 1;
+let selectedId = null, editingId = null, boardDrag = null, slidePos = 0;
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const now = () => Date.now();
-const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, strokes: [], images: [], pasted: [], folds: [], created: now(), updated: now() }, extra);
+const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, strokes: [], images: [], pasted: [], folds: [], canvas: cleanCanvas(), created: now(), updated: now() }, extra);
 
 /* groups: {id, name, parent, collapsed} — a parent that vanished or a loop
    would hide the whole subtree, so both are repaired on load */
@@ -842,6 +1061,7 @@ function load() {
     images: cleanImages(n.images),
     pasted: cleanPasted(n.pasted),
     folds: Array.isArray(n.folds) ? n.folds.filter(i => Number.isInteger(i) && i >= 0) : [],
+    canvas: cleanCanvas(n.canvas),
     created: n.created || now(),
     updated: n.updated || now()
   }));
@@ -870,6 +1090,10 @@ function pruneImages() {
     let m;
     re.lastIndex = 0;
     while ((m = re.exec(String(n.body || "")))) keep.add(m[1]);
+    /* images placed on the edgeless canvas are still in use */
+    for (const it of (n.canvas && n.canvas.items) || []) {
+      if (it && it.type === "image" && it.imgId) keep.add(it.imgId);
+    }
     if (n.images.every(i => keep.has(i.id))) continue;
     for (const im of n.images) if (!keep.has(im.id)) imgPool.set(im.id, im.src);
     n.images = n.images.filter(i => keep.has(i.id));
@@ -1389,6 +1613,8 @@ function selectNote(id, opts = {}) {
   if (!n) return;
   titleEl.value = n.title;
   renderEditor(n.body, n.folds);
+  selectedId = null; editingId = null;
+  if (currentMode() === "canvas") renderBoard();
   undoStack = []; redoStack = [];
   expandFor(n.group);
   renderList();
@@ -1403,6 +1629,7 @@ function selectNote(id, opts = {}) {
 titleEl.addEventListener("input", () => {
   const n = activeNote(); if (!n) return;
   n.title = titleEl.value; touch(n); scheduleSave(); scheduleList();
+  if (currentMode() === "canvas") renderBoard();
 });
 /* one commit path for every change to the note text */
 function commitEditor() {
@@ -3391,7 +3618,7 @@ const EMOJIS = ["😀","😄","😁","😊","😍","🤩","😎","🤔","😅","
   "🔥","✨","💡","⚠️","✅","❌","📌","🎯","🚀","🧠","💻","🔒","🛠️","📝","📚","🧪",
   "🌱","☕","🎧","🎮","🎨","🏋️","🧘","🌙","⭐","❤️","💚","💙","🙌","👀","👍","👋"];
 function closePops() {
-  for (const id of ["emojiPop", "insertPop", "gmenu", "movePop", "themePop"]) {
+  for (const id of ["emojiPop", "insertPop", "gmenu", "movePop", "themePop", "pagePop"]) {
     const el = $(id);
     if (el) el.classList.remove("show");
   }
@@ -3766,7 +3993,7 @@ $("bodyImageInput").addEventListener("change", async (e) => {
   if (f) await attachToNote(f);
 });
 document.addEventListener("pointerdown", (e) => {
-  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn, #themeBtn, .note-move, .g-act")) { closePops(); slashClose(); }
+  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn, #themeBtn, .note-move, .g-act, #boardSelbar [data-selact='link'], [data-page-pick]")) { closePops(); slashClose(); }
 });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); slashClose(true); } });
 window.addEventListener("resize", closePops);
@@ -3957,16 +4184,21 @@ document.addEventListener("paste", (e) => {
 
   const edOn = document.querySelector(".editor-pane").getBoundingClientRect().width > 0;
   const cvOn = document.querySelector(".canvas-pane").getBoundingClientRect().width > 0;
+  const boardOn = document.querySelector(".board-pane").getBoundingClientRect().width > 0;
   let target = null;
-  if ((t === cv || document.activeElement === cv) && cvOn) target = "canvas";
+  if (((t && boardEl.contains(t)) || document.activeElement === boardEl) && boardOn) target = "board";
+  else if ((t === cv || document.activeElement === cv) && cvOn) target = "canvas";
   else if (((t && bodyEl.contains(t)) || document.activeElement === bodyEl) && edOn) target = "note";
+  else if (boardOn && !edOn && !cvOn) target = "board";
   else if (!edOn && cvOn) target = "canvas";
   else if (edOn) target = "note";
   else if (cvOn) target = "canvas";
   if (!target) return;
 
   e.preventDefault();
-  if (target === "note") attachToNote(file); else pasteIntoCanvas(file);
+  if (target === "board") attachBoardImage(file);
+  else if (target === "note") attachToNote(file);
+  else pasteIntoCanvas(file);
 }, true);
 
 /* dropping a file works like pasting one */
@@ -3990,6 +4222,8 @@ document.addEventListener("drop", (e) => {
       if (sel) { sel.removeAllRanges(); sel.addRange(r); }
     }
     attachToNote(file);
+  } else if (t && t.closest && t.closest(".board-pane")) {
+    attachBoardImage(file, boardWorldPointAt(e.clientX, e.clientY));
   } else if (t && t.closest && t.closest(".canvas-pane")) {
     pasteIntoCanvas(file);
   } else if (document.querySelector(".canvas-pane").getBoundingClientRect().width === 0) {
@@ -4163,6 +4397,1023 @@ $("chipX").addEventListener("click", () => {
   toast("Pasted image removed — Ctrl+Z brings it back");
 });
 
+/* ---------- edgeless canvas: blocks placed freely on an infinite board ---------- */
+const BOARD_TYPES = ["text", "sticky", "shape", "embed", "database", "page", "slide", "image"];
+const BOARD_TONES = ["yellow", "rose", "sage", "sky", "lilac"];
+const BOARD_SHAPES = ["rect", "ellipse", "diamond", "arrow", "line"];
+const BOARD_SHAPE_TONES = ["accent", "ink", "soft", "line"];
+const BOARD_DB_VIEWS = ["table", "board", "list"];
+const BOARD_STATUS = ["todo", "doing", "done"];
+const BOARD_LABELS = { text: "Text", sticky: "Sticky", shape: "Shape", embed: "Embed", database: "Database", page: "Page", slide: "Slide", image: "Image" };
+const DB_STATUS_LABEL = { todo: "To do", doing: "Doing", done: "Done" };
+const BOARD_SIZES = {
+  text: { w: 320, h: 180 }, sticky: { w: 220, h: 220 }, shape: { w: 200, h: 130 },
+  embed: { w: 360, h: 250 }, database: { w: 440, h: 300 }, page: { w: 280, h: 160 },
+  slide: { w: 380, h: 230 }, image: { w: 280, h: 180 }
+};
+
+function clampNum(v, lo, hi, d) {
+  const n = typeof v === "number" ? v : Number(v);
+  if (!isFinite(n)) return d;
+  return Math.min(hi, Math.max(lo, n));
+}
+function cleanBoardItem(raw, seen) {
+  if (!raw || typeof raw !== "object") return null;
+  const type = String(raw.type || "");
+  if (!BOARD_TYPES.includes(type)) return null;
+  let id = typeof raw.id === "string" && raw.id ? raw.id.slice(0, 80) : uid();
+  if (seen) { while (seen.has(id)) id = uid(); seen.add(id); }
+  const size = BOARD_SIZES[type] || BOARD_SIZES.text;
+  const it = {
+    id, type,
+    x: clampNum(raw.x, -100000, 100000, 0),
+    y: clampNum(raw.y, -100000, 100000, 0),
+    w: clampNum(raw.w, 80, 2400, size.w),
+    h: clampNum(raw.h, 50, 2400, size.h)
+  };
+  const str = (v, max) => String(v == null ? "" : v).slice(0, max);
+  if (type === "text") it.text = str(raw.text, 40000);
+  else if (type === "sticky") {
+    it.text = str(raw.text, 20000);
+    it.tone = BOARD_TONES.includes(raw.tone) ? raw.tone : "yellow";
+  } else if (type === "shape") {
+    it.shape = BOARD_SHAPES.includes(raw.shape) ? raw.shape : "rect";
+    it.tone = BOARD_SHAPE_TONES.includes(raw.tone) ? raw.tone : "accent";
+    it.text = str(raw.text, 400);
+  } else if (type === "embed") {
+    let u = str(raw.url, 2000).trim();
+    if (u && !/^https?:\/\//i.test(u)) {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "";
+      else u = "https://" + u;
+    }
+    it.url = u;
+  } else if (type === "database") {
+    it.title = str(raw.title, 120) || "Untitled database";
+    it.view = BOARD_DB_VIEWS.includes(raw.view) ? raw.view : "table";
+    const rows = [], rowSeen = new Set();
+    for (const r of Array.isArray(raw.rows) ? raw.rows.slice(0, 200) : []) {
+      if (!r || typeof r !== "object") continue;
+      let rid = typeof r.id === "string" && r.id ? r.id.slice(0, 80) : uid();
+      while (rowSeen.has(rid)) rid = uid();
+      rowSeen.add(rid);
+      rows.push({ id: rid, name: str(r.name, 300), status: BOARD_STATUS.includes(r.status) ? r.status : "todo" });
+    }
+    it.rows = rows;
+  } else if (type === "page") {
+    it.noteId = typeof raw.noteId === "string" ? raw.noteId.slice(0, 120) : "";
+  } else if (type === "slide") {
+    it.title = str(raw.title, 200);
+    it.body = str(raw.body, 8000);
+  } else if (type === "image") {
+    it.imgId = typeof raw.imgId === "string" ? raw.imgId.slice(0, 80) : "";
+  }
+  return it;
+}
+function cleanCanvas(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const view = src.view && typeof src.view === "object" ? src.view : {};
+  const out = {
+    items: [],
+    view: {
+      x: clampNum(view.x, -1000000, 1000000, 0),
+      y: clampNum(view.y, -1000000, 1000000, 0),
+      z: clampNum(view.z, 0.25, 2.5, 1)
+    }
+  };
+  const seen = new Set();
+  for (const r of Array.isArray(src.items) ? src.items : []) {
+    if (out.items.length >= 400) break;
+    const it = cleanBoardItem(r, seen);
+    if (it) out.items.push(it);
+  }
+  return out;
+}
+function defaultBoardItem(type) {
+  const size = BOARD_SIZES[type] || BOARD_SIZES.text;
+  const base = { id: uid(), type, x: 60, y: 60, w: size.w, h: size.h };
+  if (type === "text") base.text = "";
+  else if (type === "sticky") { base.text = ""; base.tone = "yellow"; }
+  else if (type === "shape") { base.shape = "rect"; base.tone = "accent"; base.text = ""; }
+  else if (type === "embed") base.url = "";
+  else if (type === "database") {
+    base.title = "Project queue";
+    base.view = "table";
+    base.rows = [
+      { id: uid(), name: "Collect references", status: "done" },
+      { id: uid(), name: "Draft the outline", status: "doing" },
+      { id: uid(), name: "Share for review", status: "todo" }
+    ];
+  } else if (type === "page") {
+    const other = notes.find(n => n.id !== activeId);
+    base.noteId = other ? other.id : "";
+  } else if (type === "slide") {
+    base.title = "New slide";
+    base.body = "- First point\n- Second point";
+  } else if (type === "image") base.imgId = "";
+  return base;
+}
+function makeBoardItem(type, extra) {
+  const raw = Object.assign(defaultBoardItem(type), extra || {});
+  raw.type = type;
+  return cleanBoardItem(raw);
+}
+function commitBoard() {
+  const n = activeNote(); if (!n) return;
+  touch(n); scheduleSave(); scheduleList();
+}
+function boardItemEl(id) {
+  for (const el of worldEl.children) if (el.dataset.id === id) return el;
+  return null;
+}
+function applyItemBox(el, it) {
+  el.style.width = it.w + "px";
+  el.style.height = it.h + "px";
+  el.style.transform = "translate(" + it.x + "px," + it.y + "px)";
+}
+function syncBoardView() {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const v = n.canvas.view;
+  if (worldEl) worldEl.style.transform = "translate(" + v.x + "px," + v.y + "px) scale(" + v.z + ")";
+  if (boardEl) {
+    const grid = 24 * v.z;
+    boardEl.style.backgroundSize = grid + "px " + grid + "px";
+    boardEl.style.backgroundPosition = v.x + "px " + v.y + "px";
+  }
+  const label = $("boardZoom"); if (label) label.textContent = Math.round(v.z * 100) + "%";
+  if (boardEmpty) boardEmpty.hidden = !!(n.canvas.items && n.canvas.items.length);
+}
+function boardWorldPointAt(clientX, clientY) {
+  const n = activeNote();
+  const v = n && n.canvas ? n.canvas.view : { x: 0, y: 0, z: 1 };
+  const r = boardEl.getBoundingClientRect();
+  return { cx: (clientX - r.left - v.x) / v.z, cy: (clientY - r.top - v.y) / v.z };
+}
+function renderCardRich(el, text) {
+  el.replaceChildren();
+  const raw = String(text == null ? "" : text);
+  if (!raw.trim()) return;
+  for (const line of raw.split("\n")) {
+    let m, cls = "br-p", content = line;
+    if ((m = /^(#{1,3})\s+(.*)$/.exec(line))) { cls = "br-h" + m[1].length; content = m[2]; }
+    else if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line.trim())) {
+      const d = document.createElement("div"); d.className = "br-line br-hr"; el.appendChild(d); continue;
+    }
+    else if ((m = /^[-*]\s+(.*)$/.exec(line))) { cls = "br-bullet"; content = m[1]; }
+    else if ((m = /^(\d+)[.)]\s+(.*)$/.exec(line))) { cls = "br-ol"; content = m[1] + ". " + m[2]; }
+    else if ((m = /^>\s?(.*)$/.exec(line))) { cls = "br-quote"; content = m[1]; }
+    else if ((m = /^!!!\s?(.*)$/.exec(line))) { cls = "br-hint"; content = "💡 " + m[1]; }
+    else if (/^```/.test(line)) { cls = "br-code"; }
+    const d = document.createElement("div");
+    d.className = "br-line " + cls;
+    if (content) appendInline(d, content);
+    el.appendChild(d);
+  }
+}
+function makeSvgShape(shape) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 100 100");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("class", "board-shape-svg");
+  svg.setAttribute("aria-hidden", "true");
+  const add = (tag, attrs) => {
+    const node = document.createElementNS(ns, tag);
+    for (const k of Object.keys(attrs)) node.setAttribute(k, attrs[k]);
+    svg.appendChild(node);
+    return node;
+  };
+  if (shape === "ellipse") add("ellipse", { cx: 50, cy: 50, rx: 47, ry: 47, class: "shape-fill" });
+  else if (shape === "diamond") add("polygon", { points: "50,3 97,50 50,97 3,50", class: "shape-fill" });
+  else if (shape === "line") add("line", { x1: 6, y1: 50, x2: 94, y2: 50, class: "board-shape-line" });
+  else if (shape === "arrow") {
+    add("line", { x1: 6, y1: 50, x2: 88, y2: 50, class: "board-shape-line" });
+    add("polygon", { points: "82,40 96,50 82,60", class: "shape-fill" });
+  } else add("rect", { x: 3, y: 3, width: 94, height: 94, rx: 8, class: "shape-fill" });
+  return svg;
+}
+function dbNameInput(row) {
+  const i = document.createElement("input");
+  i.className = "db-name"; i.value = row.name || ""; i.spellcheck = false;
+  i.dataset.dbName = "1"; i.dataset.rowId = row.id;
+  i.setAttribute("aria-label", "Item name");
+  return i;
+}
+function dbStatusBtn(row) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "db-status"; b.dataset.dbStatus = "1";
+  b.dataset.rowId = row.id; b.dataset.s = row.status;
+  b.textContent = DB_STATUS_LABEL[row.status] || row.status;
+  b.title = "Click to change status";
+  return b;
+}
+function dbDeleteBtn(row) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "db-del"; b.dataset.dbDel = "1"; b.dataset.rowId = row.id;
+  b.title = "Delete row"; b.setAttribute("aria-label", "Delete row"); b.textContent = "×";
+  return b;
+}
+function buildDbCard(it) {
+  const card = document.createElement("div"); card.className = "board-card board-db";
+  const head = document.createElement("div"); head.className = "board-db-head";
+  const ico = document.createElement("span"); ico.className = "board-db-ico"; ico.textContent = "▦";
+  const title = document.createElement("input");
+  title.className = "board-db-title"; title.value = it.title || "Untitled database";
+  title.dataset.dbTitle = "1"; title.spellcheck = false; title.setAttribute("aria-label", "Database title");
+  const views = document.createElement("div"); views.className = "board-db-views";
+  for (const [v, label] of [["table", "Table"], ["board", "Board"], ["list", "List"]]) {
+    const b = document.createElement("button"); b.type = "button";
+    b.dataset.dbView = v; b.textContent = label;
+    b.classList.toggle("on", it.view === v);
+    b.setAttribute("aria-pressed", String(it.view === v));
+    views.appendChild(b);
+  }
+  head.append(ico, title, views);
+  const content = document.createElement("div"); content.className = "board-db-content";
+  const rows = it.rows || [];
+  if (it.view === "board") {
+    const grid = document.createElement("div"); grid.className = "board-db-board";
+    for (const st of BOARD_STATUS) {
+      const col = document.createElement("div"); col.className = "db-col";
+      const h = document.createElement("h4");
+      const list = rows.filter(r => r.status === st);
+      h.textContent = (DB_STATUS_LABEL[st] || st) + " · " + list.length;
+      col.appendChild(h);
+      for (const row of list) {
+        const rc = document.createElement("div"); rc.className = "db-board-card";
+        rc.append(dbNameInput(row), dbStatusBtn(row), dbDeleteBtn(row));
+        col.appendChild(rc);
+      }
+      if (!list.length) {
+        const e = document.createElement("div"); e.style.fontSize = "11px"; e.style.color = "var(--faint)"; e.textContent = "Empty"; col.appendChild(e);
+      }
+      grid.appendChild(col);
+    }
+    content.appendChild(grid);
+  } else if (it.view === "list") {
+    const listEl = document.createElement("div"); listEl.className = "board-db-list";
+    for (const row of rows) {
+      const line = document.createElement("div"); line.className = "db-list-row";
+      line.append(dbStatusBtn(row), dbNameInput(row), dbDeleteBtn(row));
+      listEl.appendChild(line);
+    }
+    if (!rows.length) {
+      const e = document.createElement("div"); e.style.fontSize = "11.5px"; e.style.color = "var(--faint)"; e.textContent = "No rows yet — add one below."; listEl.appendChild(e);
+    }
+    content.appendChild(listEl);
+  } else {
+    const table = document.createElement("table");
+    const thead = document.createElement("thead"), htr = document.createElement("tr");
+    for (const t of ["Name", "Status", ""]) { const th = document.createElement("th"); th.textContent = t; htr.appendChild(th); }
+    thead.appendChild(htr); table.appendChild(thead);
+    const tbody = document.createElement("tbody");
+    for (const row of rows) {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td"); td1.appendChild(dbNameInput(row));
+      const td2 = document.createElement("td"); td2.appendChild(dbStatusBtn(row));
+      const td3 = document.createElement("td"); td3.style.width = "24px"; td3.appendChild(dbDeleteBtn(row));
+      tr.append(td1, td2, td3); tbody.appendChild(tr);
+    }
+    if (!rows.length) {
+      const tr = document.createElement("tr"), td = document.createElement("td");
+      td.colSpan = 3; td.textContent = "No rows yet — add one below.";
+      td.style.color = "var(--faint)"; td.style.fontSize = "11.5px";
+      tr.appendChild(td); tbody.appendChild(tr);
+    }
+    table.appendChild(tbody); content.appendChild(table);
+  }
+  const add = document.createElement("button");
+  add.type = "button"; add.className = "db-add"; add.dataset.dbAdd = "1"; add.textContent = "+ Add row";
+  content.appendChild(add);
+  card.append(head, content);
+  return card;
+}
+function buildBoardItemEl(it) {
+  const el = document.createElement("div");
+  el.className = "board-item";
+  el.dataset.id = it.id; el.dataset.type = it.type;
+  if (it.tone) el.dataset.tone = it.tone;
+  if (selectedId === it.id) el.classList.add("selected");
+  if (editingId === it.id) el.classList.add("editing");
+  applyItemBox(el, it);
+  const grip = document.createElement("button");
+  grip.type = "button"; grip.className = "board-grip"; grip.tabIndex = -1;
+  grip.title = "Drag to move"; grip.setAttribute("aria-label", "Drag to move"); grip.textContent = "⠿";
+  const body = document.createElement("div"); body.className = "board-body";
+  const editing = editingId === it.id;
+
+  if (it.type === "text" || it.type === "sticky") {
+    const card = document.createElement("div");
+    card.className = "board-card " + (it.type === "text" ? "board-text-card" : "board-sticky-card");
+    if (editing) {
+      const ta = document.createElement("textarea");
+      ta.className = "board-field board-textarea"; ta.dataset.field = "text";
+      ta.placeholder = it.type === "sticky" ? "Sticky note…" : "Write here…";
+      ta.spellcheck = true; ta.value = it.text || "";
+      ta.setAttribute("aria-label", it.type === "sticky" ? "Sticky note text" : "Text block");
+      card.appendChild(ta);
+    } else {
+      const rich = document.createElement("div"); rich.className = "board-rich";
+      renderCardRich(rich, it.text || "");
+      card.appendChild(rich);
+    }
+    body.appendChild(card);
+  } else if (it.type === "shape") {
+    const wrap = document.createElement("div"); wrap.className = "board-shape";
+    wrap.appendChild(makeSvgShape(it.shape));
+    if (editing) {
+      const inp = document.createElement("input");
+      inp.className = "board-field board-shape-label"; inp.dataset.field = "text";
+      inp.placeholder = "Label"; inp.value = it.text || ""; inp.spellcheck = false;
+      inp.setAttribute("aria-label", "Shape label");
+      wrap.appendChild(inp);
+    } else if (it.text) {
+      const label = document.createElement("div"); label.className = "board-shape-text";
+      renderCardRich(label, it.text);
+      wrap.appendChild(label);
+    }
+    body.appendChild(wrap);
+  } else if (it.type === "embed") {
+    const card = document.createElement("div"); card.className = "board-card board-embed-card";
+    const head = document.createElement("div"); head.className = "board-embed-head";
+    const host = document.createElement("span"); host.className = "embed-host";
+    host.textContent = it.url ? embedHost(it.url) : "Embedded page";
+    head.appendChild(host);
+    if (it.url) {
+      const open = document.createElement("a");
+      open.href = it.url; open.target = "_blank"; open.rel = "noopener noreferrer"; open.textContent = "Open ↗";
+      head.appendChild(open);
+    }
+    card.appendChild(head);
+    if (editing) {
+      const edit = document.createElement("div"); edit.className = "board-embed-edit";
+      const kind = document.createElement("div"); kind.className = "board-kind"; kind.textContent = "Embedded web page";
+      const inp = document.createElement("input");
+      inp.className = "board-field"; inp.dataset.field = "url"; inp.value = it.url || "";
+      inp.placeholder = "https://example.com"; inp.spellcheck = false;
+      inp.setAttribute("aria-label", "Embedded page URL");
+      const hint = document.createElement("div"); hint.className = "board-slide-hint";
+      hint.textContent = "Paste a URL — YouTube and Vimeo play inline.";
+      edit.append(kind, inp, hint); card.appendChild(edit);
+    } else if (/^https?:\/\//i.test(it.url || "")) {
+      const frame = document.createElement("iframe");
+      frame.className = "board-embed-frame"; frame.src = embedSrc(it.url) || it.url;
+      frame.loading = "lazy"; frame.allowFullscreen = true; frame.referrerPolicy = "no-referrer";
+      frame.setAttribute("title", "Embedded web page");
+      if (!embedSrc(it.url)) frame.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-presentation");
+      card.appendChild(frame);
+    } else {
+      const empty = document.createElement("div"); empty.className = "board-embed-empty";
+      empty.textContent = "Double-click to set a web page URL.";
+      card.appendChild(empty);
+    }
+    body.appendChild(card);
+  } else if (it.type === "database") {
+    body.appendChild(buildDbCard(it));
+  } else if (it.type === "page") {
+    const linked = it.noteId ? notes.find(n => n.id === it.noteId) : null;
+    const card = document.createElement("div"); card.className = "board-card board-page-card";
+    const kind = document.createElement("div"); kind.className = "board-kind"; kind.textContent = "Linked page";
+    const title = document.createElement("div"); title.className = "board-page-title";
+    const snip = document.createElement("div"); snip.className = "board-page-snip";
+    const foot = document.createElement("div"); foot.className = "board-page-foot";
+    if (linked) {
+      title.textContent = linked.title.trim() || "Untitled";
+      snip.textContent = snippet(linked) || "Empty note";
+      const btn = document.createElement("button"); btn.type = "button";
+      btn.className = "board-page-open"; btn.dataset.pageOpen = "1"; btn.textContent = "Open ↗";
+      btn.title = "Open this linked page";
+      foot.appendChild(btn);
+    } else {
+      title.textContent = "No page linked";
+      snip.textContent = "Choose another note in this workspace to link.";
+      const btn = document.createElement("button"); btn.type = "button";
+      btn.className = "board-page-open"; btn.dataset.pagePick = "1"; btn.textContent = "Choose page";
+      foot.appendChild(btn);
+    }
+    card.append(kind, title, snip, foot);
+    body.appendChild(card);
+  } else if (it.type === "slide") {
+    const card = document.createElement("div"); card.className = "board-card board-slide-card";
+    if (editing) {
+      const wrap = document.createElement("div"); wrap.className = "board-slide-edit";
+      const inp = document.createElement("input");
+      inp.className = "board-field"; inp.dataset.field = "title"; inp.value = it.title || "";
+      inp.placeholder = "Slide title"; inp.spellcheck = false;
+      inp.setAttribute("aria-label", "Slide title");
+      const ta = document.createElement("textarea");
+      ta.className = "board-field"; ta.dataset.field = "body"; ta.value = it.body || "";
+      ta.placeholder = "- First point\n- Second point"; ta.spellcheck = true;
+      ta.setAttribute("aria-label", "Slide body");
+      const hint = document.createElement("div"); hint.className = "board-slide-hint";
+      hint.textContent = "One bullet per line — use - for a bullet.";
+      wrap.append(inp, ta, hint); card.appendChild(wrap);
+    } else {
+      const kind = document.createElement("div"); kind.className = "board-kind"; kind.textContent = "Slide";
+      const title = document.createElement("div"); title.className = "board-slide-title";
+      if (it.title) appendInline(title, it.title);
+      const bodyEl = document.createElement("div"); bodyEl.className = "board-slide-body";
+      renderCardRich(bodyEl, it.body || "");
+      card.append(kind, title, bodyEl);
+    }
+    body.appendChild(card);
+  } else if (it.type === "image") {
+    const box = document.createElement("div"); box.className = "board-image";
+    const src = it.imgId ? srcFor(it.imgId) : "";
+    if (src) {
+      const im = document.createElement("img");
+      im.src = src; im.alt = "Canvas image"; im.draggable = false;
+      box.appendChild(im);
+    } else {
+      const sp = document.createElement("span"); sp.textContent = "Image"; box.appendChild(sp);
+    }
+    body.appendChild(box);
+  }
+
+  const resize = document.createElement("button");
+  resize.type = "button"; resize.className = "board-resize"; resize.tabIndex = -1;
+  resize.dataset.resize = "1"; resize.title = "Drag to resize"; resize.setAttribute("aria-label", "Resize block");
+  resize.textContent = "◢";
+  el.append(grip, body, resize);
+  return el;
+}
+function refreshBoardItem(id) {
+  const n = activeNote();
+  if (!n || !n.canvas) { return; }
+  const it = n.canvas.items.find(i => i.id === id);
+  const old = boardItemEl(id);
+  if (!it) { if (old) old.remove(); return; }
+  const fresh = buildBoardItemEl(it);
+  if (old && old.parentNode) old.replaceWith(fresh);
+  else worldEl.appendChild(fresh);
+}
+function renderBoard() {
+  const n = activeNote();
+  if (!n) return;
+  if (!n.canvas) n.canvas = cleanCanvas();
+  const items = n.canvas.items || [];
+  if (selectedId && !items.some(i => i.id === selectedId)) selectedId = null;
+  if (editingId && !items.some(i => i.id === editingId)) editingId = null;
+  const frag = document.createDocumentFragment();
+  for (const it of items) frag.appendChild(buildBoardItemEl(it));
+  worldEl.replaceChildren(frag);
+  if (boardEmpty) boardEmpty.hidden = items.length > 0;
+  syncBoardView();
+  renderSelbar();
+}
+function selectedBoardItem() {
+  const n = activeNote();
+  if (!n || !n.canvas || !selectedId) return null;
+  return n.canvas.items.find(i => i.id === selectedId) || null;
+}
+function selectBoardItem(id) {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const next = id && n.canvas.items.some(i => i.id === id) ? id : null;
+  selectedId = next;
+  for (const el of worldEl.children) el.classList.toggle("selected", el.dataset.id === selectedId);
+  renderSelbar();
+}
+function selDivider() {
+  const s = document.createElement("span"); s.className = "sel-div"; return s;
+}
+function selButton(label, act, title, cls) {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "sel-btn" + (cls ? " " + cls : "");
+  b.dataset.selact = act; if (title) b.title = title; b.textContent = label;
+  return b;
+}
+function renderSelbar() {
+  const bar = $("boardSelbar"); if (!bar) return;
+  const it = selectedBoardItem();
+  if (!it) { bar.hidden = true; bar.replaceChildren(); return; }
+  bar.hidden = false; bar.replaceChildren();
+  const kind = document.createElement("span");
+  kind.className = "sel-kind"; kind.textContent = BOARD_LABELS[it.type] || it.type;
+  bar.appendChild(kind);
+  if (it.type === "sticky") {
+    for (const tone of BOARD_TONES) {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "sel-swatch" + (it.tone === tone ? " on" : "");
+      b.dataset.selTone = tone; b.title = tone; b.setAttribute("aria-label", tone + " sticky");
+      b.setAttribute("aria-pressed", String(it.tone === tone));
+      bar.appendChild(b);
+    }
+    bar.appendChild(selDivider());
+  } else if (it.type === "shape") {
+    const labels = { rect: "▭ Rect", ellipse: "◯ Ellipse", diamond: "◇ Diamond", arrow: "→ Arrow", line: "╱ Line" };
+    bar.appendChild(selButton(labels[it.shape] || "Shape", "shape", "Change shape"));
+    for (const tone of BOARD_SHAPE_TONES) {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "sel-swatch" + (it.tone === tone ? " on" : "");
+      b.dataset.selTone = tone; b.title = tone; b.setAttribute("aria-label", tone + " shape");
+      b.setAttribute("aria-pressed", String(it.tone === tone));
+      bar.appendChild(b);
+    }
+    bar.appendChild(selDivider());
+  } else if (it.type === "page") {
+    bar.appendChild(selButton("Link page…", "link", "Choose a page"));
+    bar.appendChild(selDivider());
+  }
+  if (it.type === "embed") bar.appendChild(selButton("URL…", "edit", "Edit embedded URL"));
+  else if (["text", "sticky", "shape", "slide"].includes(it.type)) bar.appendChild(selButton("Edit", "edit", "Edit this block"));
+  bar.appendChild(selButton("⧉", "duplicate", "Duplicate"));
+  bar.appendChild(selButton("↑", "front", "Bring to front"));
+  bar.appendChild(selButton("↓", "back", "Send to back"));
+  bar.appendChild(selButton("✕ Delete", "delete", "Delete block", "danger"));
+}
+function focusBoardEdit() {
+  if (!editingId) return;
+  const el = boardItemEl(editingId); if (!el) return;
+  const f = el.querySelector(".board-field"); if (!f) return;
+  try { f.focus({ preventScroll: true }); } catch (_) { try { f.focus(); } catch (__) {} }
+  try { if (f.setSelectionRange) f.setSelectionRange(f.value.length, f.value.length); } catch (_) {}
+}
+function addBoardItem(type, extra, opts) {
+  const n = activeNote(); if (!n) return null;
+  if (!BOARD_TYPES.includes(type)) return null;
+  if (!n.canvas) n.canvas = cleanCanvas();
+  if (n.canvas.items.length >= 400) { toast("This canvas is full."); return null; }
+  const it = makeBoardItem(type, extra);
+  if (!it) return null;
+  const ex = extra || {};
+  if (!(typeof ex.x === "number" && isFinite(ex.x) && typeof ex.y === "number" && isFinite(ex.y))) {
+    const v = n.canvas.view;
+    const bw = boardEl.clientWidth || 900, bh = boardEl.clientHeight || 620;
+    const step = (n.canvas.items.length % 6) * 24 - 60;
+    it.x = Math.round((bw / 2 - v.x) / v.z - it.w / 2 + step);
+    it.y = Math.round((bh / 2 - v.y) / v.z - it.h / 2 + step);
+  }
+  n.canvas.items.push(it);
+  selectedId = it.id;
+  editingId = (!opts || !opts.noEdit) && ["text", "sticky", "slide"].includes(type) ? it.id : null;
+  commitBoard();
+  renderBoard();
+  if (editingId) focusBoardEdit();
+  return it;
+}
+function editBoardItem(id) {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const it = n.canvas.items.find(i => i.id === id); if (!it) return;
+  if (it.type === "page") { openLinkedPage(it); return; }
+  if (!["text", "sticky", "shape", "slide", "embed"].includes(it.type)) return;
+  selectedId = id; editingId = id;
+  renderBoard();
+  focusBoardEdit();
+}
+function deleteSelectedBoardItem() {
+  const n = activeNote(); const it = selectedBoardItem();
+  if (!n || !it) return;
+  n.canvas.items = n.canvas.items.filter(x => x.id !== it.id);
+  selectedId = null; editingId = null;
+  commitBoard(); renderBoard();
+  toast("Block removed");
+}
+function duplicateSelectedBoardItem() {
+  const n = activeNote(); const it = selectedBoardItem();
+  if (!n || !it) return;
+  const raw = Object.assign({}, it, { id: uid(), x: it.x + 26, y: it.y + 26 });
+  if (it.type === "database") raw.rows = (it.rows || []).map(r => Object.assign({}, r, { id: uid() }));
+  const copy = cleanBoardItem(raw);
+  if (!copy) return;
+  n.canvas.items.push(copy);
+  selectedId = copy.id; editingId = null;
+  commitBoard(); renderBoard();
+}
+function moveBoardItem(id, where) {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const idx = n.canvas.items.findIndex(i => i.id === id);
+  if (idx < 0) return;
+  const [it] = n.canvas.items.splice(idx, 1);
+  if (where === "front") n.canvas.items.push(it); else n.canvas.items.unshift(it);
+  selectedId = id;
+  commitBoard(); renderBoard();
+}
+function boardMinSize(it) {
+  if (it.type === "database") return { w: 260, h: 160 };
+  if (it.type === "embed") return { w: 220, h: 150 };
+  if (it.type === "slide") return { w: 220, h: 130 };
+  if (it.type === "sticky") return { w: 120, h: 120 };
+  return { w: 110, h: 60 };
+}
+function fitBoard() {
+  const n = activeNote(); if (!n) return;
+  if (!n.canvas) n.canvas = cleanCanvas();
+  const items = n.canvas.items;
+  const bw = boardEl.clientWidth || 900, bh = boardEl.clientHeight || 600;
+  if (!items.length) {
+    n.canvas.view = { x: 0, y: 0, z: 1 };
+    syncBoardView(); scheduleSave(); return;
+  }
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const it of items) {
+    minX = Math.min(minX, it.x); minY = Math.min(minY, it.y);
+    maxX = Math.max(maxX, it.x + it.w); maxY = Math.max(maxY, it.y + it.h);
+  }
+  const pad = 50, boxW = Math.max(1, maxX - minX), boxH = Math.max(1, maxY - minY);
+  const z = clampNum(Math.min((bw - pad * 2) / boxW, (bh - pad * 2) / boxH), 0.25, 1.4);
+  n.canvas.view = {
+    z,
+    x: Math.round((bw - boxW * z) / 2 - minX * z),
+    y: Math.round((bh - boxH * z) / 2 - minY * z)
+  };
+  syncBoardView(); scheduleSave();
+}
+function zoomBoardBy(factor, clientX, clientY) {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const v = n.canvas.view;
+  const r = boardEl.getBoundingClientRect();
+  const px = Number.isFinite(clientX) ? clientX - r.left : (boardEl.clientWidth || 900) / 2;
+  const py = Number.isFinite(clientY) ? clientY - r.top : (boardEl.clientHeight || 600) / 2;
+  const z = clampNum(v.z * factor, 0.25, 2.5, v.z);
+  if (Math.abs(z - v.z) < 0.0001) return;
+  v.x = px - (px - v.x) * (z / v.z);
+  v.y = py - (py - v.y) * (z / v.z);
+  v.z = z;
+  syncBoardView(); scheduleSave();
+}
+async function attachBoardImage(file, point) {
+  const n = activeNote(); if (!n) return;
+  const noteId = n.id;
+  let src;
+  try { src = await prepareImage(file); } catch (_) { toast("Couldn't read that image."); return; }
+  if (!activeNote() || activeNote().id !== noteId) return;
+  let nw = 320, nh = 200;
+  try {
+    const dims = await new Promise((res) => {
+      const im = new Image();
+      im.onload = () => res({ w: im.naturalWidth || 320, h: im.naturalHeight || 200 });
+      im.onerror = () => res({ w: 320, h: 200 });
+      im.src = src;
+    });
+    nw = dims.w; nh = dims.h;
+  } catch (_) {}
+  if (!activeNote() || activeNote().id !== noteId) return;
+  const s = Math.min(320 / nw, 260 / nh, 1);
+  const w = Math.max(120, Math.round(nw * s)), h = Math.max(80, Math.round(nh * s));
+  const id = uid();
+  n.images.push({ id, src });
+  imgPool.set(id, src);
+  const extra = { imgId: id, w, h };
+  if (point && isFinite(point.cx) && isFinite(point.cy)) {
+    extra.x = Math.round(point.cx - w / 2);
+    extra.y = Math.round(point.cy - h / 2);
+  }
+  addBoardItem("image", extra, { noEdit: true });
+  toast("Image added to the canvas");
+}
+function openLinkedPage(item) {
+  if (!item || item.type !== "page") return;
+  if (!item.noteId || !notes.some(n => n.id === item.noteId)) {
+    toast("This card isn't linked to a page yet.");
+    return;
+  }
+  if (item.noteId === activeId) { toast("You're already on that page"); return; }
+  selectNote(item.noteId);
+}
+function openPagePicker(anchor, itemId) {
+  const pop = $("pagePop"); if (!pop) return;
+  pop.replaceChildren();
+  const title = document.createElement("div"); title.className = "pop-title"; title.textContent = "Link a page";
+  pop.appendChild(title);
+  const ordered = notes.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  for (const n of ordered) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "pop-item";
+    const ico = document.createElement("span"); ico.className = "ico"; ico.textContent = n.id === activeId ? "●" : "↗";
+    const nm = document.createElement("span"); nm.textContent = n.title.trim() || "Untitled";
+    b.append(ico, nm);
+    b.addEventListener("click", () => {
+      const cur = activeNote(); const it = cur && cur.canvas ? cur.canvas.items.find(i => i.id === itemId) : null;
+      if (it) { it.noteId = n.id; commitBoard(); renderBoard(); }
+      closePops();
+    });
+    pop.appendChild(b);
+  }
+  const curNote = activeNote();
+  const curIt = curNote && curNote.canvas ? curNote.canvas.items.find(i => i.id === itemId) : null;
+  if (curIt && curIt.noteId) {
+    const un = document.createElement("button");
+    un.type = "button"; un.className = "pop-item";
+    const ico = document.createElement("span"); ico.className = "ico"; ico.textContent = "∅";
+    const nm = document.createElement("span"); nm.textContent = "Unlink page";
+    un.append(ico, nm);
+    un.addEventListener("click", () => {
+      const cur = activeNote(); const it = cur && cur.canvas ? cur.canvas.items.find(i => i.id === itemId) : null;
+      if (it) { it.noteId = ""; commitBoard(); renderBoard(); }
+      closePops();
+    });
+    pop.appendChild(un);
+  }
+  openPop(pop, anchor);
+}
+function slideItems() {
+  const n = activeNote();
+  return n && n.canvas && Array.isArray(n.canvas.items) ? n.canvas.items.filter(i => i.type === "slide") : [];
+}
+function openSlides() {
+  const list = slideItems();
+  if (!list.length) { toast("Add a slide block to present"); return; }
+  slidePos = 0;
+  const show = $("slideshow");
+  if (!show) return;
+  show.hidden = false;
+  renderSlideShow();
+  try { $("slideClose").focus({ preventScroll: true }); } catch (_) {}
+}
+function closeSlides() {
+  const show = $("slideshow"); if (show) show.hidden = true;
+}
+function stepSlides(delta) {
+  const list = slideItems();
+  if (!list.length) { closeSlides(); return; }
+  slidePos = Math.max(0, Math.min(list.length - 1, slidePos + delta));
+  renderSlideShow();
+}
+function renderSlideShow() {
+  const list = slideItems();
+  if (!list.length) { closeSlides(); return; }
+  slidePos = Math.max(0, Math.min(list.length - 1, slidePos));
+  const it = list[slidePos];
+  const stage = $("slideshowStage"); if (!stage) return;
+  stage.replaceChildren();
+  const frame = document.createElement("div"); frame.className = "slide-frame";
+  const title = document.createElement("div"); title.className = "slide-frame-title";
+  if (it.title) appendInline(title, it.title); else title.textContent = "Untitled slide";
+  const body = document.createElement("div"); body.className = "slide-frame-body";
+  renderCardRich(body, it.body || "");
+  frame.append(title, body); stage.appendChild(frame);
+  const pos = $("slidePos"); if (pos) pos.textContent = (slidePos + 1) + " / " + list.length;
+  const prev = $("slidePrev"), next = $("slideNext");
+  if (prev) prev.disabled = slidePos === 0;
+  if (next) next.disabled = slidePos === list.length - 1;
+}
+
+/* pointer interactions: pan the board, drag/resize blocks */
+boardEl.addEventListener("pointerdown", (e) => {
+  if (e.button !== undefined && e.button !== 0) return;
+  if (e.target.closest && e.target.closest(".board-selbar")) return;
+  try { boardEl.focus({ preventScroll: true }); } catch (_) {}
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const itemEl = e.target.closest ? e.target.closest(".board-item") : null;
+  if (!itemEl) {
+    if (selectedId) selectBoardItem(null);
+    if (editingId) { const oldId = editingId; editingId = null; refreshBoardItem(oldId); }
+    const v = n.canvas.view;
+    boardDrag = { kind: "pan", pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, origX: v.x, origY: v.y, moved: false };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
+    return;
+  }
+  const id = itemEl.dataset.id;
+  const item = n.canvas.items.find(i => i.id === id);
+  if (!item) return;
+  const target = e.target;
+  const resizeHit = target.closest(".board-resize");
+  const gripHit = target.closest(".board-grip");
+  const interactive = target.closest("button, a, input, textarea, select, iframe, .board-field") && !resizeHit && !gripHit;
+  const dbHit = item.type === "database" && target.closest(".board-db");
+  const frameHit = item.type === "embed" && target.closest(".board-embed-frame");
+  if (editingId && editingId !== id) {
+    const oldId = editingId; editingId = null; refreshBoardItem(oldId);
+  }
+  selectBoardItem(id);
+  if (resizeHit) {
+    e.preventDefault(); e.stopPropagation();
+    const min = boardMinSize(item);
+    boardDrag = { kind: "resize", id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, origW: item.w, origH: item.h, minW: min.w, minH: min.h };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
+    return;
+  }
+  if (interactive || dbHit || frameHit) return;
+  if (gripHit) e.preventDefault();
+  boardDrag = { kind: "item-pending", id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, origX: item.x, origY: item.y };
+  try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
+});
+boardEl.addEventListener("pointermove", (e) => {
+  if (!boardDrag || e.pointerId !== boardDrag.pointerId) return;
+  const n = activeNote(); if (!n || !n.canvas) return;
+  if (boardDrag.kind === "pan") {
+    const dx = e.clientX - boardDrag.startX, dy = e.clientY - boardDrag.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 2) boardDrag.moved = true;
+    n.canvas.view.x = boardDrag.origX + dx;
+    n.canvas.view.y = boardDrag.origY + dy;
+    syncBoardView();
+    return;
+  }
+  if (boardDrag.kind === "item-pending") {
+    const dx = e.clientX - boardDrag.startX, dy = e.clientY - boardDrag.startY;
+    if (Math.hypot(dx, dy) < 3) return;
+    boardDrag.kind = "item";
+    const el = boardItemEl(boardDrag.id);
+    if (el) el.classList.add("dragging");
+  }
+  const item = n.canvas.items.find(i => i.id === boardDrag.id);
+  if (!item) return;
+  const v = n.canvas.view;
+  const dx = (e.clientX - boardDrag.startX) / v.z;
+  const dy = (e.clientY - boardDrag.startY) / v.z;
+  const el = boardItemEl(boardDrag.id);
+  if (boardDrag.kind === "item") {
+    item.x = Math.round(boardDrag.origX + dx);
+    item.y = Math.round(boardDrag.origY + dy);
+    if (el) applyItemBox(el, item);
+  } else if (boardDrag.kind === "resize") {
+    item.w = Math.max(boardDrag.minW, Math.round(boardDrag.origW + dx));
+    item.h = Math.max(boardDrag.minH, Math.round(boardDrag.origH + dy));
+    if (el) applyItemBox(el, item);
+  }
+  e.preventDefault();
+});
+function endBoardDrag(e) {
+  if (!boardDrag || (e && e.pointerId !== boardDrag.pointerId)) return;
+  const d = boardDrag; boardDrag = null;
+  try { if (e && boardEl.hasPointerCapture && boardEl.hasPointerCapture(e.pointerId)) boardEl.releasePointerCapture(e.pointerId); } catch (_) {}
+  if (d.kind === "pan") {
+    if (d.moved) scheduleSave();
+    return;
+  }
+  const el = boardItemEl(d.id);
+  if (el) el.classList.remove("dragging");
+  if (d.kind === "item" || d.kind === "resize") commitBoard();
+}
+boardEl.addEventListener("pointerup", endBoardDrag);
+boardEl.addEventListener("pointercancel", endBoardDrag);
+
+boardEl.addEventListener("wheel", (e) => {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  if (e.target.closest && e.target.closest(".board-selbar")) return;
+  const sc = e.target.closest && e.target.closest(".board-db-content, textarea, .board-text-card, .board-sticky-card");
+  if (sc && sc.scrollHeight > sc.clientHeight + 1 && Math.abs(e.deltaY) > 0 && !e.ctrlKey && !e.metaKey) return;
+  if (e.ctrlKey || e.metaKey) {
+    e.preventDefault();
+    zoomBoardBy(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+  } else {
+    e.preventDefault();
+    const v = n.canvas.view;
+    const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+    const dy = e.shiftKey && !e.deltaX ? 0 : e.deltaY;
+    v.x -= dx; v.y -= dy;
+    syncBoardView(); scheduleSave();
+  }
+}, { passive: false });
+
+worldEl.addEventListener("input", (e) => {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const t = e.target;
+  const itemEl = t.closest ? t.closest(".board-item") : null;
+  if (!itemEl) return;
+  const item = n.canvas.items.find(i => i.id === itemEl.dataset.id);
+  if (!item) return;
+  if (t.classList && t.classList.contains("board-field")) {
+    const field = t.dataset.field;
+    if (item.type === "slide") {
+      if (field === "title") item.title = t.value;
+      else if (field === "body") item.body = t.value;
+    } else if (item.type === "embed") {
+      if (field === "url") item.url = t.value;
+    } else if (field === "text") item.text = t.value;
+    commitBoard();
+    return;
+  }
+  if (t.dataset && t.dataset.dbTitle !== undefined) { item.title = t.value; commitBoard(); return; }
+  if (t.dataset && t.dataset.dbName !== undefined) {
+    const row = (item.rows || []).find(r => r.id === t.dataset.rowId);
+    if (row) row.name = t.value;
+    commitBoard();
+  }
+});
+worldEl.addEventListener("focusout", (e) => {
+  const t = e.target;
+  if (!(t && t.classList && t.classList.contains("board-field"))) return;
+  const itemEl = t.closest(".board-item");
+  if (!itemEl) return;
+  if (e.relatedTarget && itemEl.contains(e.relatedTarget)) return;
+  if (editingId !== itemEl.dataset.id) return;
+  const id = editingId;
+  const n = activeNote();
+  const item = n && n.canvas ? n.canvas.items.find(i => i.id === id) : null;
+  if (item && item.type === "embed") {
+    let u = String(item.url || "").trim();
+    if (u && !/^https?:\/\//i.test(u)) {
+      if (/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "";
+      else u = "https://" + u;
+    }
+    item.url = u;
+    commitBoard();
+  }
+  editingId = null;
+  refreshBoardItem(id);
+});
+worldEl.addEventListener("keydown", (e) => {
+  const itemEl = e.target.closest ? e.target.closest(".board-item") : null;
+  if (!itemEl || !editingId || editingId !== itemEl.dataset.id) return;
+  if (e.key === "Escape") {
+    e.preventDefault(); e.stopPropagation();
+    const id = editingId; editingId = null; refreshBoardItem(id);
+    try { boardEl.focus({ preventScroll: true }); } catch (_) {}
+  } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+    e.preventDefault(); if (e.target.blur) e.target.blur();
+  }
+});
+worldEl.addEventListener("click", (e) => {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const itemEl = e.target.closest ? e.target.closest(".board-item") : null;
+  if (!itemEl) return;
+  const item = n.canvas.items.find(i => i.id === itemEl.dataset.id);
+  if (!item) return;
+  const a = e.target.closest("a");
+  if (a && a.getAttribute("href")) {
+    e.preventDefault(); window.open(a.getAttribute("href"), "_blank", "noopener,noreferrer"); return;
+  }
+  if (e.target.closest("[data-page-open]")) { openLinkedPage(item); return; }
+  const pick = e.target.closest("[data-page-pick]");
+  if (pick) { openPagePicker(pick, item.id); return; }
+  if (item.type === "database") {
+    const viewBtn = e.target.closest("[data-db-view]");
+    if (viewBtn) { item.view = viewBtn.dataset.dbView; commitBoard(); renderBoard(); return; }
+    const addBtn = e.target.closest("[data-db-add]");
+    if (addBtn) {
+      item.rows.push({ id: uid(), name: "New item", status: "todo" });
+      commitBoard(); renderBoard(); return;
+    }
+    const statusBtn = e.target.closest("[data-db-status]");
+    if (statusBtn) {
+      const row = item.rows.find(r => r.id === statusBtn.dataset.rowId);
+      if (row) {
+        row.status = BOARD_STATUS[(BOARD_STATUS.indexOf(row.status) + 1) % BOARD_STATUS.length];
+        commitBoard(); renderBoard();
+      }
+      return;
+    }
+    const delBtn = e.target.closest("[data-db-del]");
+    if (delBtn) {
+      item.rows = item.rows.filter(r => r.id !== delBtn.dataset.rowId);
+      commitBoard(); renderBoard(); return;
+    }
+  }
+});
+worldEl.addEventListener("dblclick", (e) => {
+  const itemEl = e.target.closest ? e.target.closest(".board-item") : null;
+  if (!itemEl) return;
+  if (e.target.closest("a, button, input, textarea, select, iframe, .board-field")) return;
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const item = n.canvas.items.find(i => i.id === itemEl.dataset.id);
+  if (!item) return;
+  if (item.type === "page") { openLinkedPage(item); return; }
+  if (item.type === "image") {
+    const src = item.imgId ? srcFor(item.imgId) : "";
+    if (src) openLightbox(src);
+    return;
+  }
+  if (["text", "sticky", "shape", "slide", "embed"].includes(item.type)) editBoardItem(item.id);
+});
+
+$("boardTools").addEventListener("click", (e) => {
+  const add = e.target.closest("[data-add]");
+  if (add) {
+    if (add.dataset.add === "image") { $("boardImageInput").click(); return; }
+    addBoardItem(add.dataset.add);
+  }
+});
+$("boardPresent").addEventListener("click", openSlides);
+$("boardZoomIn").addEventListener("click", () => zoomBoardBy(1.2));
+$("boardZoomOut").addEventListener("click", () => zoomBoardBy(1 / 1.2));
+$("boardZoom").addEventListener("click", () => {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const r = boardEl.getBoundingClientRect();
+  zoomBoardBy(1 / n.canvas.view.z, r.left + (boardEl.clientWidth || 900) / 2, r.top + (boardEl.clientHeight || 600) / 2);
+});
+$("boardFit").addEventListener("click", fitBoard);
+$("boardImageInput").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (f) await attachBoardImage(f);
+});
+$("boardSelbar").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const it = selectedBoardItem(); if (!it) return;
+  const tone = b.dataset.selTone;
+  if (tone) {
+    if (it.type === "sticky" && BOARD_TONES.includes(tone)) it.tone = tone;
+    else if (it.type === "shape" && BOARD_SHAPE_TONES.includes(tone)) it.tone = tone;
+    else return;
+    commitBoard(); renderBoard(); return;
+  }
+  const act = b.dataset.selact;
+  if (act === "edit") editBoardItem(it.id);
+  else if (act === "shape") {
+    const i = BOARD_SHAPES.indexOf(it.shape);
+    it.shape = BOARD_SHAPES[(i + 1) % BOARD_SHAPES.length];
+    commitBoard(); renderBoard();
+  }
+  else if (act === "link") openPagePicker(b, it.id);
+  else if (act === "duplicate") duplicateSelectedBoardItem();
+  else if (act === "front") moveBoardItem(it.id, "front");
+  else if (act === "back") moveBoardItem(it.id, "back");
+  else if (act === "delete") deleteSelectedBoardItem();
+});
+$("slidePrev").addEventListener("click", () => stepSlides(-1));
+$("slideNext").addEventListener("click", () => stepSlides(1));
+$("slideClose").addEventListener("click", closeSlides);
+
 /* ---------- actions ---------- */
 function newNote(groupId) {
   commitEditor();  /* flush the note we are leaving before starting a clean slate */
@@ -4173,9 +5424,11 @@ function newNote(groupId) {
   activeId = n.id;
   rememberOpen(n.id);
   titleEl.value = ""; renderEditor("");
+  selectedId = null; editingId = null;
   undoStack = []; redoStack = [];
   if (gid) expandFor(gid);
   renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
+  if (currentMode() === "canvas") renderBoard();
   closeDrawer();
   titleEl.focus();
   scheduleSave();
@@ -4254,15 +5507,27 @@ function parseSlateFile(data) {
       collapsed: false
     });
   }
+  /* imported notes always get fresh ids; remember the mapping so page
+     blocks on a canvas can relink to their imported notes */
+  const noteMap = new Map();
+  for (const n of incoming) {
+    if (n && typeof n === "object" && typeof n.id === "string" && n.id) noteMap.set(n.id, uid());
+  }
   const notesOut = [];
   for (const n of incoming) {
     if (!n || typeof n !== "object") continue;
+    const canvas = cleanCanvas(n.canvas);
+    for (const it of canvas.items) {
+      if (it.type === "page" && it.noteId) it.noteId = noteMap.get(it.noteId) || "";
+    }
     notesOut.push({
-      id: uid(), title: String(n.title || ""), body: String(n.body || ""),
+      id: (typeof n.id === "string" && noteMap.get(n.id)) || uid(),
+      title: String(n.title || ""), body: String(n.body || ""),
       group: n.group && idMap.has(n.group) ? idMap.get(n.group) : null,
       strokes: Array.isArray(n.strokes) ? n.strokes : [],
       images: cleanImages(n.images), pasted: cleanPasted(n.pasted),
       folds: Array.isArray(n.folds) ? n.folds.filter(i => Number.isInteger(i) && i >= 0) : [],
+      canvas,
       created: n.created || now(), updated: n.updated || now()
     });
   }
@@ -4279,11 +5544,13 @@ function replaceSlate(workspace) {
   imgPool.clear();
   persist();
   undoStack = []; redoStack = [];
+  selectedId = null; editingId = null;
   titleEl.value = activeNote().title;
   renderEditor(activeNote().body, activeNote().folds);
   searchEl.value = "";
   closeDrawer();
   renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
+  if (currentMode() === "canvas") renderBoard();
 }
 
 $("newSlateBtn").addEventListener("click", () => {
@@ -5284,7 +6551,7 @@ function unb64url(str) {
   return out;
 }
 async function packNote(n) {
-  const payload = JSON.stringify({ t: n.title, b: n.body, s: n.strokes, i: cleanImages(n.images), p: cleanPasted(n.pasted) });
+  const payload = JSON.stringify({ t: n.title, b: n.body, s: n.strokes, i: cleanImages(n.images), p: cleanPasted(n.pasted), c: cleanCanvas(n.canvas), id: n.id });
   if (!("CompressionStream" in window)) return "raw." + b64url(new TextEncoder().encode(payload));
   const stream = new Blob([payload]).stream().pipeThrough(new CompressionStream("deflate-raw"));
   const buf = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -5305,7 +6572,9 @@ async function unpackNote(token) {
   return {
     title: String(d.t || ""), body: String(d.b || ""),
     strokes: Array.isArray(d.s) ? d.s : [],
-    images: cleanImages(d.i), pasted: cleanPasted(d.p)
+    images: cleanImages(d.i), pasted: cleanPasted(d.p),
+    canvas: cleanCanvas(d.c),
+    oldId: typeof d.id === "string" ? d.id : ""
   };
 }
 
@@ -5331,13 +6600,19 @@ async function importFromHash() {
   if (!h.startsWith("#n=")) return;
   try {
     const d = await unpackNote(h.slice(3));
-    const n = blankNote({ title: d.title, body: d.body, strokes: d.strokes, images: d.images, pasted: d.pasted });
+    const n = blankNote({ title: d.title, body: d.body, strokes: d.strokes, images: d.images, pasted: d.pasted, canvas: d.canvas });
+    if (d.oldId) for (const it of n.canvas.items) {
+      if (it.type === "page" && it.noteId === d.oldId) it.noteId = n.id;
+    }
     notes.unshift(n);
     activeId = n.id;
     rememberOpen(n.id);
     persist();
     history.replaceState(null, "", location.pathname + location.search);
     titleEl.value = n.title; renderEditor(n.body);
+    selectedId = null; editingId = null;
+    renderList();
+    if (currentMode() === "canvas") renderBoard();
     toast("Note imported from link");
   } catch (e) {
     toast("That link couldn't be read.");
@@ -5433,23 +6708,32 @@ $("themePop").addEventListener("click", (e) => {
   if (t) applyTheme(t.dataset.themeSet);
 });
 
+function currentMode() {
+  return app.getAttribute("data-mode") || "split";
+}
 function applyMode(m) {
+  if (!["write", "split", "draw", "canvas"].includes(m)) m = "split";
   const effective = (m === "split" && window.innerWidth <= 940) ? "write" : m;
   app.setAttribute("data-mode", effective);
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === effective));
   const tg = $("modeToggle");
   if (tg) {
-    const drawing = effective === "draw";
-    tg.textContent = drawing ? "¶" : "✎";
-    tg.title = drawing ? "Back to writing" : "Draw";
+    if (effective === "draw") { tg.textContent = "▦"; tg.title = "Canvas"; }
+    else if (effective === "canvas") { tg.textContent = "¶"; tg.title = "Write"; }
+    else { tg.textContent = "✎"; tg.title = "Draw"; }
     tg.setAttribute("aria-label", tg.title);
   }
   localStorage.setItem(LS_MODE, m);
+  if (effective === "canvas") {
+    renderBoard();
+    requestAnimationFrame(() => { syncBoardView(); });
+  }
   requestAnimationFrame(fitCanvas);
 }
-/* phones get one button instead of Write/Split/Draw */
+/* phones cycle Write → Draw → Canvas, desktop shows all four buttons */
 $("modeToggle").addEventListener("click", () => {
-  applyMode(app.getAttribute("data-mode") === "draw" ? "write" : "draw");
+  const m = currentMode();
+  applyMode(m === "write" ? "draw" : m === "draw" ? "canvas" : "write");
 });
 $("modeSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-mode]");
@@ -5489,10 +6773,34 @@ $("sideBtn").addEventListener("click", () => setSideCollapsed(!app.classList.con
 document.addEventListener("keydown", (e) => {
   const mod = e.metaKey || e.ctrlKey;
   const k = e.key.toLowerCase();
+  /* slide presentation keys win while it is open */
+  const show = $("slideshow");
+  if (show && !show.hidden) {
+    if (e.key === "Escape") { e.preventDefault(); closeSlides(); return; }
+    if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && e.target === document.body)) {
+      e.preventDefault(); stepSlides(1); return;
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp" || e.key === "PageUp") {
+      e.preventDefault(); stepSlides(-1); return;
+    }
+  }
+  /* edgeless canvas keys: delete / duplicate / deselect when not typing */
+  const boardField = e.target && e.target.closest && e.target.closest(".board-field, input, textarea, select, [contenteditable='true']");
+  if (currentMode() === "canvas" && !boardField) {
+    if (e.key === "Escape") {
+      if (selectedId || editingId) { e.preventDefault(); editingId = null; selectedId = null; renderBoard(); return; }
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && selectedId && !mod) {
+      e.preventDefault(); deleteSelectedBoardItem(); return;
+    }
+    if (mod && k === "d" && selectedId) {
+      e.preventDefault(); duplicateSelectedBoardItem(); return;
+    }
+  }
   if (mod && k === "n") { e.preventDefault(); newNote(); }
   else if (mod && k === "k") { e.preventDefault(); searchEl.focus(); searchEl.select(); }
   else if (mod && k === "s") { e.preventDefault(); saveNow(); toast("Saved"); }
-  else if (mod && k === "z" && document.activeElement !== bodyEl && document.activeElement !== titleEl) {
+  else if (mod && k === "z" && currentMode() !== "canvas" && document.activeElement !== bodyEl && document.activeElement !== titleEl) {
     e.preventDefault();
     if (e.shiftKey) redo(); else undo();
   }
@@ -5598,7 +6906,8 @@ renderEditor(activeNote().body, activeNote().folds);
 renderList();
 updateCounts();
 renderPasteChip();
-requestAnimationFrame(() => { fitCanvas(); syncTools(); });
+if (currentMode() === "canvas") renderBoard();
+requestAnimationFrame(() => { fitCanvas(); syncTools(); syncBoardView(); });
 importFromHash().finally(() => {
   renderList(); renderPasteChip(); fitCanvas();
   handleLaunchAction();

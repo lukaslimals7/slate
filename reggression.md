@@ -3,9 +3,9 @@
 This file is the regression inventory for Slate. It lists every automated test in
 `tests/`, how to run the suites, and the latest recorded result.
 
-Last full run: **2026-12-16**
+Last full run: **2026-12-17**
 
-Result: **all 17 suites green, 0 failures** (16 browser suites + launcher).
+Result: **all 18 suites green, 0 failures** (17 browser suites + launcher).
 
 ## At a glance
 
@@ -28,6 +28,7 @@ Result: **all 17 suites green, 0 failures** (16 browser suites + launcher).
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
 | `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
 | `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text, and fenced markdown documents render as markdown | 15 | **15 / 15 passed** |
+| `tests/canvas_suite.py` | edgeless canvas: every block type, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 27 | **27 / 27 passed** |
 
 ## How to run
 
@@ -62,6 +63,7 @@ exec(open('/home/lukas/Desktop/apps/slate/tests/export_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/perf_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/mem_suite.py').read())
 exec(open('/home/lukas/Desktop/apps/slate/tests/code_reload_suite.py').read())
+exec(open('/home/lukas/Desktop/apps/slate/tests/canvas_suite.py').read())
 ```
 
 The launcher suite is pure Python and needs no browser:
@@ -74,7 +76,7 @@ Ports used by the suites:
 
 | Port | Suites |
 | ---: | --- |
-| `18768` | `smoke_suite.py`, `notes_suite.py`, `workspace_suite.py`, `paste_suite.py`, `paste_undo_suite.py`, `code_reload_suite.py` |
+| `18768` | `smoke_suite.py`, `notes_suite.py`, `workspace_suite.py`, `paste_suite.py`, `paste_undo_suite.py`, `code_reload_suite.py`, `canvas_suite.py` |
 | `18769` | `code_select_suite.py`, `undo_suite.py`, `blocks_suite.py`, `divider_suite.py`, `inline_suite.py`, `slash_suite.py`, `export_suite.py` |
 | `18774` | `groups_suite.py` |
 | `18776` | `perf_suite.py`, `mem_suite.py` |
@@ -485,3 +487,52 @@ repaired when opened.
 - [x] stored document wrapper renders as markdown
 - [x] repaired note saves without the wrapper
 - [x] repaired note survives another reload
+
+### `tests/canvas_suite.py` — 27 / 27 passed
+
+Edgeless canvas regression suite. A note's canvas is stored separately from its text
+in `note.canvas = { items, view }` and loaded through `cleanCanvas()`, which drops
+unknown blocks, rejects non-http(s) embed URLs, deduplicates ids, defaults bad tones
+and clamps sizes and zoom. The suite drives every block type through real DOM events:
+adding, editing, markdown rendering, tones, shape cycling, embeds, database views and
+row edits, linked page cards (including title refresh, relinking, unlinking and
+jumping), slide editing and keyboard navigation, pointer dragging/resizing with the
+3 px drag threshold and minimum sizes, board panning, wheel pan/zoom around the
+pointer, zoom buttons, Fit, selection-bar duplicate/reorder/delete and Ctrl+D / Delete
+/ Esc shortcuts, mode-toggle cycling, image insertion surviving `pruneImages()`, and
+the guard that keeps Ctrl+Z in canvas mode from undoing ink or editor history.
+
+It then reloads the page and compares the saved canvas, view and note content, checks
+every block renders again with its linked page and image intact, confirms note
+exports remain body-only, captures Export all to verify the canvas is in the JSON,
+opens a save via the real file input to verify fresh note ids and remapped page links
+(both directions), loads a legacy note with no canvas field, and round-trips a share
+link carrying the canvas with a self-linked page block remapped to the imported note.
+
+- [x] canvas mode shows the board and hides the editor
+- [x] text block is added, edited as rich text, and leaves the note body alone
+- [x] sticky notes render markdown, switch tones, and reopen on double-click / Esc
+- [x] shapes cycle geometry, take tones, and edit labels
+- [x] embed card takes a URL, normalizes it, and shows an inline frame
+- [x] database supports table, board and list views plus row edits
+- [x] linked page cards show the page, refresh with its title, relink and jump
+- [x] slides edit their title/body and present with buttons and keyboard
+- [x] dragging moves blocks past a threshold and resizing respects minimums
+- [x] panning, wheel zoom around the pointer, zoom buttons and Fit work
+- [x] selection bar duplicates, reorders, deletes, and keyboard shortcuts work
+- [x] canvas editing keeps the note editor and ink undo stacks untouched
+- [x] mode toggle cycles write -> draw -> canvas -> write
+- [x] an image can be added to the canvas and stays out of the note body
+- [x] cleanCanvas drops broken blocks and clamps hostile values
+- [x] canvas mode, active note, blocks and view survive reload
+- [x] all block types render after reload, including linked page and image
+- [x] note exports stay based on the note body, not canvas blocks
+- [x] Export all writes the whole canvas inside the save file
+- [x] opening an exported save imports the canvas and fresh note ids
+- [x] opening another note keeps its own remapped page link working
+- [x] legacy note without canvas opens in canvas mode with an empty board
+- [x] legacy note can add blocks and Fit on an empty board resets the view
+- [x] legacy body still shows in Write mode
+- [x] share prep builds a canvas note with text, slide, image and a self-linked page
+- [x] share link carries canvas blocks, title and body into a fresh workspace
+- [x] self-linked page block is remapped to the imported note
