@@ -34,11 +34,13 @@ window.__slate = {
   cleanCanvas, renderBoard, addBoardItem, editBoardItem, selectedBoardItem,
   deleteSelectedBoardItem, duplicateSelectedBoardItem, moveBoardItem, fitBoard,
   zoomBoardBy, openSlides, closeSlides, stepSlides, slideItems, attachBoardImage,
+  addBoardLink, selectBoardLink, selectedBoardLink, deleteSelectedBoardLink,
+  setBoardLinkMode, boardItemAtWorld, cleanBoardLinks,
   applyMode, currentMode,
   packNote, unpackNote,
   boardState: () => { const n = activeNote(); return n && n.canvas ? JSON.parse(JSON.stringify(n.canvas)) : null; },
-  boardUi: () => ({ selectedId, editingId, slidePos, slideshowOpen: !$("slideshow").hidden }),
-  __testReset: () => { boardInk = null; boardPen = false; boardDraw.color = COLORS[0]; boardDraw.size = 2.4; boardDraw.erase = false; if (boardEl) boardEl.classList.remove("ink-on"); renderInkTools(); groups = []; notes = notes.slice(0, 1).map(n => { Object.assign(n, { group: null }); n.canvas = cleanCanvas(); return n; }); activeId = notes[0].id; selectedId = null; editingId = null; renderList(); if (currentMode() === "canvas") renderBoard(); },
+  boardUi: () => ({ selectedId, editingId, selectedLinkId, boardLinkMode, boardLinkPick, boardLinkDragging: !!boardLinkDrag, slidePos, slideshowOpen: !$("slideshow").hidden }),
+  __testReset: () => { boardInk = null; boardPen = false; boardLinkDrag = null; boardLinkMode = false; boardLinkPick = null; selectedLinkId = null; boardLinkClickBlocked = false; boardDraw.color = COLORS[0]; boardDraw.size = 2.4; boardDraw.erase = false; if (boardEl) boardEl.classList.remove("ink-on", "link-on", "link-dragging"); const lbtn = $("boardLink"); if (lbtn) { lbtn.classList.remove("on"); lbtn.setAttribute("aria-pressed", "false"); } const bhint = $("boardHint"); if (bhint) bhint.textContent = BOARD_HINT_DEFAULT; document.querySelectorAll(".board-item.link-source, .board-item.link-target").forEach(el => el.classList.remove("link-source", "link-target")); renderInkTools(); groups = []; notes = notes.slice(0, 1).map(n => { Object.assign(n, { group: null }); n.canvas = cleanCanvas(); return n; }); activeId = notes[0].id; selectedId = null; editingId = null; renderList(); if (currentMode() === "canvas") renderBoard(); },
   getEditorHistory: () => ({ undo: editorUndo.length, redo: editorRedo.length, pasting, undoBytes: Math.round(editorUndoBytes() / 1048576), undoLimit: UNDO_LIMIT, undoBudget: UNDO_BYTE_BUDGET }),
   /* the real paste path, with the same batching flags, so measurements reflect it */
   pasteTest: (text, literal) => { pasting = true; try {

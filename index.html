@@ -609,6 +609,24 @@
   .board-item .note-img{max-width:100%; max-height:180px; display:inline-block; vertical-align:bottom; border-radius:6px; border:1px solid var(--line); cursor:zoom-in}
   .board-selbar{position:absolute; left:50%; bottom:34px; transform:translateX(-50%); z-index:10; display:flex; align-items:center; gap:4px; padding:5px 7px; background:var(--panel); border:1px solid var(--line); border-radius:11px; box-shadow:var(--shadow); max-width:calc(100% - 20px); flex-wrap:wrap; justify-content:center}
   .board-selbar[hidden]{display:none}
+  /* links between blocks: curved connectors drawn below every card */
+  .board-edges{position:absolute; left:0; top:0; width:1px; height:1px; overflow:visible; pointer-events:none}
+  .board-link{--link-color:var(--accent)}
+  .board-link .link-line{fill:none; stroke:var(--link-color); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vector-effect:non-scaling-stroke; pointer-events:none}
+  .board-link .link-head{fill:var(--link-color); stroke:none; pointer-events:none}
+  .board-link .link-hit{fill:none; stroke:transparent; stroke-width:16; pointer-events:stroke; cursor:pointer; vector-effect:non-scaling-stroke}
+  .board-link:hover .link-line{stroke-width:2.6}
+  .board-link.selected .link-line{stroke-width:2.9}
+  .board-link.selected .link-head{filter:drop-shadow(0 0 2px var(--accent-soft))}
+  .board-link-preview .link-line{stroke:var(--accent); stroke-width:2; stroke-dasharray:5 4}
+  .board-link-preview .link-head{fill:var(--accent)}
+  .board.link-on{cursor:crosshair}
+  .board.link-on .board-item{cursor:crosshair}
+  .board-item.link-source{outline:2px dashed var(--accent); outline-offset:3px}
+  .board-item.link-target{outline:2px solid var(--accent); outline-offset:3px}
+  .board-connect{position:absolute; right:-9px; top:50%; transform:translateY(-50%); z-index:6; width:18px; height:18px; display:grid; place-items:center; border-radius:50%; border:1px solid var(--line); background:var(--panel); color:var(--accent); padding:0; font-size:11px; line-height:1; cursor:crosshair; opacity:0; pointer-events:none; touch-action:none; box-shadow:0 1px 3px rgba(0,0,0,.14); transition:opacity .12s}
+  .board-item:hover .board-connect, .board-item.selected .board-connect, .board.link-dragging .board-connect{opacity:1; pointer-events:auto}
+  .board-connect:hover{background:var(--accent); color:var(--panel); border-color:var(--accent)}
   .sel-kind{font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); padding:0 5px; font-weight:600; white-space:nowrap}
   .sel-btn{height:26px; padding:0 8px; border-radius:6px; font-size:11.5px; color:var(--muted); border:1px solid transparent; display:inline-flex; align-items:center; gap:4px; white-space:nowrap}
   .sel-btn:hover{background:var(--hover); color:var(--ink); border-color:var(--line)}
@@ -924,6 +942,7 @@
             <button class="fmt-btn" type="button" data-add="sticky" title="Sticky note">Sticky</button>
             <button class="fmt-btn" type="button" data-add="shape" title="Shape">Shape</button>
             <button class="fmt-btn" type="button" id="boardPen" title="Freehand drawing on the board" aria-pressed="false">✎ Draw</button>
+            <button class="fmt-btn" type="button" id="boardLink" title="Link two blocks with a curved arrow" aria-pressed="false">↗ Link</button>
             <button class="fmt-btn" type="button" data-add="embed" title="Embedded web page">Embed</button>
             <button class="fmt-btn" type="button" data-add="database" title="Multi-view database">Database</button>
             <button class="fmt-btn" type="button" data-add="page" title="Linked page">Page</button>
@@ -945,10 +964,10 @@
           <canvas class="board-ink" id="boardInk" aria-label="Freehand drawing layer"></canvas>
           <div class="board-empty" id="boardEmpty">
             <strong>An edgeless canvas for blocks</strong>
-            <span>Add rich text, sticky notes, embeds, databases, linked pages, shapes and slides — or press ✎ Draw and sketch straight onto the board. Drag blocks anywhere, pan to roam, zoom in.</span>
+            <span>Add rich text, sticky notes, embeds, databases, linked pages, shapes and slides — or press ✎ Draw and sketch straight onto the board. Press ↗ Link or drag a card's handle to connect blocks with curved arrows. Drag blocks anywhere, pan to roam, zoom in.</span>
           </div>
           <div class="board-selbar" id="boardSelbar" hidden></div>
-          <div class="board-hint" id="boardHint">Drag to pan · Ctrl+wheel to zoom · double-click a card to edit</div>
+          <div class="board-hint" id="boardHint">Drag to pan · Ctrl+wheel to zoom · double-click a card to edit · drag a card's ↗ handle to link</div>
         </div>
       </div>
     </section>
@@ -1012,6 +1031,7 @@ let undoStack = [], redoStack = [];
 let saveTimer = null, listTimer = null, dirty = false;
 let drawing = false, stroke = null, W = 0, H = 0, dpr = 1;
 let selectedId = null, editingId = null, boardDrag = null, slidePos = 0, boardInk = null, boardPen = false;
+let selectedLinkId = null, boardLinkMode = false, boardLinkPick = null, boardLinkDrag = null, boardLinkClickBlocked = false;
 const boardDraw = { color: COLORS[0], size: 2.4, erase: false };
 const BOARD_BRUSHES = [1.4, 2.4, 4, 6.5];
 
@@ -1622,11 +1642,12 @@ function selectNote(id, opts = {}) {
   activeId = id;
   rememberOpen(id);
   if (boardPen) setBoardPen(false);
+  if (boardLinkMode) setBoardLinkMode(false);
   const n = activeNote();
   if (!n) return;
   titleEl.value = n.title;
   renderEditor(n.body, n.folds);
-  selectedId = null; editingId = null;
+  selectedId = null; editingId = null; selectedLinkId = null;
   if (currentMode() === "canvas") renderBoard();
   undoStack = []; redoStack = [];
   expandFor(n.group);
@@ -4425,6 +4446,17 @@ const BOARD_SIZES = {
   slide: { w: 380, h: 230 }, image: { w: 280, h: 180 }
 };
 const BOARD_STROKE_MAX = 400, BOARD_POINTS_MAX = 3000, BOARD_POINTS_TOTAL = 60000;
+const BOARD_LINK_MAX = 800;
+const BOARD_LINK_KINDS = ["arrow", "line"];
+const BOARD_LINK_COLORS = {
+  accent: { label: "Accent", css: "var(--accent)" },
+  ink: { label: "Ink", css: "var(--ink)" },
+  sky: { label: "Sky", css: "#4a89a8" },
+  rose: { label: "Rose", css: "#c0677e" },
+  sage: { label: "Sage", css: "#6d9468" },
+  violet: { label: "Violet", css: "#8b70b5" },
+  amber: { label: "Amber", css: "#c08a3e" }
+};
 
 function clampNum(v, lo, hi, d) {
   const n = typeof v === "number" ? v : Number(v);
@@ -4512,6 +4544,30 @@ function cleanBoardItem(raw, seen) {
   }
   return it;
 }
+function cleanBoardLinks(raw, itemIds) {
+  const out = [], seen = new Set(), pairs = new Set();
+  if (!Array.isArray(raw)) return out;
+  for (const r of raw) {
+    if (out.length >= BOARD_LINK_MAX) break;
+    if (!r || typeof r !== "object") continue;
+    const from = typeof r.from === "string" ? r.from.slice(0, 80) : "";
+    const to = typeof r.to === "string" ? r.to.slice(0, 80) : "";
+    if (!from || !to || from === to) continue;
+    if (itemIds && (!itemIds.has(from) || !itemIds.has(to))) continue;
+    const pair = from + "->" + to;
+    if (pairs.has(pair)) continue;
+    pairs.add(pair);
+    let id = typeof r.id === "string" && r.id ? r.id.slice(0, 80) : uid();
+    while (seen.has(id)) id = uid();
+    seen.add(id);
+    out.push({
+      id, from, to,
+      color: Object.prototype.hasOwnProperty.call(BOARD_LINK_COLORS, r.color) ? r.color : "accent",
+      kind: BOARD_LINK_KINDS.includes(r.kind) ? r.kind : "arrow"
+    });
+  }
+  return out;
+}
 function cleanCanvas(raw) {
   const src = raw && typeof raw === "object" ? raw : {};
   const view = src.view && typeof src.view === "object" ? src.view : {};
@@ -4522,7 +4578,8 @@ function cleanCanvas(raw) {
       y: clampNum(view.y, -1000000, 1000000, 0),
       z: clampNum(view.z, 0.25, 2.5, 1)
     },
-    strokes: cleanInkStrokes(src.strokes)
+    strokes: cleanInkStrokes(src.strokes),
+    links: []
   };
   const seen = new Set();
   for (const r of Array.isArray(src.items) ? src.items : []) {
@@ -4530,6 +4587,7 @@ function cleanCanvas(raw) {
     const it = cleanBoardItem(r, seen);
     if (it) out.items.push(it);
   }
+  out.links = cleanBoardLinks(src.links, new Set(out.items.map(i => i.id)));
   return out;
 }
 function defaultBoardItem(type) {
@@ -4566,7 +4624,9 @@ function commitBoard() {
   touch(n); scheduleSave(); scheduleList();
 }
 function boardItemEl(id) {
-  for (const el of worldEl.children) if (el.dataset.id === id) return el;
+  for (const el of worldEl.children) {
+    if (el.classList && el.classList.contains("board-item") && el.dataset.id === id) return el;
+  }
   return null;
 }
 function applyItemBox(el, it) {
@@ -4826,15 +4886,14 @@ function renderInkTools() {
 }
 function setBoardPen(on) {
   boardPen = !!on;
+  if (boardPen && boardLinkMode) setBoardLinkMode(false);
   if (!boardPen && boardInk) endBoardInk();
   if (boardEl) boardEl.classList.toggle("ink-on", boardPen);
-  if (boardPen && (selectedId || editingId)) {
-    selectedId = null; editingId = null; renderBoard();
+  if (boardPen && (selectedId || editingId || selectedLinkId)) {
+    selectedId = null; editingId = null; selectedLinkId = null; renderBoard();
   }
   const hint = $("boardHint");
-  if (hint) hint.textContent = boardPen
-    ? "Drawing on the board · pick an ink, erase, undo · Esc to stop"
-    : "Drag to pan · Ctrl+wheel to zoom · double-click a card to edit · ✎ Draw to sketch";
+  if (hint) hint.textContent = boardPen ? BOARD_HINT_PEN : BOARD_HINT_DEFAULT;
   if (boardPen) { try { boardEl.focus({ preventScroll: true }); } catch (_) {} }
   renderInkTools();
   paintBoardInk();
@@ -4892,6 +4951,230 @@ function endBoardInk(e) {
   else { touch(n); scheduleSave(); scheduleList(); }
   paintBoardInk();
   syncBoardEmpty();
+}
+/* ---------- connectors between canvas blocks ---------- */
+const BOARD_HINT_DEFAULT = "Drag to pan · Ctrl+wheel to zoom · double-click a card to edit · drag a card's ↗ handle to link";
+const BOARD_HINT_PEN = "Drawing on the board · pick an ink, erase, undo · Esc to stop";
+const BOARD_HINT_LINK = "Linking · click a block, then another to connect them · Esc to stop";
+const BOARD_HINT_LINK_PICK = "Linking from this block · click another block to connect · Esc to cancel";
+
+function boardEdgesEl() {
+  let svg = $("boardEdges");
+  if (!svg) {
+    const ns = "http://www.w3.org/2000/svg";
+    svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("id", "boardEdges");
+    svg.setAttribute("class", "board-edges");
+    svg.setAttribute("aria-label", "Links between blocks");
+  }
+  if (worldEl && worldEl.firstChild !== svg) worldEl.insertBefore(svg, worldEl.firstChild);
+  return svg;
+}
+function boardEdgePoint(it, tx, ty, gap) {
+  const cx = it.x + it.w / 2, cy = it.y + it.h / 2;
+  const dx = tx - cx, dy = ty - cy;
+  const hw = it.w / 2, hh = it.h / 2;
+  if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) {
+    return { x: cx + hw + gap, y: cy, nx: 1, ny: 0 };
+  }
+  const sx = dx === 0 ? Infinity : hw / Math.abs(dx);
+  const sy = dy === 0 ? Infinity : hh / Math.abs(dy);
+  const s = Math.min(sx, sy);
+  let nx = 0, ny = 0;
+  if (sx <= sy) nx = dx > 0 ? 1 : -1; else ny = dy > 0 ? 1 : -1;
+  return { x: cx + dx * s + nx * gap, y: cy + dy * s + ny * gap, nx, ny };
+}
+function boardLinkGeometry(fromIt, toIt, endPoint) {
+  const rnd = (v) => Math.round(v * 100) / 100;
+  const acx = fromIt.x + fromIt.w / 2, acy = fromIt.y + fromIt.h / 2;
+  const tcx = toIt ? toIt.x + toIt.w / 2 : endPoint.cx;
+  const tcy = toIt ? toIt.y + toIt.h / 2 : endPoint.cy;
+  const s = boardEdgePoint(fromIt, tcx, tcy, 5);
+  let e;
+  if (toIt) e = boardEdgePoint(toIt, acx, acy, 5);
+  else {
+    const dx = tcx - s.x, dy = tcy - s.y;
+    const len = Math.hypot(dx, dy) || 1;
+    e = { x: tcx, y: tcy, nx: -dx / len, ny: -dy / len };
+  }
+  const dx = e.x - s.x, dy = e.y - s.y;
+  const dist = Math.hypot(dx, dy);
+  const k = Math.max(18, Math.min(180, dist * 0.36));
+  const c1x = s.x + s.nx * k, c1y = s.y + s.ny * k;
+  const c2x = e.x + e.nx * k, c2y = e.y + e.ny * k;
+  const d = "M " + rnd(s.x) + " " + rnd(s.y) + " C " + rnd(c1x) + " " + rnd(c1y) +
+    " " + rnd(c2x) + " " + rnd(c2y) + " " + rnd(e.x) + " " + rnd(e.y);
+  let tx = e.x - c2x, ty = e.y - c2y;
+  if (Math.hypot(tx, ty) < 0.001) { tx = e.x - s.x; ty = e.y - s.y; }
+  const tl = Math.hypot(tx, ty) || 1;
+  tx /= tl; ty /= tl;
+  const size = 10, half = 4.4;
+  const bx = e.x - tx * size, by = e.y - ty * size;
+  const px = -ty, py = tx;
+  const head = "M " + rnd(e.x) + " " + rnd(e.y) +
+    " L " + rnd(bx + px * half) + " " + rnd(by + py * half) +
+    " L " + rnd(bx - px * half) + " " + rnd(by - py * half) + " Z";
+  return { d, head };
+}
+function boardLinkSvgEl(link, fromIt, toIt, endPoint, preview) {
+  const ns = "http://www.w3.org/2000/svg";
+  const geo = boardLinkGeometry(fromIt, toIt, endPoint);
+  const g = document.createElementNS(ns, "g");
+  const cls = "board-link" + (preview ? " board-link-preview" : "") +
+    (!preview && selectedLinkId === link.id ? " selected" : "");
+  g.setAttribute("class", cls);
+  if (!preview && link.id) g.setAttribute("data-link", link.id);
+  const col = BOARD_LINK_COLORS[link.color] || BOARD_LINK_COLORS.accent;
+  g.style.setProperty("--link-color", preview ? "var(--accent)" : col.css);
+  if (!preview) {
+    const hit = document.createElementNS(ns, "path");
+    hit.setAttribute("class", "link-hit board-edge-hit");
+    hit.setAttribute("d", geo.d);
+    hit.setAttribute("data-link", link.id);
+    g.appendChild(hit);
+  }
+  const line = document.createElementNS(ns, "path");
+  line.setAttribute("class", "link-line");
+  line.setAttribute("d", geo.d);
+  g.appendChild(line);
+  if (preview || link.kind === "arrow") {
+    const head = document.createElementNS(ns, "path");
+    head.setAttribute("class", "link-head");
+    head.setAttribute("d", geo.head);
+    g.appendChild(head);
+  }
+  return g;
+}
+function renderBoardEdges() {
+  if (!worldEl) return;
+  const svg = boardEdgesEl();
+  const n = activeNote();
+  const out = [];
+  if (n && n.canvas) {
+    const items = n.canvas.items || [];
+    const byId = new Map(items.map(it => [it.id, it]));
+    for (const link of n.canvas.links || []) {
+      const a = byId.get(link.from), b = byId.get(link.to);
+      if (!a || !b) continue;
+      out.push(boardLinkSvgEl(link, a, b, null, false));
+    }
+    if (boardLinkDrag) {
+      const a = byId.get(boardLinkDrag.from);
+      if (a) {
+        const target = boardLinkDrag.targetId ? byId.get(boardLinkDrag.targetId) : null;
+        if (target) out.push(boardLinkSvgEl({ color: "accent", kind: "arrow" }, a, target, null, true));
+        else out.push(boardLinkSvgEl({ color: "accent", kind: "arrow" }, a, null, { cx: boardLinkDrag.x, cy: boardLinkDrag.y }, true));
+      }
+    }
+  }
+  svg.replaceChildren(...out);
+}
+function boardItemAtWorld(cx, cy, excludeId) {
+  const n = activeNote(); if (!n || !n.canvas) return null;
+  const items = n.canvas.items || [];
+  for (let i = items.length - 1; i >= 0; i--) {
+    const it = items[i];
+    if (it.id === excludeId) continue;
+    if (cx >= it.x && cx <= it.x + it.w && cy >= it.y && cy <= it.y + it.h) return it;
+  }
+  return null;
+}
+function selectedBoardLink() {
+  const n = activeNote();
+  if (!n || !n.canvas || !selectedLinkId) return null;
+  return (n.canvas.links || []).find(l => l.id === selectedLinkId) || null;
+}
+function addBoardLink(fromId, toId, extra) {
+  const n = activeNote(); if (!n) return null;
+  if (!n.canvas) n.canvas = cleanCanvas();
+  if (!Array.isArray(n.canvas.links)) n.canvas.links = [];
+  if (!fromId || !toId || fromId === toId) return null;
+  const items = n.canvas.items || [];
+  if (!items.some(i => i.id === fromId) || !items.some(i => i.id === toId)) return null;
+  const raw = Object.assign({ id: uid(), from: fromId, to: toId, color: "accent", kind: "arrow" }, extra || {});
+  raw.from = fromId; raw.to = toId;
+  const clean = cleanBoardLinks([raw], new Set(items.map(i => i.id)))[0];
+  if (!clean) return null;
+  const existing = n.canvas.links.find(l => l.from === fromId && l.to === toId);
+  if (existing) {
+    selectedId = null; editingId = null; selectedLinkId = existing.id;
+    renderBoard();
+    return existing;
+  }
+  if (n.canvas.links.length >= BOARD_LINK_MAX) { toast("This canvas has too many links."); return null; }
+  const ids = new Set(n.canvas.links.map(l => l.id));
+  if (ids.has(clean.id)) clean.id = uid();
+  n.canvas.links.push(clean);
+  selectedId = null; editingId = null; selectedLinkId = clean.id;
+  commitBoard(); renderBoard();
+  return clean;
+}
+function selectBoardLink(id) {
+  const n = activeNote(); if (!n || !n.canvas) return;
+  const links = Array.isArray(n.canvas.links) ? n.canvas.links : [];
+  const next = id && links.some(l => l.id === id) ? id : null;
+  if (next) selectedId = null;
+  if (editingId) {
+    const oldId = editingId; editingId = null;
+    refreshBoardItem(oldId);
+  }
+  selectedLinkId = next;
+  for (const el of worldEl.querySelectorAll(".board-item")) el.classList.toggle("selected", el.dataset.id === selectedId);
+  renderBoardEdges();
+  renderSelbar();
+}
+function deleteSelectedBoardLink() {
+  const n = activeNote(); const link = selectedBoardLink();
+  if (!n || !link) return;
+  n.canvas.links = (n.canvas.links || []).filter(l => l.id !== link.id);
+  selectedLinkId = null;
+  commitBoard(); renderBoard();
+  toast("Link removed");
+}
+function clearBoardLinkClasses() {
+  for (const el of worldEl.querySelectorAll(".board-item.link-source, .board-item.link-target")) {
+    el.classList.remove("link-source", "link-target");
+  }
+  if (boardEl) boardEl.classList.remove("link-dragging");
+}
+function setBoardLinkMode(on) {
+  const next = !!on;
+  if (boardLinkDrag) endBoardLinkDrag(null, true);
+  if (next && boardPen) setBoardPen(false);
+  boardLinkMode = next;
+  boardLinkPick = null;
+  clearBoardLinkClasses();
+  if (boardEl) boardEl.classList.toggle("link-on", next);
+  const btn = $("boardLink");
+  if (btn) { btn.classList.toggle("on", next); btn.setAttribute("aria-pressed", String(next)); }
+  const hint = $("boardHint");
+  if (hint) hint.textContent = next ? BOARD_HINT_LINK : (boardPen ? BOARD_HINT_PEN : BOARD_HINT_DEFAULT);
+  if (next) {
+    if (editingId) { const oldId = editingId; editingId = null; refreshBoardItem(oldId); }
+    selectedId = null; selectedLinkId = null;
+    for (const el of worldEl.querySelectorAll(".board-item")) el.classList.remove("selected", "link-source", "link-target");
+    renderSelbar();
+    if (boardEl) { try { boardEl.focus({ preventScroll: true }); } catch (_) {} }
+  } else {
+    renderBoardEdges();
+  }
+}
+function endBoardLinkDrag(e, cancel) {
+  if (!boardLinkDrag) return;
+  if (e && e.pointerId !== undefined && e.pointerId !== boardLinkDrag.pointerId) return;
+  const d = boardLinkDrag; boardLinkDrag = null;
+  try {
+    if (boardEl && boardEl.hasPointerCapture && boardEl.hasPointerCapture(d.pointerId)) boardEl.releasePointerCapture(d.pointerId);
+  } catch (_) {}
+  if (boardEl) boardEl.classList.remove("link-dragging");
+  for (const el of worldEl.querySelectorAll(".board-item.link-target")) el.classList.remove("link-target");
+  const target = !cancel && d.targetId && d.targetId !== d.from ? d.targetId : null;
+  if (target) {
+    addBoardLink(d.from, target);
+    toast("Blocks linked");
+  } else {
+    renderBoardEdges();
+  }
 }
 function buildBoardItemEl(it) {
   const el = document.createElement("div");
@@ -5039,7 +5322,12 @@ function buildBoardItemEl(it) {
   resize.type = "button"; resize.className = "board-resize"; resize.tabIndex = -1;
   resize.dataset.resize = "1"; resize.title = "Drag to resize"; resize.setAttribute("aria-label", "Resize block");
   resize.textContent = "◢";
-  el.append(grip, body, resize);
+  const connect = document.createElement("button");
+  connect.type = "button"; connect.className = "board-connect"; connect.tabIndex = -1;
+  connect.dataset.connect = "1"; connect.title = "Drag to link to another block";
+  connect.setAttribute("aria-label", "Drag to link to another block");
+  connect.textContent = "↗";
+  el.append(grip, body, resize, connect);
   return el;
 }
 function refreshBoardItem(id) {
@@ -5056,12 +5344,15 @@ function renderBoard() {
   const n = activeNote();
   if (!n) return;
   if (!n.canvas) n.canvas = cleanCanvas();
+  if (!Array.isArray(n.canvas.links)) n.canvas.links = [];
   const items = n.canvas.items || [];
   if (selectedId && !items.some(i => i.id === selectedId)) selectedId = null;
   if (editingId && !items.some(i => i.id === editingId)) editingId = null;
+  if (selectedLinkId && !n.canvas.links.some(l => l.id === selectedLinkId)) selectedLinkId = null;
   const frag = document.createDocumentFragment();
   for (const it of items) frag.appendChild(buildBoardItemEl(it));
   worldEl.replaceChildren(frag);
+  renderBoardEdges();
   syncBoardEmpty();
   syncBoardView();
   renderSelbar();
@@ -5075,7 +5366,10 @@ function selectBoardItem(id) {
   const n = activeNote(); if (!n || !n.canvas) return;
   const next = id && n.canvas.items.some(i => i.id === id) ? id : null;
   selectedId = next;
-  for (const el of worldEl.children) el.classList.toggle("selected", el.dataset.id === selectedId);
+  const hadLink = selectedLinkId !== null;
+  if (hadLink) selectedLinkId = null;
+  for (const el of worldEl.querySelectorAll(".board-item")) el.classList.toggle("selected", el.dataset.id === selectedId);
+  if (hadLink) renderBoardEdges();
   renderSelbar();
 }
 function selDivider() {
@@ -5089,6 +5383,28 @@ function selButton(label, act, title, cls) {
 }
 function renderSelbar() {
   const bar = $("boardSelbar"); if (!bar) return;
+  const link = selectedBoardLink();
+  if (link) {
+    bar.hidden = false; bar.replaceChildren();
+    const kind = document.createElement("span");
+    kind.className = "sel-kind"; kind.textContent = link.kind === "line" ? "Line" : "Link";
+    bar.appendChild(kind);
+    bar.appendChild(selButton(link.kind === "arrow" ? "→ Arrow" : "— Line", "linkKind", "Switch arrow / line"));
+    for (const key of Object.keys(BOARD_LINK_COLORS)) {
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "sel-swatch" + (link.color === key ? " on" : "");
+      b.dataset.selLinkColor = key;
+      b.title = BOARD_LINK_COLORS[key].label;
+      b.setAttribute("aria-label", BOARD_LINK_COLORS[key].label + " link");
+      b.setAttribute("aria-pressed", String(link.color === key));
+      b.style.background = BOARD_LINK_COLORS[key].css;
+      bar.appendChild(b);
+    }
+    bar.appendChild(selDivider());
+    bar.appendChild(selButton("⇄ Reverse", "linkReverse", "Swap arrow direction"));
+    bar.appendChild(selButton("✕ Unlink", "deleteLink", "Remove link", "danger"));
+    return;
+  }
   const it = selectedBoardItem();
   if (!it) { bar.hidden = true; bar.replaceChildren(); return; }
   bar.hidden = false; bar.replaceChildren();
@@ -5169,6 +5485,9 @@ function deleteSelectedBoardItem() {
   const n = activeNote(); const it = selectedBoardItem();
   if (!n || !it) return;
   n.canvas.items = n.canvas.items.filter(x => x.id !== it.id);
+  if (Array.isArray(n.canvas.links)) {
+    n.canvas.links = n.canvas.links.filter(l => l.from !== it.id && l.to !== it.id);
+  }
   selectedId = null; editingId = null;
   commitBoard(); renderBoard();
   toast("Block removed");
@@ -5359,8 +5678,50 @@ boardEl.addEventListener("pointerdown", (e) => {
   if (e.target.closest && e.target.closest(".board-selbar")) return;
   try { boardEl.focus({ preventScroll: true }); } catch (_) {}
   const n = activeNote(); if (!n || !n.canvas) return;
+  boardLinkClickBlocked = false;
+  const linkHit = e.target.closest ? e.target.closest(".board-edge-hit") : null;
+  if (linkHit) {
+    e.preventDefault(); e.stopPropagation();
+    if (boardLinkMode) return;
+    selectBoardLink(linkHit.getAttribute("data-link"));
+    return;
+  }
   const itemEl = e.target.closest ? e.target.closest(".board-item") : null;
+  if (boardLinkMode) {
+    e.preventDefault();
+    if (!itemEl) {
+      if (boardLinkPick) {
+        boardLinkPick = null;
+        for (const el of worldEl.querySelectorAll(".board-item.link-source")) el.classList.remove("link-source");
+        const hint = $("boardHint"); if (hint) hint.textContent = BOARD_HINT_LINK;
+      }
+      return;
+    }
+    const pickId = itemEl.dataset.id;
+    if (!boardLinkPick) {
+      boardLinkPick = pickId;
+      for (const el of worldEl.querySelectorAll(".board-item")) el.classList.toggle("link-source", el.dataset.id === pickId);
+      const hint = $("boardHint"); if (hint) hint.textContent = BOARD_HINT_LINK_PICK;
+      return;
+    }
+    if (boardLinkPick === pickId) {
+      boardLinkPick = null;
+      itemEl.classList.remove("link-source");
+      const hint = $("boardHint"); if (hint) hint.textContent = BOARD_HINT_LINK;
+      return;
+    }
+    const from = boardLinkPick;
+    boardLinkPick = null;
+    clearBoardLinkClasses();
+    setBoardLinkMode(false);
+    boardLinkClickBlocked = true;
+    setTimeout(() => { boardLinkClickBlocked = false; }, 0);
+    addBoardLink(from, pickId);
+    toast("Blocks linked");
+    return;
+  }
   if (!itemEl) {
+    if (selectedLinkId) selectBoardLink(null);
     if (selectedId) selectBoardItem(null);
     if (editingId) { const oldId = editingId; editingId = null; refreshBoardItem(oldId); }
     const v = n.canvas.view;
@@ -5374,6 +5735,7 @@ boardEl.addEventListener("pointerdown", (e) => {
   const target = e.target;
   const resizeHit = target.closest(".board-resize");
   const gripHit = target.closest(".board-grip");
+  const connectHit = target.closest(".board-connect");
   const interactive = target.closest("button, a, input, textarea, select, iframe, .board-field") && !resizeHit && !gripHit;
   const dbHit = item.type === "database" && target.closest(".board-db");
   const frameHit = item.type === "embed" && target.closest(".board-embed-frame");
@@ -5381,6 +5743,15 @@ boardEl.addEventListener("pointerdown", (e) => {
     const oldId = editingId; editingId = null; refreshBoardItem(oldId);
   }
   selectBoardItem(id);
+  if (connectHit) {
+    e.preventDefault(); e.stopPropagation();
+    const p = boardWorldPointAt(e.clientX, e.clientY);
+    boardLinkDrag = { from: id, pointerId: e.pointerId, x: p.cx, y: p.cy, targetId: null };
+    boardEl.classList.add("link-dragging");
+    try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
+    renderBoardEdges();
+    return;
+  }
   if (resizeHit) {
     e.preventDefault(); e.stopPropagation();
     const min = boardMinSize(item);
@@ -5394,6 +5765,20 @@ boardEl.addEventListener("pointerdown", (e) => {
   try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
 });
 boardEl.addEventListener("pointermove", (e) => {
+  if (boardLinkDrag) {
+    if (e.pointerId !== boardLinkDrag.pointerId) return;
+    const p = boardWorldPointAt(e.clientX, e.clientY);
+    boardLinkDrag.x = p.cx; boardLinkDrag.y = p.cy;
+    const hit = boardItemAtWorld(p.cx, p.cy, boardLinkDrag.from);
+    const nextTarget = hit ? hit.id : null;
+    if (nextTarget !== boardLinkDrag.targetId) {
+      boardLinkDrag.targetId = nextTarget;
+      for (const el of worldEl.querySelectorAll(".board-item")) el.classList.toggle("link-target", el.dataset.id === nextTarget);
+    }
+    renderBoardEdges();
+    e.preventDefault();
+    return;
+  }
   if (!boardDrag || e.pointerId !== boardDrag.pointerId) return;
   const n = activeNote(); if (!n || !n.canvas) return;
   if (boardDrag.kind === "pan") {
@@ -5421,10 +5806,12 @@ boardEl.addEventListener("pointermove", (e) => {
     item.x = Math.round(boardDrag.origX + dx);
     item.y = Math.round(boardDrag.origY + dy);
     if (el) applyItemBox(el, item);
+    renderBoardEdges();
   } else if (boardDrag.kind === "resize") {
     item.w = Math.max(boardDrag.minW, Math.round(boardDrag.origW + dx));
     item.h = Math.max(boardDrag.minH, Math.round(boardDrag.origH + dy));
     if (el) applyItemBox(el, item);
+    renderBoardEdges();
   }
   e.preventDefault();
 });
@@ -5442,6 +5829,8 @@ function endBoardDrag(e) {
 }
 boardEl.addEventListener("pointerup", endBoardDrag);
 boardEl.addEventListener("pointercancel", endBoardDrag);
+boardEl.addEventListener("pointerup", endBoardLinkDrag);
+boardEl.addEventListener("pointercancel", (e) => endBoardLinkDrag(e, true));
 
 boardEl.addEventListener("wheel", (e) => {
   const n = activeNote(); if (!n || !n.canvas) return;
@@ -5520,6 +5909,7 @@ worldEl.addEventListener("keydown", (e) => {
   }
 });
 worldEl.addEventListener("click", (e) => {
+  if (boardLinkMode || boardLinkClickBlocked) { boardLinkClickBlocked = false; return; }
   const n = activeNote(); if (!n || !n.canvas) return;
   const itemEl = e.target.closest ? e.target.closest(".board-item") : null;
   if (!itemEl) return;
@@ -5557,6 +5947,7 @@ worldEl.addEventListener("click", (e) => {
   }
 });
 worldEl.addEventListener("dblclick", (e) => {
+  if (boardLinkMode || boardLinkClickBlocked) return;
   const itemEl = e.target.closest ? e.target.closest(".board-item") : null;
   if (!itemEl) return;
   if (e.target.closest("a, button, input, textarea, select, iframe, .board-field")) return;
@@ -5580,6 +5971,7 @@ $("boardTools").addEventListener("click", (e) => {
   }
 });
 $("boardPen").addEventListener("click", () => setBoardPen(!boardPen));
+$("boardLink").addEventListener("click", () => setBoardLinkMode(!boardLinkMode));
 $("boardInkOpts").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const c = b.dataset.inkColor;
@@ -5624,6 +6016,23 @@ $("boardImageInput").addEventListener("change", async (e) => {
 });
 $("boardSelbar").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
+  const link = selectedBoardLink();
+  if (link) {
+    const lc = b.dataset.selLinkColor;
+    if (lc) {
+      if (BOARD_LINK_COLORS[lc]) { link.color = lc; commitBoard(); renderBoard(); }
+      return;
+    }
+    const lAct = b.dataset.selact;
+    if (lAct === "linkKind") {
+      link.kind = link.kind === "arrow" ? "line" : "arrow";
+      commitBoard(); renderBoard();
+    } else if (lAct === "linkReverse") {
+      const from = link.from; link.from = link.to; link.to = from;
+      commitBoard(); renderBoard();
+    } else if (lAct === "deleteLink") deleteSelectedBoardLink();
+    return;
+  }
   const it = selectedBoardItem(); if (!it) return;
   const tone = b.dataset.selTone;
   if (tone) {
@@ -5659,8 +6068,9 @@ function newNote(groupId) {
   activeId = n.id;
   rememberOpen(n.id);
   titleEl.value = ""; renderEditor("");
-  selectedId = null; editingId = null;
+  selectedId = null; editingId = null; selectedLinkId = null;
   if (boardPen) setBoardPen(false);
+  if (boardLinkMode) setBoardLinkMode(false);
   undoStack = []; redoStack = [];
   if (gid) expandFor(gid);
   renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
@@ -5780,7 +6190,8 @@ function replaceSlate(workspace) {
   imgPool.clear();
   persist();
   undoStack = []; redoStack = [];
-  selectedId = null; editingId = null;
+  selectedId = null; editingId = null; selectedLinkId = null;
+  if (boardLinkMode) setBoardLinkMode(false);
   titleEl.value = activeNote().title;
   renderEditor(activeNote().body, activeNote().folds);
   searchEl.value = "";
@@ -6846,7 +7257,8 @@ async function importFromHash() {
     persist();
     history.replaceState(null, "", location.pathname + location.search);
     titleEl.value = n.title; renderEditor(n.body);
-    selectedId = null; editingId = null;
+    selectedId = null; editingId = null; selectedLinkId = null;
+    if (boardLinkMode) setBoardLinkMode(false);
     renderList();
     if (currentMode() === "canvas") renderBoard();
     toast("Note imported from link");
@@ -6961,6 +7373,7 @@ function applyMode(m) {
   }
   localStorage.setItem(LS_MODE, m);
   if (effective !== "canvas" && boardPen) setBoardPen(false);
+  if (effective !== "canvas" && boardLinkMode) setBoardLinkMode(false);
   if (effective === "canvas") {
     renderBoard();
     requestAnimationFrame(() => { syncBoardView(); });
@@ -7026,7 +7439,11 @@ document.addEventListener("keydown", (e) => {
   if (currentMode() === "canvas" && !boardField) {
     if (e.key === "Escape") {
       if (boardPen) { e.preventDefault(); setBoardPen(false); return; }
-      if (selectedId || editingId) { e.preventDefault(); editingId = null; selectedId = null; renderBoard(); return; }
+      if (boardLinkMode) { e.preventDefault(); setBoardLinkMode(false); return; }
+      if (selectedLinkId || selectedId || editingId) { e.preventDefault(); editingId = null; selectedId = null; selectedLinkId = null; renderBoard(); return; }
+    }
+    if ((e.key === "Delete" || e.key === "Backspace") && selectedLinkId && !mod) {
+      e.preventDefault(); deleteSelectedBoardLink(); return;
     }
     if ((e.key === "Delete" || e.key === "Backspace") && selectedId && !mod) {
       e.preventDefault(); deleteSelectedBoardItem(); return;

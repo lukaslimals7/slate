@@ -570,6 +570,199 @@ STAGE1 = r'''(async () => {
     return true;
   });
 
+  check('Link tool connects two blocks with a curved arrow and Esc cancels linking', () => {
+    const before = (S.boardState().links || []).length;
+    const srcId = ids.text, tgtId = ids.shape;
+    const srcEl = () => itemEl(srcId), tgtEl = () => itemEl(tgtId);
+    const srcCard = srcEl().querySelector('.board-card');
+    const tgtCard = tgtEl().querySelector('.board-shape');
+    click(q('#boardLink'));
+    if (!board.classList.contains('link-on')) return 'board not in link mode';
+    if (!q('#boardLink').classList.contains('on') || q('#boardLink').getAttribute('aria-pressed') !== 'true') return 'link button state';
+    if (S.boardUi().boardLinkMode !== true) return 'state not link mode';
+    if (!/Linking/.test(q('#boardHint').textContent)) return 'hint=' + q('#boardHint').textContent;
+    const rr = srcCard.getBoundingClientRect();
+    pe('pointerdown', srcCard, rr.left + 5, rr.top + 5);
+    pe('pointerup', srcCard, rr.left + 5, rr.top + 5);
+    if (S.boardUi().boardLinkPick !== srcId) return 'pick=' + S.boardUi().boardLinkPick;
+    if (!srcEl().classList.contains('link-source')) return 'source class missing';
+    if (!/Linking from/.test(q('#boardHint').textContent)) return 'pick hint=' + q('#boardHint').textContent;
+    /* clicking the same source cancels the pick */
+    pe('pointerdown', srcCard, rr.left + 5, rr.top + 5);
+    pe('pointerup', srcCard, rr.left + 5, rr.top + 5);
+    if (S.boardUi().boardLinkPick !== null) return 'same source did not cancel pick';
+    if (srcEl().classList.contains('link-source')) return 'source class stuck';
+    /* pick again and connect */
+    pe('pointerdown', srcCard, rr.left + 5, rr.top + 5);
+    pe('pointerup', srcCard, rr.left + 5, rr.top + 5);
+    const tr = tgtCard.getBoundingClientRect();
+    pe('pointerdown', tgtCard, tr.left + 4, tr.top + 4);
+    pe('pointerup', tgtCard, tr.left + 4, tr.top + 4);
+    if (S.boardUi().boardLinkMode) return 'link mode stayed on after connecting';
+    if (board.classList.contains('link-on')) return 'board link-on class stuck';
+    const links = S.boardState().links || [];
+    if (links.length !== before + 1) return 'links=' + JSON.stringify(links);
+    const link = links[links.length - 1];
+    if (link.from !== srcId || link.to !== tgtId || link.kind !== 'arrow' || link.color !== 'accent') return 'link=' + JSON.stringify(link);
+    if (S.boardUi().selectedLinkId !== link.id) return 'new link not selected';
+    if (S.boardUi().selectedId !== null) return 'block selection not cleared';
+    const g = q('.board-link[data-link="' + link.id + '"]');
+    if (!g) return 'link svg missing';
+    const line = g.querySelector('.link-line'), hit = g.querySelector('.link-hit'), head = g.querySelector('.link-head');
+    if (!line || !hit || !head) return 'svg parts missing';
+    if (!/^M .* C /.test(line.getAttribute('d'))) return 'not a curved path: ' + line.getAttribute('d');
+    if (!hit.classList.contains('board-edge-hit')) return 'hit path class';
+    if (world.firstElementChild.id !== 'boardEdges') return 'edge layer not first in world';
+    if (!q('#boardSelbar').textContent.includes('Arrow') || !q('#boardSelbar button[data-selact="deleteLink"]')) return 'link selbar missing';
+    /* Esc cancels link mode and any source pick */
+    click(q('#boardLink'));
+    const srcCard2 = srcEl().querySelector('.board-card');
+    const rr2 = srcCard2.getBoundingClientRect();
+    pe('pointerdown', srcCard2, rr2.left + 5, rr2.top + 5);
+    pe('pointerup', srcCard2, rr2.left + 5, rr2.top + 5);
+    if (S.boardUi().boardLinkPick !== srcId) return 'second pick setup failed';
+    key('Escape');
+    if (S.boardUi().boardLinkMode || S.boardUi().boardLinkPick !== null) return 'Esc did not cancel link mode';
+    if (board.classList.contains('link-on') || srcEl().classList.contains('link-source')) return 'Esc left link state behind';
+    if ((S.boardState().links || []).length !== before + 1) return 'Esc changed links';
+    ids.link1 = link.id;
+    return true;
+  });
+
+  check('dragging a block handle previews and creates a link, empty release cancels', () => {
+    const srcId = ids.slide1, tgtId = ids.slide2;
+    S.moveBoardItem(srcId, 'front');
+    S.moveBoardItem(tgtId, 'front');
+    const srcItem = () => stateItem(srcId), tgtItem = () => stateItem(tgtId);
+    const before = (S.boardState().links || []).length;
+    const handle = itemEl(srcId).querySelector('.board-connect');
+    if (!handle) return 'connect handle missing';
+    const hr = handle.getBoundingClientRect();
+    const boardRect = board.getBoundingClientRect();
+    const v = S.boardState().view;
+    const at = (it) => [boardRect.left + (it.x + it.w / 2) * v.z + v.x, boardRect.top + (it.y + it.h / 2) * v.z + v.y];
+    const all = S.boardState().items;
+    let minX = Infinity, minY = Infinity;
+    for (const it of all) { minX = Math.min(minX, it.x); minY = Math.min(minY, it.y); }
+    const [ex, ey] = [boardRect.left + (minX - 200) * v.z + v.x, boardRect.top + (minY - 200) * v.z + v.y];
+    const [tx, ty] = at(tgtItem());
+    pe('pointerdown', handle, hr.left + hr.width / 2, hr.top + hr.height / 2);
+    if (!board.classList.contains('link-dragging') || !S.boardUi().boardLinkDragging) return 'drag state not set';
+    if (S.boardUi().selectedId !== srcId) return 'source not selected';
+    pe('pointermove', board, ex, ey);
+    if (!q('.board-link-preview .link-line')) return 'preview path missing';
+    if (q('.board-item.link-target')) return 'empty point marked target';
+    pe('pointermove', board, tx, ty);
+    if (!itemEl(tgtId).classList.contains('link-target')) return 'target highlight missing';
+    if (!q('.board-link-preview .link-line')) return 'preview disappeared over target';
+    pe('pointerup', board, tx, ty);
+    if (S.boardUi().boardLinkDragging || board.classList.contains('link-dragging')) return 'drag state stuck';
+    if (q('.board-item.link-target')) return 'target class stuck';
+    const links = S.boardState().links || [];
+    if (links.length !== before + 1) return 'handle link not created: ' + JSON.stringify(links);
+    const link = links[links.length - 1];
+    if (link.from !== srcId || link.to !== tgtId || link.kind !== 'arrow') return 'handle link=' + JSON.stringify(link);
+    if (S.boardUi().selectedLinkId !== link.id) return 'created link not selected';
+    if (q('.board-link-preview')) return 'preview left behind';
+    if (qa('.board-link').length !== links.length) return 'rendered link count=' + qa('.board-link').length;
+    ids.link2 = link.id;
+    /* releasing on empty space cancels, and pointercancel cancels too */
+    const h2 = itemEl(ids.shape).querySelector('.board-connect');
+    const hr2 = h2.getBoundingClientRect();
+    pe('pointerdown', h2, hr2.left + 4, hr2.top + 4);
+    pe('pointermove', board, ex, ey);
+    if (!q('.board-link-preview')) return 'preview missing for cancel drag';
+    pe('pointerup', board, ex, ey);
+    if ((S.boardState().links || []).length !== before + 1) return 'empty release created link';
+    if (q('.board-link-preview') || S.boardUi().boardLinkDragging) return 'empty release left drag state';
+    pe('pointerdown', h2, hr2.left + 4, hr2.top + 4);
+    pe('pointermove', board, tx, ty);
+    pe('pointercancel', board, tx, ty);
+    if ((S.boardState().links || []).length !== before + 1) return 'pointercancel created link';
+    if (q('.board-link-preview') || S.boardUi().boardLinkDragging) return 'pointercancel left drag state';
+    return true;
+  });
+
+  check('selected links take colour, line/arrow, reverse and delete', () => {
+    const l1id = ids.link1;
+    const hit = q('.board-link[data-link="' + l1id + '"] .link-hit');
+    if (!hit) return 'link hit path missing';
+    pe('pointerdown', hit, 5, 5);
+    pe('pointerup', board, 5, 5);
+    if (S.boardUi().selectedLinkId !== l1id) return 'edge click did not select link';
+    if (S.boardUi().selectedId !== null) return 'block stayed selected';
+    if (q('#boardSelbar').hidden) return 'link selbar hidden';
+    const swatches = qa('#boardSelbar [data-sel-link-color]');
+    if (swatches.length < 6) return 'colour swatches=' + swatches.length;
+    click(q('#boardSelbar [data-sel-link-color="rose"]'));
+    let link = (S.boardState().links || []).find(l => l.id === l1id);
+    if (link.color !== 'rose') return 'color=' + link.color;
+    if (!q('#boardSelbar [data-sel-link-color="rose"]').classList.contains('on')) return 'rose swatch not on';
+    let g = q('.board-link[data-link="' + l1id + '"]');
+    if (g.style.getPropertyValue('--link-color') !== '#c0677e') return 'svg colour=' + g.style.getPropertyValue('--link-color');
+    click(q('#boardSelbar [data-selact="linkKind"]'));
+    link = (S.boardState().links || []).find(l => l.id === l1id);
+    if (link.kind !== 'line') return 'kind=' + link.kind;
+    if (q('.board-link[data-link="' + l1id + '"] .link-head')) return 'line still has arrowhead';
+    click(q('#boardSelbar [data-selact="linkKind"]'));
+    link = (S.boardState().links || []).find(l => l.id === l1id);
+    if (link.kind !== 'arrow' || !q('.board-link[data-link="' + l1id + '"] .link-head')) return 'kind toggle back failed';
+    const fromBefore = link.from, toBefore = link.to;
+    click(q('#boardSelbar [data-selact="linkReverse"]'));
+    link = (S.boardState().links || []).find(l => l.id === l1id);
+    if (link.from !== toBefore || link.to !== fromBefore) return 'reverse failed=' + JSON.stringify(link);
+    if (S.boardUi().selectedLinkId !== l1id) return 'selection lost after reverse';
+    /* leave it as a reversed rose line for reload, export and open-save checks */
+    click(q('#boardSelbar [data-selact="linkKind"]'));
+    const tmp = S.addBoardLink(ids.text, ids.embed, { color: 'sky', kind: 'line' });
+    if (!tmp) return 'temp link not created';
+    const count = S.boardState().links.length;
+    if (S.boardUi().selectedLinkId !== tmp.id) return 'temp link not selected';
+    click(q('#boardSelbar [data-selact="deleteLink"]'));
+    if (S.boardState().links.length !== count - 1) return 'Unlink button did not remove';
+    if (S.boardState().links.some(l => l.id === tmp.id)) return 'temp link still in state';
+    if (S.boardUi().selectedLinkId !== null || !q('#boardSelbar').hidden) return 'link selection not cleared';
+    const tmp2 = S.addBoardLink(ids.text, ids.database, { color: 'sage', kind: 'arrow' });
+    if (!tmp2) return 'second temp link not created';
+    key('Delete');
+    if (S.boardState().links.some(l => l.id === tmp2.id)) return 'Delete key did not remove link';
+    if (!q('#boardSelbar').hidden) return 'selbar still visible after Delete';
+    /* selecting a block clears link selection */
+    const hit2 = q('.board-link[data-link="' + ids.link2 + '"] .link-hit');
+    pe('pointerdown', hit2, 5, 5); pe('pointerup', board, 5, 5);
+    if (S.boardUi().selectedLinkId !== ids.link2) return 'L2 not selected';
+    if (!selectItem(ids.drag)) return 'could not select a block';
+    if (S.boardUi().selectedLinkId !== null) return 'link stayed selected when block selected';
+    key('Escape');
+    return true;
+  });
+
+  check('links follow moved blocks and are removed with their endpoints', () => {
+    const sel = '.board-link[data-link="' + ids.link2 + '"] .link-line';
+    const beforeD = q(sel).getAttribute('d');
+    const card = itemEl(ids.slide2).querySelector('.board-slide-card');
+    if (!card) return 'slide card missing';
+    pe('pointerdown', card, 200, 200);
+    pe('pointermove', board, 240, 210);
+    pe('pointerup', board, 240, 210);
+    const afterD = q(sel).getAttribute('d');
+    if (beforeD === afterD) return 'edge did not follow moved block';
+    const tmpItem = S.addBoardItem('sticky', { x: -2600, y: -2600, text: 'Temp link' }, { noEdit: true });
+    if (!tmpItem) return 'temp block not created';
+    const tmpLink = S.addBoardLink(ids.text, tmpItem.id);
+    if (!tmpLink) return 'temp block link not created';
+    const total = S.boardState().links.length;
+    if (!q('.board-link[data-link="' + tmpLink.id + '"]')) return 'temp link svg missing';
+    if (!selectItem(tmpItem.id)) return 'temp block not selectable';
+    key('Delete');
+    if (S.boardState().items.some(i => i.id === tmpItem.id)) return 'temp block not deleted';
+    if (S.boardState().links.length !== total - 1) return 'link survived block deletion';
+    if (S.boardState().links.some(l => l.id === tmpLink.id)) return 'orphan link in state';
+    if (q('.board-link[data-link="' + tmpLink.id + '"]')) return 'orphan link svg still rendered';
+    key('Escape');
+    return true;
+  });
+
   check('canvas editing keeps the note editor and ink undo stacks untouched', async () => {
     S.applyMode('draw');
     await frames();
@@ -675,6 +868,39 @@ STAGE1 = r'''(async () => {
     return true;
   });
 
+  check('cleanCanvas validates connectors, drops orphans, self-links and duplicates', () => {
+    const c = S.cleanCanvas({
+      items: [
+        { id: 'a', type: 'text', x: 0, y: 0, w: 200, h: 100 },
+        { id: 'b', type: 'sticky', x: 300, y: 0, w: 200, h: 100 }
+      ],
+      links: [
+        { id: 'l1', from: 'a', to: 'b', color: 'rose', kind: 'line' },
+        { id: 'l1', from: 'a', to: 'a', color: 'rose', kind: 'arrow' },
+        { id: 'l2', from: 'a', to: 'b', color: 'sky', kind: 'line' },
+        { id: 'l3', from: 'a', to: 'missing', color: 'sky', kind: 'line' },
+        { id: 'l4', from: 'missing', to: 'b' },
+        { id: 'l5', from: 'b', to: 'a', color: 'neon', kind: 'laser' },
+        null, 'x', {}
+      ]
+    });
+    if (!Array.isArray(c.links)) return 'links missing';
+    if (c.links.length !== 2) return 'links=' + JSON.stringify(c.links);
+    const l1 = c.links[0], l5 = c.links[1];
+    if (l1.id !== 'l1' || l1.from !== 'a' || l1.to !== 'b' || l1.color !== 'rose' || l1.kind !== 'line') return 'l1=' + JSON.stringify(l1);
+    if (l5.id !== 'l5' || l5.from !== 'b' || l5.to !== 'a' || l5.color !== 'accent' || l5.kind !== 'arrow') return 'l5=' + JSON.stringify(l5);
+    const dup = S.cleanCanvas({
+      items: [{ id: 'a', type: 'text' }, { id: 'b', type: 'sticky' }],
+      links: [{ id: 'same', from: 'a', to: 'b' }, { id: 'same', from: 'b', to: 'a' }]
+    });
+    if (dup.links.length !== 2 || dup.links[0].id === dup.links[1].id) return 'dup link ids=' + JSON.stringify(dup.links);
+    const self = S.cleanCanvas({ items: [{ id: 'a', type: 'sticky' }], links: [{ from: 'a', to: 'a' }] });
+    if (self.links.length !== 0) return 'self link kept';
+    const none = S.cleanCanvas({ links: 'nope' });
+    if (!Array.isArray(none.links) || none.links.length !== 0) return 'bad links=' + JSON.stringify(none.links);
+    return true;
+  });
+
   for (const c of checks) {
     try {
       const d = await c.fn();
@@ -732,7 +958,33 @@ STAGE2 = r'''(async () => {
     }
     if (Math.abs(got.view.x - want.view.x) > 1e-6 || Math.abs(got.view.y - want.view.y) > 1e-6 || Math.abs(got.view.z - want.view.z) > 1e-6) return 'view=' + JSON.stringify(got.view) + ' want=' + JSON.stringify(want.view);
     if (JSON.stringify(got.strokes) !== JSON.stringify(want.strokes)) return 'ink strokes differ got=' + JSON.stringify(got.strokes) + ' want=' + JSON.stringify(want.strokes);
+    if (JSON.stringify(got.links) !== JSON.stringify(want.links)) return 'links differ got=' + JSON.stringify(got.links) + ' want=' + JSON.stringify(want.links);
     if (document.querySelectorAll('#boardWorld .board-item').length !== want.items.length) return 'rendered=' + document.querySelectorAll('#boardWorld .board-item').length;
+    return true;
+  });
+  check('connectors reload as curved SVG links with styles, direction and hit targets', () => {
+    const links = S.boardState().links || [];
+    if (links.length !== 2) return 'links=' + JSON.stringify(links);
+    const byId = new Map(S.boardState().items.map(i => [i.id, i]));
+    const line = links.find(l => l.color === 'rose' && l.kind === 'line');
+    const arrow = links.find(l => l.color === 'accent' && l.kind === 'arrow');
+    if (!line || !arrow) return 'missing styled links=' + JSON.stringify(links);
+    if (byId.get(line.from).type !== 'shape' || byId.get(line.to).type !== 'text') return 'reversed link not persisted: ' + JSON.stringify(line);
+    if (byId.get(arrow.from).type !== 'slide' || byId.get(arrow.to).type !== 'slide') return 'arrow endpoints=' + JSON.stringify(arrow);
+    const groups = Array.from(document.querySelectorAll('#boardEdges .board-link:not(.board-link-preview)'));
+    if (groups.length !== links.length) return 'groups=' + groups.length;
+    const lg = document.querySelector('#boardEdges .board-link[data-link="' + line.id + '"]');
+    const ag = document.querySelector('#boardEdges .board-link[data-link="' + arrow.id + '"]');
+    if (!lg || !ag) return 'rendered link groups missing';
+    if (lg.querySelector('.link-head')) return 'line link got an arrowhead';
+    if (!ag.querySelector('.link-head')) return 'arrow link lost its arrowhead';
+    for (const g of groups) {
+      const p = g.querySelector('.link-line');
+      if (!p || !/^M .* C /.test(p.getAttribute('d'))) return 'edge path not curved';
+      if (!g.querySelector('.link-hit.board-edge-hit')) return 'edge hit target missing';
+    }
+    if (lg.style.getPropertyValue('--link-color') !== '#c0677e') return 'line colour=' + lg.style.getPropertyValue('--link-color');
+    if (document.querySelectorAll('#boardEdges .board-link .link-hit').length !== links.length) return 'hit target count wrong';
     return true;
   });
   check('all block types and board ink render after reload, including linked page and image', () => {
@@ -796,6 +1048,7 @@ STAGE2 = r'''(async () => {
       if (!saved.canvas || saved.canvas.items.length !== S.boardState().items.length) return 'export canvas=' + JSON.stringify(saved.canvas && saved.canvas.items && saved.canvas.items.length);
       if (!saved.canvas.items.some(i => i.type === 'slide') || !saved.canvas.items.some(i => i.type === 'image')) return 'canvas types missing';
       if (!Array.isArray(saved.canvas.strokes) || saved.canvas.strokes.length !== 1) return 'board ink missing from export=' + JSON.stringify(saved.canvas && saved.canvas.strokes);
+      if (JSON.stringify(saved.canvas.links) !== JSON.stringify(S.boardState().links)) return 'connectors missing from export=' + JSON.stringify(saved.canvas && saved.canvas.links);
       if (!links.length || !/\.json$/.test(links[0].name)) return 'download=' + JSON.stringify(links);
       return true;
     } finally {
@@ -843,6 +1096,13 @@ OPEN_SAVE = r'''(async () => {
         images: [], strokes: [], pasted: [],
         canvas: { view: { x: 12, y: 34, z: 1.25 },
           strokes: [{ c: '#b3572f', w: 2.4, e: false, p: [[10, 20, 0.5], [100, 120, 0.5], [200, 60, 0.5]] }],
+          links: [
+            { id: 'lk1', from: 'p1', to: 't1', color: 'sky', kind: 'line' },
+            { id: 'lk1', from: 't1', to: 'p1', color: 'neon', kind: 'curve' },
+            { id: 'lk3', from: 'p1', to: 'p1' },
+            { id: 'lk4', from: 'p1', to: 'missing' },
+            { id: 'lk5', from: 'p1', to: 't1', color: 'rose' }
+          ],
           items: [
           { id: 'p1', type: 'page', x: 10, y: 20, w: 300, h: 170, noteId: 'old-b' },
           { id: 't1', type: 'text', x: 50, y: 60, w: 320, h: 180, text: '# Imported canvas' },
@@ -905,11 +1165,28 @@ OPEN_SAVE = r'''(async () => {
     if (S.currentMode() !== 'canvas') return 'mode lost after open save';
     return true;
   });
+  check('imported connectors are sanitized, deduped and drawn', () => {
+    if (!alphaCanvas) return 'alpha not imported';
+    const links = alphaCanvas.links;
+    if (!Array.isArray(links) || links.length !== 2) return 'links=' + JSON.stringify(links);
+    const lk = links.find(l => l.from === 'p1' && l.to === 't1');
+    const rev = links.find(l => l.from === 't1' && l.to === 'p1');
+    if (!lk || lk.color !== 'sky' || lk.kind !== 'line') return 'forward link=' + JSON.stringify(lk);
+    if (!rev || rev.color !== 'accent' || rev.kind !== 'arrow') return 'reverse defaults=' + JSON.stringify(rev);
+    if (rev.id === lk.id) return 'duplicate link id not regenerated';
+    if (links.some(l => l.from === l.to || l.from === 'missing' || l.to === 'missing')) return 'bad link survived';
+    if (document.querySelectorAll('#boardEdges .board-link').length !== 2) return 'imported links not rendered';
+    const g = document.querySelector('#boardEdges .board-link[data-link="' + lk.id + '"]');
+    if (!g || g.querySelector('.link-head')) return 'line link rendering wrong';
+    if (g.style.getPropertyValue('--link-color') !== '#4a89a8') return 'colour style=' + g.style.getPropertyValue('--link-color');
+    return true;
+  });
   check('opening another note keeps its own remapped page link working', () => {
     S.selectNote(beta.id);
     betaCanvas = S.boardState();
     if (betaCanvas.items.length !== 1) return 'beta items=' + betaCanvas.items.length;
     if (betaCanvas.strokes.length !== 0) return 'beta ink leaked=' + JSON.stringify(betaCanvas.strokes);
+    if (!Array.isArray(betaCanvas.links) || betaCanvas.links.length !== 0) return 'beta links leaked=' + JSON.stringify(betaCanvas.links);
     if (document.querySelector('#boardInk').dataset.ink !== '0') return 'beta ink canvas not cleared';
     const p = betaCanvas.items[0];
     if (p.noteId !== alpha.id) return 'beta page link=' + p.noteId + ' expected ' + alpha.id;
@@ -957,6 +1234,7 @@ LEGACY = r'''(() => {
     const cv = S.boardState();
     if (!cv || cv.items.length !== 0) return 'canvas=' + JSON.stringify(cv);
     if (!Array.isArray(cv.strokes) || cv.strokes.length !== 0) return 'legacy strokes=' + JSON.stringify(cv.strokes);
+    if (!Array.isArray(cv.links) || cv.links.length !== 0) return 'legacy links=' + JSON.stringify(cv.links);
     if (cv.view.x !== 0 || cv.view.y !== 0 || cv.view.z !== 1) return 'view=' + JSON.stringify(cv.view);
     if (q('#boardEmpty').hidden) return 'empty hint hidden';
     if (legacy.body.indexOf('Body before canvas existed') < 0) return 'body lost: ' + legacy.body;
@@ -1003,8 +1281,8 @@ PREP_SHARE = r'''(async () => {
   /* give the note something of every key kind */
   S.renderEditor('body text for share');
   S.commitEditor();
-  S.addBoardItem('text', { text: '# Shared canvas', x: 10, y: 20 }, { noEdit: true });
-  S.addBoardItem('slide', { title: 'Share slide', body: '- shared point', x: 300, y: 40 }, { noEdit: true });
+  const textBlock = S.addBoardItem('text', { text: '# Shared canvas', x: 10, y: 20 }, { noEdit: true });
+  const slideBlock = S.addBoardItem('slide', { title: 'Share slide', body: '- shared point', x: 300, y: 40 }, { noEdit: true });
   S.activeNote().canvas.strokes = [{ c: '#2b5d8a', w: 2.4, e: false, p: [[40, 40, 0.5], [260, 180, 0.5], [420, 90, 0.5]] }];
   S.renderBoard();
   await S.attachBoardImage(new File([bytes], 'tiny.png', { type: 'image/png' }), { cx: 500, cy: 300 });
@@ -1019,10 +1297,12 @@ PREP_SHARE = r'''(async () => {
   const selfBtn = Array.from(pop.querySelectorAll('.pop-item')).find(b => b.textContent.indexOf(n.title || 'Untitled') >= 0);
   if (!selfBtn) return 'self option missing';
   selfBtn.click();
+  const sharedLink = S.addBoardLink(textBlock.id, slideBlock.id, { color: 'violet', kind: 'line' });
+  if (!sharedLink) return 'shared link not created';
   const token = await S.packNote(S.activeNote());
   const oldId = S.activeNote().id;
   const canvas = S.boardState();
-  return { ok: true, token, oldId, title: S.activeNote().title, body: S.activeNote().body, canvasItems: canvas.items.length, pageId: page.id };
+  return { ok: true, token, oldId, title: S.activeNote().title, body: S.activeNote().body, canvasItems: canvas.items.length, pageId: page.id, linkId: sharedLink.id, textId: textBlock.id, slideId: slideBlock.id };
 })()'''
 prep = js(PREP_SHARE)
 if not (prep and prep.get("ok")):
@@ -1076,6 +1356,19 @@ if prep:
         if (page.noteId !== n.id) return 'page noteId=' + page.noteId + ' expected ' + n.id;
         const card = document.querySelector('.board-item[data-id="' + page.id + '"]');
         if (!card || !card.querySelector('[data-page-open]')) return 'page card has no working link';
+        return true;
+      });
+      check('share link carries connectors with colour, kind and rendering', () => {
+        const links = S.boardState().links || [];
+        if (links.length !== 1) return 'shared links=' + JSON.stringify(links);
+        const link = links.find(l => l.id === prep.linkId);
+        if (!link) return 'link id changed: ' + JSON.stringify(links);
+        if (link.from !== prep.textId || link.to !== prep.slideId) return 'endpoints=' + JSON.stringify(link);
+        if (link.color !== 'violet' || link.kind !== 'line') return 'style=' + JSON.stringify(link);
+        const g = document.querySelector('#boardEdges .board-link[data-link="' + link.id + '"]');
+        if (!g || !g.querySelector('.link-line')) return 'shared link not rendered';
+        if (g.querySelector('.link-head')) return 'shared line drew an arrowhead';
+        if (g.style.getPropertyValue('--link-color') !== '#8b70b5') return 'shared colour=' + g.style.getPropertyValue('--link-color');
         return true;
       });
       return out;

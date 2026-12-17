@@ -38,13 +38,15 @@ storage, so it works offline and nothing leaves the device.
   notes, shapes, embedded web pages, multi-view databases (table, board and list), linked
   pages, slides and images — plus freehand ink directly on the board itself. Press
   **✎ Draw** in the canvas toolbar to sketch with a mouse, finger or pen right over the
-  blocks: six inks, pen/eraser, brush size, undo and clear. Drag blocks anywhere, resize
+  blocks: six inks, pen/eraser, brush size, undo and clear. Link any two blocks with
+  curved arrow or line connectors — use **↗ Link** or drag a block's ↗ handle — and style
+  them with seven colours, arrow/line, reverse and delete. Drag blocks anywhere, resize
   from the corner, pan by dragging the empty board, `Ctrl`+wheel zooms around the pointer,
   and **Fit** brings everything back in view. Select a block for its action bar (tone,
   shape, link page, edit, duplicate, bring to front/back, delete), double-click to edit,
-  and press **▶ Slides** to present every slide block full screen. The canvas and its ink
-  are saved per note beside the text, carried by Export all, Open save and Share links,
-  and never change the note's own body or exports.
+  and press **▶ Slides** to present every slide block full screen. The canvas, its ink
+  and connectors are saved per note beside the text, carried by Export all, Open save and
+  Share links, and never change the note's own body or exports.
 - **Focus mode** — collapse the notes pane with the ◧ button in the top bar; the editor
   takes the whole width. The pane stays collapsed after a reload until you bring it back.
 - **Export any note** — the ⇩ button on a note (or in the top bar) saves it as
@@ -158,8 +160,8 @@ with `notes` and then the table.
 Switch to **Canvas** in the layout buttons (on a phone the mode button cycles Write →
 Draw → Canvas). Add blocks from the toolbar: **＋ Text**, **Sticky**, **Shape**, **Embed**,
 **Database**, **Page**, **Slide** and **Image**; press **✎ Draw** to sketch directly on the
-board. Each block lands in the middle of the current view, cascading slightly, and text,
-sticky and slide blocks open for editing straight away.
+board or **↗ Link** to connect blocks. Each block lands in the middle of the current
+view, cascading slightly, and text, sticky and slide blocks open for editing straight away.
 
 | To | Do |
 |---|---|
@@ -168,6 +170,8 @@ sticky and slide blocks open for editing straight away.
 | Edit a block | Double-click it, or select it and press **Edit** in the action bar. `Esc` ends editing. |
 | Change a sticky or shape | Pick a pastel tone or accent/ink/soft/line; **Shape** cycles rect → ellipse → diamond → arrow → line. |
 | Draw a sketch | Press **✎ Draw** in the canvas toolbar and sketch freehand directly on the board with a mouse, finger, or pen. Its controls appear beside it: six ink colours, **Pen / Eraser**, brush size, **↶ Undo** the last stroke, and **Clear**. Press **✎ Draw** again or `Esc` to go back to moving blocks. Ink pans and zooms with the board and sits over the blocks; the eraser cuts only ink. |
+| Link blocks | Press **↗ Link** in the toolbar, click one block, then another to connect them (press `Esc` to stop). Or drag a block's small **↗** handle straight onto another block; a dashed curved preview snaps to the target. Links auto-attach to the edges facing each other and stay attached as blocks move or resize. |
+| Style or remove a link | Click a connector (or release a new one) to select it: the action bar switches arrow ↔ line, offers seven colours, reverses direction, and **✕ Unlink** removes it (also `Delete`/`Backspace`). `Esc` deselects; deleting a block removes its links too. |
 | Link a page | Select a **Page** card and use **Link page…** (or **Choose page** on an unlinked card) to point it at any note in the slate. Its title and snippet update as that note changes, and **Open ↗** jumps to it. |
 | Write a database | Rename rows inline, click a status pill to cycle To do → Doing → Done, add or delete rows, and switch between **Table**, **Board** and **List** views. |
 | Work with embeds | Double-click to enter a URL; YouTube and Vimeo become inline players, other pages get a live frame and an **Open ↗** link. |
@@ -186,14 +190,24 @@ toolbar and draw straight over the edgeless canvas.
 - On load, import and share, board ink is sanitized: colours must be `#` hex (falling back to ink), world coordinates are clamped to ±100000, pressure into 0–1, widths into 0.5–40, and malformed or oversized strokes are dropped (caps: 400 strokes, 3000 points per stroke, 60000 points total).
 - Board ink lives in `note.canvas.strokes` beside `items` and `view`, so it survives reload, **Export all**, **Open save**/**Import**, and **Share links**.
 
-Canvas items live in `note.canvas = { items, view, strokes }` and are repaired on load:
+### Linking blocks
+
+Connectors are links between two canvas blocks, drawn beneath the cards as smooth cubic
+curves with optional arrowheads.
+
+- Create one with **↗ Link**: click a block to mark it as the source, then click another block to connect them. Clicking the source again cancels the pick; `Esc` leaves link mode. Or drag the **↗** handle on any block (shown on hover or when selected) and release over another block; a curved preview follows the pointer and the target block is outlined before you drop. Releasing on empty space or pressing `Esc` cancels.
+- Both ends attach automatically to the edges facing one another (with a small gap) and recalculate live while blocks are moved or resized. Direction runs from the source block to the target block; reverse it from the action bar.
+- Select a connector by clicking its line. The action bar switches between **Arrow** and **Line**, sets one of seven colours (accent, ink, sky, rose, sage, violet, amber), swaps direction with **Reverse**, and removes it with **Unlink** (also `Delete`/`Backspace`). Deleting a block removes any connectors attached to it.
+- Connectors live in `note.canvas.links` as `{ id, from, to, color, kind }` (with `kind` one of `arrow` or `line`), so they pan and zoom with the view and survive reload, **Export all**, **Open save**/**Import**, and **Share links**. On load and import, connectors with missing endpoints, self-links, duplicate ordered pairs, duplicate ids or unknown colours/kinds are repaired or dropped, and at most 800 links are kept.
+
+Canvas items live in `note.canvas = { items, view, strokes, links }` and are repaired on load:
 unknown blocks, bad URLs and duplicate ids are dropped, ink strokes and points are
-validated and clamped, and sizes and zoom are clamped. Images placed on the canvas are
-stored with the note's other images and stay alive when the note is saved.
-Canvas content is independent of the note's text: Markdown/text/PDF/Word/HTML exports keep
-using the note body, while Export all, Open save, Import and Share links carry the canvas
-too (page links are remapped to the fresh note ids on import, including self-links in a
-shared note).
+validated and clamped, connector endpoints are checked and deduped, and sizes and zoom are
+clamped. Images placed on the canvas are stored with the note's other images and stay
+alive when the note is saved. Canvas content is independent of the note's text:
+Markdown/text/PDF/Word/HTML exports keep using the note body, while Export all, Open save,
+Import and Share links carry the canvas too (page links are remapped to the fresh note ids
+on import, including self-links in a shared note).
 
 ## Groups
 
@@ -241,7 +255,7 @@ Notes:
   anywhere. Characters outside WinAnsi are dropped (typographic quotes, dashes and bullets
   are mapped).
 - DOCX images are rasterised to PNG up to 1400 px wide; PDF images to JPEG at the same size.
-- Sketches (the pen canvas) are not part of these exports. Use the sketch pane's **⤓ PNG** button to save that drawing as an image. Edgeless canvas board ink lives outside the note body too, so it does not appear in Markdown, text, PDF or Word output; it travels with **Export all** as JSON.
+- Sketches (the pen canvas) are not part of these exports. Use the sketch pane's **⤓ PNG** button to save that drawing as an image. Edgeless canvas board ink and block connectors live outside the note body too, so they do not appear in Markdown, text, PDF or Word output; they travel with **Export all** as JSON.
 - Everything is generated on your device. Nothing about an export goes to a server.
 
 ## Shortcuts
