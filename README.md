@@ -437,7 +437,7 @@ phone to move work across.
 `index.html` holds the whole app — HTML, CSS, vanilla JavaScript. No framework, no bundler,
 no dependencies, no fonts to install (Google Fonts, with system fallbacks). Around it sit the
 pieces a browser needs to install it: `manifest.webmanifest`, `sw.js` (the offline cache) and
-`icons/`. One file of ~200 KB — ~55 KB over the wire after gzip — plus the icons.
+`icons/`. One file of ~326 KB, about 85 KB over the wire after gzip, plus the icons.
 
 **The service worker is versioned.** `sw.js` caches the shell under a name (`slate-v10`); bump it when the app ships so the next load picks up the new files instead of the old ones.
 
