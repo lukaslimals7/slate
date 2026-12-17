@@ -599,6 +599,11 @@
   .board-image{width:100%; height:100%; display:grid; place-items:center; background:var(--bg); border:1px solid var(--line); border-radius:12px; overflow:hidden; box-shadow:var(--shadow)}
   .board-image img{max-width:100%; max-height:100%; width:auto; height:auto; object-fit:contain; display:block; pointer-events:none; user-select:none}
   .board-image span{color:var(--faint); font-size:12px}
+  .board-draw{width:100%; height:100%; position:relative; background-color:var(--paper); background-image:radial-gradient(var(--line) 1px, transparent 1px); background-size:16px 16px; border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow); overflow:hidden}
+  .board-draw-canvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:crosshair; user-select:none}
+  .board-draw.erase .board-draw-canvas{cursor:cell}
+  .board-draw-empty{position:absolute; inset:0; display:grid; place-items:center; padding:16px; text-align:center; color:var(--faint); font-family:var(--ui); font-size:12px; pointer-events:none}
+  .board-draw-empty[hidden]{display:none}
   .board-item .note-img{max-width:100%; max-height:180px; display:inline-block; vertical-align:bottom; border-radius:6px; border:1px solid var(--line); cursor:zoom-in}
   .board-selbar{position:absolute; left:50%; bottom:34px; transform:translateX(-50%); z-index:10; display:flex; align-items:center; gap:4px; padding:5px 7px; background:var(--panel); border:1px solid var(--line); border-radius:11px; box-shadow:var(--shadow); max-width:calc(100% - 20px); flex-wrap:wrap; justify-content:center}
   .board-selbar[hidden]{display:none}
@@ -916,6 +921,7 @@
             <button class="fmt-btn" type="button" data-add="text" title="Rich text block">＋ Text</button>
             <button class="fmt-btn" type="button" data-add="sticky" title="Sticky note">Sticky</button>
             <button class="fmt-btn" type="button" data-add="shape" title="Shape">Shape</button>
+            <button class="fmt-btn" type="button" data-add="draw" title="Freehand drawing">✎ Draw</button>
             <button class="fmt-btn" type="button" data-add="embed" title="Embedded web page">Embed</button>
             <button class="fmt-btn" type="button" data-add="database" title="Multi-view database">Database</button>
             <button class="fmt-btn" type="button" data-add="page" title="Linked page">Page</button>
@@ -1001,7 +1007,9 @@ let notes = [], groups = [], activeId = null;
 let undoStack = [], redoStack = [];
 let saveTimer = null, listTimer = null, dirty = false;
 let drawing = false, stroke = null, W = 0, H = 0, dpr = 1;
-let selectedId = null, editingId = null, boardDrag = null, slidePos = 0;
+let selectedId = null, editingId = null, boardDrag = null, slidePos = 0, boardInk = null;
+const boardDraw = { color: COLORS[0], size: 2.4, erase: false };
+const BOARD_BRUSHES = [1.4, 2.4, 4, 6.5];
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const now = () => Date.now();
@@ -4398,24 +4406,55 @@ $("chipX").addEventListener("click", () => {
 });
 
 /* ---------- edgeless canvas: blocks placed freely on an infinite board ---------- */
-const BOARD_TYPES = ["text", "sticky", "shape", "embed", "database", "page", "slide", "image"];
+const BOARD_TYPES = ["text", "sticky", "shape", "draw", "embed", "database", "page", "slide", "image"];
 const BOARD_TONES = ["yellow", "rose", "sage", "sky", "lilac"];
 const BOARD_SHAPES = ["rect", "ellipse", "diamond", "arrow", "line"];
 const BOARD_SHAPE_TONES = ["accent", "ink", "soft", "line"];
 const BOARD_DB_VIEWS = ["table", "board", "list"];
 const BOARD_STATUS = ["todo", "doing", "done"];
-const BOARD_LABELS = { text: "Text", sticky: "Sticky", shape: "Shape", embed: "Embed", database: "Database", page: "Page", slide: "Slide", image: "Image" };
+const BOARD_LABELS = { text: "Text", sticky: "Sticky", shape: "Shape", draw: "Drawing", embed: "Embed", database: "Database", page: "Page", slide: "Slide", image: "Image" };
 const DB_STATUS_LABEL = { todo: "To do", doing: "Doing", done: "Done" };
 const BOARD_SIZES = {
   text: { w: 320, h: 180 }, sticky: { w: 220, h: 220 }, shape: { w: 200, h: 130 },
+  draw: { w: 360, h: 260 },
   embed: { w: 360, h: 250 }, database: { w: 440, h: 300 }, page: { w: 280, h: 160 },
   slide: { w: 380, h: 230 }, image: { w: 280, h: 180 }
 };
+const BOARD_STROKE_MAX = 400, BOARD_POINTS_MAX = 3000, BOARD_POINTS_TOTAL = 60000;
 
 function clampNum(v, lo, hi, d) {
   const n = typeof v === "number" ? v : Number(v);
   if (!isFinite(n)) return d;
   return Math.min(hi, Math.max(lo, n));
+}
+function cleanBoardStrokes(list) {
+  const out = [];
+  if (!Array.isArray(list)) return out;
+  let points = 0;
+  const hex = /^#[0-9a-f]{3,8}$/i;
+  for (const s of list) {
+    if (out.length >= BOARD_STROKE_MAX || points >= BOARD_POINTS_TOTAL) break;
+    if (!s || typeof s !== "object" || !Array.isArray(s.p)) continue;
+    const p = [];
+    for (const pt of s.p) {
+      if (points >= BOARD_POINTS_TOTAL || p.length >= BOARD_POINTS_MAX) break;
+      if (!Array.isArray(pt) || pt.length < 2) continue;
+      if (typeof pt[0] !== "number" || !isFinite(pt[0]) || typeof pt[1] !== "number" || !isFinite(pt[1])) continue;
+      const x = Math.min(1, Math.max(0, pt[0])), y = Math.min(1, Math.max(0, pt[1]));
+      const pr = typeof pt[2] === "number" && isFinite(pt[2]) ? Math.min(1, Math.max(0, pt[2])) : 0.5;
+      p.push([x, y, pr]);
+      points++;
+    }
+    if (!p.length) continue;
+    const c = typeof s.c === "string" && hex.test(s.c) ? s.c : COLORS[0];
+    out.push({
+      c,
+      w: clampNum(s.w, 0.5, 40, 2.4),
+      e: s.e === true,
+      p
+    });
+  }
+  return out;
 }
 function cleanBoardItem(raw, seen) {
   if (!raw || typeof raw !== "object") return null;
@@ -4440,6 +4479,8 @@ function cleanBoardItem(raw, seen) {
     it.shape = BOARD_SHAPES.includes(raw.shape) ? raw.shape : "rect";
     it.tone = BOARD_SHAPE_TONES.includes(raw.tone) ? raw.tone : "accent";
     it.text = str(raw.text, 400);
+  } else if (type === "draw") {
+    it.strokes = cleanBoardStrokes(raw.strokes);
   } else if (type === "embed") {
     let u = str(raw.url, 2000).trim();
     if (u && !/^https?:\/\//i.test(u)) {
@@ -4494,6 +4535,7 @@ function defaultBoardItem(type) {
   if (type === "text") base.text = "";
   else if (type === "sticky") { base.text = ""; base.tone = "yellow"; }
   else if (type === "shape") { base.shape = "rect"; base.tone = "accent"; base.text = ""; }
+  else if (type === "draw") base.strokes = [];
   else if (type === "embed") base.url = "";
   else if (type === "database") {
     base.title = "Project queue";
@@ -4687,6 +4729,129 @@ function buildDbCard(it) {
   card.append(head, content);
   return card;
 }
+function boardDrawRatio() {
+  return Math.min(2.5, Math.max(2, window.devicePixelRatio || 1));
+}
+function paintBoardStroke(c, s, w, h, fromIndex) {
+  const pts = s && s.p;
+  if (!pts || !pts.length) return;
+  const start = Math.max(0, fromIndex || 0);
+  c.save();
+  c.lineCap = "round"; c.lineJoin = "round";
+  c.strokeStyle = s.c;
+  if (s.e) c.globalCompositeOperation = "destination-out";
+  if (pts.length === 1) {
+    if (start === 0) {
+      const p = pts[0];
+      c.beginPath();
+      c.arc(p[0] * w, p[1] * h, Math.max(0.6, s.w * (0.4 + 0.7 * p[2]) / 2) * (s.e ? 2.4 : 1), 0, Math.PI * 2);
+      c.fillStyle = s.e ? "#000" : s.c;
+      c.fill();
+    }
+    c.restore();
+    return;
+  }
+  for (let i = Math.max(1, start); i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    c.beginPath();
+    c.lineWidth = Math.max(0.4, s.w * (0.35 + 0.75 * ((a[2] + b[2]) / 2))) * (s.e ? 2.6 : 1);
+    c.moveTo(a[0] * w, a[1] * h);
+    c.lineTo(b[0] * w, b[1] * h);
+    c.stroke();
+  }
+  c.restore();
+}
+function paintBoardDrawCanvas(cv, it, onlyStroke, fromIndex) {
+  const ratio = boardDrawRatio();
+  const pw = Math.max(1, Math.round(it.w * ratio));
+  const ph = Math.max(1, Math.round(it.h * ratio));
+  if (cv.width !== pw) cv.width = pw;
+  if (cv.height !== ph) cv.height = ph;
+  const c = cv.getContext("2d");
+  if (!c) return;
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  if (onlyStroke) {
+    paintBoardStroke(c, onlyStroke, it.w, it.h, fromIndex || 0);
+    return;
+  }
+  c.clearRect(0, 0, it.w, it.h);
+  for (const s of it.strokes || []) paintBoardStroke(c, s, it.w, it.h, 0);
+  cv.dataset.drawn = String((it.strokes || []).length);
+}
+function refreshBoardDraw(id) {
+  const n = activeNote();
+  if (!n || !n.canvas) return;
+  const it = n.canvas.items.find(i => i.id === id);
+  if (!it || it.type !== "draw") return;
+  const el = boardItemEl(id); if (!el) return;
+  const cv = el.querySelector(".board-draw-canvas"); if (!cv) return;
+  const empty = el.querySelector(".board-draw-empty");
+  if (empty) empty.hidden = !!(it.strokes && it.strokes.length);
+  paintBoardDrawCanvas(cv, it);
+}
+function syncBoardDrawCursors() {
+  document.querySelectorAll(".board-draw").forEach(el => el.classList.toggle("erase", boardDraw.erase));
+}
+function boardDrawPoint(e, cv) {
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / (r.width || 1);
+  const y = (e.clientY - r.top) / (r.height || 1);
+  const pr = e.pointerType === "pen" ? Math.max(0.05, e.pressure || 0.5) : 0.5;
+  return [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y)), pr];
+}
+function startBoardDraw(e, cv) {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  if (boardInk) return;
+  const itemEl = cv.closest ? cv.closest(".board-item") : null;
+  const n = activeNote();
+  const it = n && n.canvas && itemEl ? n.canvas.items.find(i => i.id === itemEl.dataset.id) : null;
+  if (!it || it.type !== "draw") return;
+  if (!Array.isArray(it.strokes)) it.strokes = [];
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+  const s = { c: boardDraw.color, w: boardDraw.size, e: boardDraw.erase, p: [boardDrawPoint(e, cv)] };
+  it.strokes.push(s);
+  let full = false;
+  if (it.strokes.length > BOARD_STROKE_MAX) { it.strokes.shift(); full = true; }
+  boardInk = { noteId: n.id, itemId: it.id, canvas: cv, pointerId: e.pointerId, stroke: s };
+  const empty = itemEl.querySelector(".board-draw-empty");
+  if (empty) empty.hidden = true;
+  if (full) paintBoardDrawCanvas(cv, it);
+  else paintBoardDrawCanvas(cv, it, s, 0);
+  e.preventDefault();
+}
+function moveBoardDraw(e) {
+  if (!boardInk || e.pointerId !== boardInk.pointerId) return;
+  const n = activeNote();
+  if (!n || n.id !== boardInk.noteId || !n.canvas) return;
+  const it = n.canvas.items.find(i => i.id === boardInk.itemId);
+  const cv = boardInk.canvas;
+  if (!it || !cv || !cv.isConnected) return;
+  let events = [];
+  if (e.getCoalescedEvents) { try { events = e.getCoalescedEvents(); } catch (_) {} }
+  if (!events || !events.length) events = [e];
+  const s = boardInk.stroke;
+  const start = s.p.length;
+  for (const ev of events) {
+    const p = boardDrawPoint(ev, cv);
+    const last = s.p[s.p.length - 1];
+    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.0008) s.p.push(p);
+  }
+  if (s.p.length > start) paintBoardDrawCanvas(cv, it, s, start);
+  e.preventDefault();
+}
+function finishBoardDraw(e) {
+  if (!boardInk || (e && e.pointerId !== undefined && e.pointerId !== boardInk.pointerId)) return;
+  const ink = boardInk; boardInk = null;
+  try {
+    if (ink.canvas.hasPointerCapture && ink.canvas.hasPointerCapture(ink.pointerId)) ink.canvas.releasePointerCapture(ink.pointerId);
+  } catch (_) {}
+  const n = notes.find(x => x.id === ink.noteId);
+  if (!n || !n.canvas) return;
+  const it = n.canvas.items.find(i => i.id === ink.itemId);
+  if (!it) return;
+  if (n.id === activeId) commitBoard();
+  else { touch(n); scheduleSave(); scheduleList(); }
+}
 function buildBoardItemEl(it) {
   const el = document.createElement("div");
   el.className = "board-item";
@@ -4732,6 +4897,25 @@ function buildBoardItemEl(it) {
       wrap.appendChild(label);
     }
     body.appendChild(wrap);
+  } else if (it.type === "draw") {
+    const wrap = document.createElement("div");
+    wrap.className = "board-draw" + (boardDraw.erase ? " erase" : "");
+    const surface = document.createElement("canvas");
+    surface.className = "board-draw-canvas";
+    surface.dataset.drawCanvas = "1";
+    surface.setAttribute("aria-label", "Drawing surface");
+    const empty = document.createElement("div");
+    empty.className = "board-draw-empty";
+    empty.textContent = "Draw here with a mouse, finger, or pen";
+    empty.hidden = !!(it.strokes && it.strokes.length);
+    surface.addEventListener("pointerdown", (e) => startBoardDraw(e, surface));
+    surface.addEventListener("pointermove", moveBoardDraw);
+    surface.addEventListener("pointerup", finishBoardDraw);
+    surface.addEventListener("pointercancel", finishBoardDraw);
+    surface.addEventListener("lostpointercapture", finishBoardDraw);
+    wrap.append(surface, empty);
+    body.appendChild(wrap);
+    paintBoardDrawCanvas(surface, it);
   } else if (it.type === "embed") {
     const card = document.createElement("div"); card.className = "board-card board-embed-card";
     const head = document.createElement("div"); head.className = "board-embed-head";
@@ -4909,6 +5093,22 @@ function renderSelbar() {
       bar.appendChild(b);
     }
     bar.appendChild(selDivider());
+  } else if (it.type === "draw") {
+    for (const c of COLORS) {
+      const on = !boardDraw.erase && boardDraw.color === c;
+      const b = document.createElement("button"); b.type = "button";
+      b.className = "sel-swatch" + (on ? " on" : "");
+      b.dataset.drawColor = c; b.style.background = c;
+      b.title = "Ink colour"; b.setAttribute("aria-label", "Ink colour");
+      b.setAttribute("aria-pressed", String(on));
+      bar.appendChild(b);
+    }
+    bar.appendChild(selDivider());
+    bar.appendChild(selButton(boardDraw.erase ? "✎ Pen" : "⌫ Eraser", "draw-erase", "Toggle pen and eraser"));
+    bar.appendChild(selButton("● " + boardDraw.size + "px", "draw-size", "Change brush size"));
+    bar.appendChild(selButton("↶ Undo", "draw-undo", "Undo last stroke"));
+    bar.appendChild(selButton("Clear", "draw-clear", "Clear drawing"));
+    bar.appendChild(selDivider());
   } else if (it.type === "page") {
     bar.appendChild(selButton("Link page…", "link", "Choose a page"));
     bar.appendChild(selDivider());
@@ -4972,6 +5172,7 @@ function duplicateSelectedBoardItem() {
   if (!n || !it) return;
   const raw = Object.assign({}, it, { id: uid(), x: it.x + 26, y: it.y + 26 });
   if (it.type === "database") raw.rows = (it.rows || []).map(r => Object.assign({}, r, { id: uid() }));
+  if (it.type === "draw") raw.strokes = cleanBoardStrokes(it.strokes);
   const copy = cleanBoardItem(raw);
   if (!copy) return;
   n.canvas.items.push(copy);
@@ -4990,6 +5191,7 @@ function moveBoardItem(id, where) {
 function boardMinSize(it) {
   if (it.type === "database") return { w: 260, h: 160 };
   if (it.type === "embed") return { w: 220, h: 150 };
+  if (it.type === "draw") return { w: 140, h: 100 };
   if (it.type === "slide") return { w: 220, h: 130 };
   if (it.type === "sticky") return { w: 120, h: 120 };
   return { w: 110, h: 60 };
@@ -5168,7 +5370,7 @@ boardEl.addEventListener("pointerdown", (e) => {
   const target = e.target;
   const resizeHit = target.closest(".board-resize");
   const gripHit = target.closest(".board-grip");
-  const interactive = target.closest("button, a, input, textarea, select, iframe, .board-field") && !resizeHit && !gripHit;
+  const interactive = target.closest("button, a, input, textarea, select, iframe, .board-field, .board-draw-canvas") && !resizeHit && !gripHit;
   const dbHit = item.type === "database" && target.closest(".board-db");
   const frameHit = item.type === "embed" && target.closest(".board-embed-frame");
   if (editingId && editingId !== id) {
@@ -5233,6 +5435,7 @@ function endBoardDrag(e) {
   const el = boardItemEl(d.id);
   if (el) el.classList.remove("dragging");
   if (d.kind === "item" || d.kind === "resize") commitBoard();
+  if (d.kind === "resize") refreshBoardDraw(d.id);
 }
 boardEl.addEventListener("pointerup", endBoardDrag);
 boardEl.addEventListener("pointercancel", endBoardDrag);
@@ -5390,6 +5593,11 @@ $("boardImageInput").addEventListener("change", async (e) => {
 $("boardSelbar").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const it = selectedBoardItem(); if (!it) return;
+  const inkColor = b.dataset.drawColor;
+  if (inkColor) {
+    boardDraw.color = inkColor; boardDraw.erase = false;
+    syncBoardDrawCursors(); renderSelbar(); return;
+  }
   const tone = b.dataset.selTone;
   if (tone) {
     if (it.type === "sticky" && BOARD_TONES.includes(tone)) it.tone = tone;
@@ -5399,6 +5607,21 @@ $("boardSelbar").addEventListener("click", (e) => {
   }
   const act = b.dataset.selact;
   if (act === "edit") editBoardItem(it.id);
+  else if (act === "draw-erase") {
+    boardDraw.erase = !boardDraw.erase;
+    syncBoardDrawCursors(); renderSelbar();
+  }
+  else if (act === "draw-size") {
+    const i = BOARD_BRUSHES.indexOf(boardDraw.size);
+    boardDraw.size = BOARD_BRUSHES[(i + 1) % BOARD_BRUSHES.length];
+    renderSelbar();
+  }
+  else if (act === "draw-undo") {
+    if (it.strokes && it.strokes.length) { it.strokes.pop(); commitBoard(); refreshBoardDraw(it.id); }
+  }
+  else if (act === "draw-clear") {
+    if (it.strokes && it.strokes.length) { it.strokes = []; commitBoard(); refreshBoardDraw(it.id); }
+  }
   else if (act === "shape") {
     const i = BOARD_SHAPES.indexOf(it.shape);
     it.shape = BOARD_SHAPES[(i + 1) % BOARD_SHAPES.length];

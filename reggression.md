@@ -28,7 +28,7 @@ Result: **all 18 suites green, 0 failures** (17 browser suites + launcher).
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
 | `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
 | `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text, and fenced markdown documents render as markdown | 15 | **15 / 15 passed** |
-| `tests/canvas_suite.py` | edgeless canvas: every block type, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 27 | **27 / 27 passed** |
+| `tests/canvas_suite.py` | edgeless canvas: every block type including freehand drawing, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 28 | **28 / 28 passed** |
 
 ## How to run
 
@@ -488,31 +488,36 @@ repaired when opened.
 - [x] repaired note saves without the wrapper
 - [x] repaired note survives another reload
 
-### `tests/canvas_suite.py` — 27 / 27 passed
+### `tests/canvas_suite.py` — 28 / 28 passed
 
 Edgeless canvas regression suite. A note's canvas is stored separately from its text
 in `note.canvas = { items, view }` and loaded through `cleanCanvas()`, which drops
-unknown blocks, rejects non-http(s) embed URLs, deduplicates ids, defaults bad tones
-and clamps sizes and zoom. The suite drives every block type through real DOM events:
-adding, editing, markdown rendering, tones, shape cycling, embeds, database views and
-row edits, linked page cards (including title refresh, relinking, unlinking and
-jumping), slide editing and keyboard navigation, pointer dragging/resizing with the
-3 px drag threshold and minimum sizes, board panning, wheel pan/zoom around the
-pointer, zoom buttons, Fit, selection-bar duplicate/reorder/delete and Ctrl+D / Delete
-/ Esc shortcuts, mode-toggle cycling, image insertion surviving `pruneImages()`, and
-the guard that keeps Ctrl+Z in canvas mode from undoing ink or editor history.
+unknown blocks, rejects non-http(s) embed URLs, deduplicates ids, defaults bad tones,
+validates and clamps freehand drawing strokes, and clamps sizes and zoom. The suite
+drives every block type through real DOM events:
+adding, editing, markdown rendering, tones, shape cycling, drawing blocks (pen,
+eraser, ink colour, brush size, stroke undo and clear with painted canvas pixels),
+embeds, database views and row edits, linked page cards (including title refresh,
+relinking, unlinking and jumping), slide editing and keyboard navigation, pointer
+dragging/resizing with the 3 px drag threshold and minimum sizes, board panning,
+wheel pan/zoom around the pointer, zoom buttons, Fit, selection-bar
+duplicate/reorder/delete and Ctrl+D / Delete / Esc shortcuts, mode-toggle cycling,
+image insertion surviving `pruneImages()`, and the guard that keeps Ctrl+Z in canvas
+mode from undoing ink or editor history.
 
 It then reloads the page and compares the saved canvas, view and note content, checks
-every block renders again with its linked page and image intact, confirms note
-exports remain body-only, captures Export all to verify the canvas is in the JSON,
-opens a save via the real file input to verify fresh note ids and remapped page links
-(both directions), loads a legacy note with no canvas field, and round-trips a share
-link carrying the canvas with a self-linked page block remapped to the imported note.
+every block renders again with its drawing strokes repainted, linked page and image
+intact, confirms note exports remain body-only, captures Export all to verify the
+canvas (including drawing strokes) is in the JSON, opens a save via the real file
+input to verify fresh note ids, remapped page links (both directions) and imported
+drawings, loads a legacy note with no canvas field, and round-trips a share link
+carrying the canvas with a self-linked page block remapped to the imported note.
 
 - [x] canvas mode shows the board and hides the editor
 - [x] text block is added, edited as rich text, and leaves the note body alone
 - [x] sticky notes render markdown, switch tones, and reopen on double-click / Esc
 - [x] shapes cycle geometry, take tones, and edit labels
+- [x] drawing blocks paint freehand strokes with pen, eraser, colour, size, undo and clear
 - [x] embed card takes a URL, normalizes it, and shows an inline frame
 - [x] database supports table, board and list views plus row edits
 - [x] linked page cards show the page, refresh with its title, relink and jump
@@ -525,7 +530,7 @@ link carrying the canvas with a self-linked page block remapped to the imported 
 - [x] an image can be added to the canvas and stays out of the note body
 - [x] cleanCanvas drops broken blocks and clamps hostile values
 - [x] canvas mode, active note, blocks and view survive reload
-- [x] all block types render after reload, including linked page and image
+- [x] all block types render after reload, including drawing, linked page and image
 - [x] note exports stay based on the note body, not canvas blocks
 - [x] Export all writes the whole canvas inside the save file
 - [x] opening an exported save imports the canvas and fresh note ids
@@ -533,6 +538,6 @@ link carrying the canvas with a self-linked page block remapped to the imported 
 - [x] legacy note without canvas opens in canvas mode with an empty board
 - [x] legacy note can add blocks and Fit on an empty board resets the view
 - [x] legacy body still shows in Write mode
-- [x] share prep builds a canvas note with text, slide, image and a self-linked page
+- [x] share prep builds a canvas note with text, slide, drawing, image and a self-linked page
 - [x] share link carries canvas blocks, title and body into a fresh workspace
 - [x] self-linked page block is remapped to the imported note

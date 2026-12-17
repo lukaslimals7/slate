@@ -1,10 +1,10 @@
 """Edgeless canvas: blocks placed freely on a pannable, zoomable board.
 
 Covers adding and editing every block type (rich text, sticky note, shape,
-embedded web page, multi-view database, linked page, slide, image), dragging,
-resizing, panning, zooming, selection actions, slideshow presentation, saving
-and reloading, Export all, Open save remapping of page links, backwards
-compatibility with notes that predate the canvas, and share links.
+freehand drawing, embedded web page, multi-view database, linked page, slide,
+image), dragging, resizing, panning, zooming, selection actions, slideshow
+presentation, saving and reloading, Export all, Open save remapping of page links,
+backwards compatibility with notes that predate the canvas, and share links.
 
 Run with: python3 tests/run_suite.py tests/canvas_suite.py
 """
@@ -171,6 +171,77 @@ STAGE1 = r'''(async () => {
     const txt = itemEl(it.id).querySelector('.board-shape-text');
     if (!txt || txt.textContent !== 'Decision') return 'label=' + (txt && txt.textContent);
     ids.shape = it.id;
+    return true;
+  });
+
+  check('drawing blocks paint freehand strokes with pen, eraser, colour, size, undo and clear', () => {
+    click(q('#boardTools [data-add="draw"]'));
+    const it = S.boardState().items[S.boardState().items.length - 1];
+    if (!it || it.type !== 'draw') return 'item=' + JSON.stringify(it);
+    if (!Array.isArray(it.strokes) || it.strokes.length !== 0) return 'default strokes=' + JSON.stringify(it.strokes);
+    if (S.boardUi().editingId !== null) return 'draw block should not auto-edit';
+    const surface = () => itemEl(it.id).querySelector('.board-draw-canvas');
+    const emptyHint = () => itemEl(it.id).querySelector('.board-draw-empty');
+    if (!surface() || !surface().width || !surface().height) return 'drawing canvas missing or unsized';
+    if (!emptyHint() || emptyHint().hidden) return 'empty drawing hint missing';
+    const at = (fx, fy) => {
+      const r = surface().getBoundingClientRect();
+      return [r.left + r.width * fx, r.top + r.height * fy];
+    };
+    const stroke = (pid, pts) => {
+      const cv = surface();
+      const p0 = at(pts[0][0], pts[0][1]);
+      pe('pointerdown', cv, p0[0], p0[1], { pointerId: pid });
+      for (let i = 1; i < pts.length; i++) {
+        const p = at(pts[i][0], pts[i][1]);
+        pe('pointermove', cv, p[0], p[1], { pointerId: pid });
+      }
+      const pn = at(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      pe('pointerup', cv, pn[0], pn[1], { pointerId: pid });
+    };
+    stroke(31, [[0.2, 0.3], [0.45, 0.5], [0.75, 0.35]]);
+    let strokes = stateItem(it.id).strokes;
+    if (strokes.length !== 1) return 'stroke count=' + strokes.length;
+    if (strokes[0].p.length < 3) return 'points=' + strokes[0].p.length;
+    if (Math.abs(strokes[0].p[0][0] - 0.2) > 0.02 || Math.abs(strokes[0].p[0][1] - 0.3) > 0.02) return 'normalized start=' + JSON.stringify(strokes[0].p[0]);
+    if (strokes[0].e !== false) return 'first stroke marked eraser';
+    if (S.boardUi().selectedId !== it.id) return 'drawing did not select block';
+    if (emptyHint().hidden !== true) return 'empty hint still shown while drawing';
+    const pix = surface().getContext('2d').getImageData(0, 0, surface().width, surface().height).data;
+    let painted = false;
+    for (let i = 3; i < pix.length; i += 4) if (pix[i]) { painted = true; break; }
+    if (!painted) return 'canvas pixels not painted';
+    const swatches = qa('#boardSelbar [data-draw-color]');
+    if (swatches.length !== 6) return 'colour swatches=' + swatches.length;
+    const ink = swatches[1].dataset.drawColor;
+    click(swatches[1]);
+    if (!q('#boardSelbar [data-draw-color="' + ink + '"]').classList.contains('on')) return 'colour not selected';
+    stroke(32, [[0.15, 0.65], [0.6, 0.25]]);
+    strokes = stateItem(it.id).strokes;
+    if (strokes.length !== 2 || strokes[1].c !== ink || strokes[1].e !== false) return 'colour stroke=' + JSON.stringify(strokes[1] && { c: strokes[1].c, e: strokes[1].e });
+    click(q('#boardSelbar [data-selact="draw-erase"]'));
+    if (!itemEl(it.id).querySelector('.board-draw').classList.contains('erase')) return 'eraser cursor state missing';
+    stroke(33, [[0.3, 0.4], [0.5, 0.55]]);
+    strokes = stateItem(it.id).strokes;
+    if (strokes.length !== 3 || strokes[2].e !== true) return 'eraser stroke=' + JSON.stringify(strokes[2] && { e: strokes[2].e });
+    click(q('#boardSelbar [data-selact="draw-erase"]'));
+    if (itemEl(it.id).querySelector('.board-draw').classList.contains('erase')) return 'pen toggle failed';
+    const sizeLabel = q('#boardSelbar [data-selact="draw-size"]').textContent;
+    click(q('#boardSelbar [data-selact="draw-size"]'));
+    if (q('#boardSelbar [data-selact="draw-size"]').textContent === sizeLabel) return 'brush size did not change';
+    stroke(34, [[0.2, 0.2], [0.7, 0.75]]);
+    strokes = stateItem(it.id).strokes;
+    if (strokes.length !== 4 || strokes[3].w === strokes[0].w) return 'new brush size not applied=' + JSON.stringify({ before: strokes[0].w, after: strokes[3].w });
+    click(q('#boardSelbar [data-selact="draw-undo"]'));
+    if (stateItem(it.id).strokes.length !== 3) return 'undo count=' + stateItem(it.id).strokes.length;
+    click(q('#boardSelbar [data-selact="draw-clear"]'));
+    if (stateItem(it.id).strokes.length !== 0) return 'clear left strokes=' + stateItem(it.id).strokes.length;
+    if (emptyHint().hidden) return 'empty hint not restored after clear';
+    click(qa('#boardSelbar [data-draw-color]')[1]);
+    stroke(35, [[0.15, 0.2], [0.5, 0.55], [0.85, 0.4]]);
+    strokes = stateItem(it.id).strokes;
+    if (strokes.length !== 1 || strokes[0].c !== ink || strokes[0].p.length < 3) return 'final drawing=' + JSON.stringify(strokes);
+    ids.draw = it.id;
     return true;
   });
 
@@ -566,13 +637,19 @@ STAGE1 = r'''(async () => {
         { id: 'd', type: 'database', rows: [{ id: 'r1', name: 'a', status: 'weird' }, { id: 'r1', name: 'b', status: 'doing' }], view: 'gantt' },
         { id: 'p', type: 'page', noteId: 42 },
         { id: 'sl', type: 'slide', title: 'T', body: 'B' },
-        { id: 'im', type: 'image', imgId: 'abc' }
+        { id: 'im', type: 'image', imgId: 'abc' },
+        { id: 'dr', type: 'draw', strokes: [
+          { c: 'javascript:alert(1)', w: 999, e: 'yes', p: [[2, -1, 5], [0.2, 0.3, 0.5]] },
+          { c: '#b3572f', w: 2.4, e: true, p: [] },
+          null
+        ] },
+        { id: 'dr2', type: 'draw', strokes: 'not-an-array' }
       ]
     });
     if (cleaned.view.z !== 2.5 || cleaned.view.y !== 5 || cleaned.view.x !== 0) return 'view=' + JSON.stringify(cleaned.view);
     const byType = {};
     for (const it of cleaned.items) byType[it.type] = (byType[it.type] || []).concat(it);
-    if (cleaned.items.length !== 10) return 'count=' + cleaned.items.length;
+    if (cleaned.items.length !== 12) return 'count=' + cleaned.items.length;
     const texts = byType.text || [];
     if (texts.length !== 2 || texts[0].id === texts[1].id) return 'dup ids=' + JSON.stringify(texts.map(t => t.id));
     if (texts[0].w > 2400 || texts[0].h < 50) return 'clamp=' + JSON.stringify(texts[0]);
@@ -584,6 +661,14 @@ STAGE1 = r'''(async () => {
     if (byType.database[0].rows[0].status !== 'todo') return 'status sanitize=' + byType.database[0].rows[0].status;
     if (byType.page[0].noteId !== '') return 'page id=' + JSON.stringify(byType.page[0].noteId);
     if (byType.image[0].imgId !== 'abc') return 'imgId=' + byType.image[0].imgId;
+    const dr = byType.draw && byType.draw[0], dr2 = byType.draw && byType.draw[1];
+    if (!dr || !dr2) return 'draw items missing';
+    if (dr.strokes.length !== 1) return 'draw strokes=' + JSON.stringify(dr.strokes);
+    const st = dr.strokes[0];
+    if (st.c !== '#1b1a17') return 'draw colour=' + st.c;
+    if (st.w !== 40 || st.e !== false) return 'draw sanitize=' + JSON.stringify({ w: st.w, e: st.e });
+    if (st.p.length !== 2 || st.p[0][0] !== 1 || st.p[0][1] !== 0 || st.p[0][2] !== 1) return 'draw point clamp=' + JSON.stringify(st.p);
+    if (Array.isArray(dr2.strokes) && dr2.strokes.length !== 0) return 'bad strokes kept=' + JSON.stringify(dr2.strokes);
     return true;
   });
 
@@ -646,11 +731,20 @@ STAGE2 = r'''(async () => {
     if (document.querySelectorAll('#boardWorld .board-item').length !== want.items.length) return 'rendered=' + document.querySelectorAll('#boardWorld .board-item').length;
     return true;
   });
-  check('all block types render after reload, including linked page and image', () => {
-    const types = ['text', 'sticky', 'shape', 'embed', 'database', 'page', 'slide', 'image'];
+  check('all block types render after reload, including drawing, linked page and image', () => {
+    const types = ['text', 'sticky', 'shape', 'draw', 'embed', 'database', 'page', 'slide', 'image'];
     for (const t of types) {
       if (!document.querySelector('#boardWorld .board-item[data-type="' + t + '"]')) return 'missing type ' + t;
     }
+    const draw = S.boardState().items.find(i => i.type === 'draw');
+    if (!draw || draw.strokes.length !== 1 || draw.strokes[0].p.length < 3) return 'drawing strokes not persisted: ' + JSON.stringify(draw && draw.strokes);
+    const dcv = document.querySelector('.board-item[data-id="' + draw.id + '"] .board-draw-canvas');
+    if (!dcv || !dcv.width || !dcv.height) return 'drawing canvas missing after reload';
+    if (dcv.dataset.drawn !== '1') return 'drawing canvas not painted count=' + dcv.dataset.drawn;
+    const dpix = dcv.getContext('2d').getImageData(0, 0, dcv.width, dcv.height).data;
+    let dink = false;
+    for (let i = 3; i < dpix.length; i += 4) if (dpix[i]) { dink = true; break; }
+    if (!dink) return 'drawing canvas blank after reload';
     const page = S.boardState().items.find(i => i.type === 'page');
     const linked = S.groupsState().notes.find(x => x.id === page.noteId);
     if (!linked) return 'page link broken: ' + page.noteId;
@@ -697,6 +791,7 @@ STAGE2 = r'''(async () => {
       if (!saved) return 'active note missing from export';
       if (!saved.canvas || saved.canvas.items.length !== S.boardState().items.length) return 'export canvas=' + JSON.stringify(saved.canvas && saved.canvas.items && saved.canvas.items.length);
       if (!saved.canvas.items.some(i => i.type === 'slide') || !saved.canvas.items.some(i => i.type === 'image')) return 'canvas types missing';
+      if (!saved.canvas.items.some(i => i.type === 'draw' && i.strokes.length === 1)) return 'drawing missing from export';
       if (!links.length || !/\.json$/.test(links[0].name)) return 'download=' + JSON.stringify(links);
       return true;
     } finally {
@@ -745,6 +840,8 @@ OPEN_SAVE = r'''(async () => {
         canvas: { view: { x: 12, y: 34, z: 1.25 }, items: [
           { id: 'p1', type: 'page', x: 10, y: 20, w: 300, h: 170, noteId: 'old-b' },
           { id: 't1', type: 'text', x: 50, y: 60, w: 320, h: 180, text: '# Imported canvas' },
+          { id: 'dr1', type: 'draw', x: 400, y: 20, w: 360, h: 260,
+            strokes: [{ c: '#b3572f', w: 2.4, e: false, p: [[0.1, 0.2, 0.5], [0.6, 0.7, 0.5], [0.8, 0.3, 0.5]] }] },
           { id: 'bad', type: 'unknown' },
           { id: 'db1', type: 'database', x: 0, y: 0, w: 400, h: 260, title: 'Data', view: 'board', rows: [{ id: 'r1', name: 'One', status: 'doing' }] }
         ] }
@@ -783,11 +880,15 @@ OPEN_SAVE = r'''(async () => {
     if (alpha.id === 'old-a' || beta.id === 'old-b' || alpha.id === beta.id) return 'ids not fresh: ' + JSON.stringify(notes);
     if (S.activeNote().id !== alpha.id) return 'active=' + S.activeNote().title;
     alphaCanvas = S.boardState();
-    if (alphaCanvas.items.length !== 3) return 'items=' + alphaCanvas.items.length;
+    if (alphaCanvas.items.length !== 4) return 'items=' + alphaCanvas.items.length;
     if (alphaCanvas.view.x !== 12 || alphaCanvas.view.y !== 34 || Math.abs(alphaCanvas.view.z - 1.25) > 1e-6) return 'view=' + JSON.stringify(alphaCanvas.view);
     if (alphaCanvas.items.some(i => i.id === 'bad')) return 'invalid item kept';
     if (!alphaCanvas.items.some(i => i.type === 'text' && i.text === '# Imported canvas')) return 'text missing';
     if (!alphaCanvas.items.some(i => i.type === 'database' && i.view === 'board' && i.rows.length === 1)) return 'db missing';
+    const draw = alphaCanvas.items.find(i => i.type === 'draw');
+    if (!draw || draw.strokes.length !== 1 || draw.strokes[0].p.length !== 3 || draw.strokes[0].c !== '#b3572f') return 'draw import=' + JSON.stringify(draw);
+    const dcv = document.querySelector('.board-item[data-id="dr1"] .board-draw-canvas');
+    if (!dcv || dcv.dataset.drawn !== '1') return 'draw not rendered after open save';
     const page = alphaCanvas.items.find(i => i.type === 'page');
     if (!page) return 'page missing';
     if (page.noteId !== beta.id) return 'page link not remapped: ' + page.noteId + ' expected ' + beta.id;
@@ -893,6 +994,7 @@ PREP_SHARE = r'''(async () => {
   S.commitEditor();
   S.addBoardItem('text', { text: '# Shared canvas', x: 10, y: 20 }, { noEdit: true });
   S.addBoardItem('slide', { title: 'Share slide', body: '- shared point', x: 300, y: 40 }, { noEdit: true });
+  S.addBoardItem('draw', { x: 10, y: 260, strokes: [{ c: '#2b5d8a', w: 2.4, e: false, p: [[0.1, 0.1, 0.5], [0.5, 0.6, 0.5], [0.9, 0.2, 0.5]] }] }, { noEdit: true });
   await S.attachBoardImage(new File([bytes], 'tiny.png', { type: 'image/png' }), { cx: 500, cy: 300 });
   /* a page block that links back to this very note */
   const page = S.addBoardItem('page', { x: 120, y: 300 }, { noEdit: true });
@@ -940,10 +1042,14 @@ if prep:
         if (n.body !== prep.body) return 'body=' + n.body;
         const cv = S.boardState();
         if (!cv || cv.items.length !== prep.canvasItems) return 'items=' + (cv && cv.items.length);
-        for (const t of ['text', 'slide', 'image', 'page']) {
+        for (const t of ['text', 'slide', 'draw', 'image', 'page']) {
           if (!cv.items.some(i => i.type === t)) return 'missing ' + t;
         }
         if (!document.querySelector('.board-item[data-type="slide"] .board-slide-title')) return 'slide not rendered';
+        const sdraw = cv.items.find(i => i.type === 'draw');
+        if (!sdraw || !sdraw.strokes.length || sdraw.strokes[0].p.length !== 3) return 'shared drawing strokes lost';
+        const dcv = document.querySelector('.board-item[data-type="draw"] .board-draw-canvas');
+        if (!dcv || dcv.dataset.drawn !== '1') return 'shared drawing not rendered';
         const img = document.querySelector('.board-item[data-type="image"] img');
         if (!img || !/^data:image\//.test(img.src)) return 'shared image missing';
         if (!q('#modeSeg [data-mode="canvas"]').classList.contains('on')) return 'not in canvas mode?';

@@ -35,13 +35,14 @@ storage, so it works offline and nothing leaves the device.
   Canvas (edgeless blocks). Remembered.
 - **Edgeless canvas** — a fourth layout, **Canvas**, where blocks live anywhere on a
   pannable, zoomable board instead of in a vertical document: rich text, pastel sticky
-  notes, shapes, embedded web pages, multi-view databases (table, board and list), linked
-  pages, slides and images. Drag blocks anywhere, resize from the corner, pan by dragging
-  the empty board, `Ctrl`+wheel zooms around the pointer, and **Fit** brings everything
-  back in view. Select a block for its action bar (tone, shape, link page, edit, duplicate,
-  bring to front/back, delete), double-click to edit, and press **▶ Slides** to present
-  every slide block full screen. The canvas is saved per note beside its text, carried by
-  Export all, Open save and Share links, and never changes the note's own body or exports.
+  notes, shapes, freehand **✎ Draw** sketches, embedded web pages, multi-view databases
+  (table, board and list), linked pages, slides and images. Drag blocks anywhere, resize
+  from the corner, pan by dragging the empty board, `Ctrl`+wheel zooms around the pointer,
+  and **Fit** brings everything back in view. Select a block for its action bar (tone,
+  shape, drawing ink/pen/eraser/size/undo/clear, link page, edit, duplicate, bring to
+  front/back, delete), double-click to edit, and press **▶ Slides** to present every slide
+  block full screen. The canvas is saved per note beside its text, carried by Export all,
+  Open save and Share links, and never changes the note's own body or exports.
 - **Focus mode** — collapse the notes pane with the ◧ button in the top bar; the editor
   takes the whole width. The pane stays collapsed after a reload until you bring it back.
 - **Export any note** — the ⇩ button on a note (or in the top bar) saves it as
@@ -153,9 +154,10 @@ with `notes` and then the table.
 ## Edgeless canvas
 
 Switch to **Canvas** in the layout buttons (on a phone the mode button cycles Write →
-Draw → Canvas). Add blocks from the toolbar: **＋ Text**, **Sticky**, **Shape**, **Embed**,
-**Database**, **Page**, **Slide** and **Image**. Each one lands in the middle of the current
-view, cascading slightly, and text, sticky and slide blocks open for editing straight away.
+Draw → Canvas). Add blocks from the toolbar: **＋ Text**, **Sticky**, **Shape**, **✎ Draw**,
+**Embed**, **Database**, **Page**, **Slide** and **Image**. Each one lands in the middle of
+the current view, cascading slightly, and text, sticky and slide blocks open for editing
+straight away.
 
 | To | Do |
 |---|---|
@@ -163,6 +165,7 @@ view, cascading slightly, and text, sticky and slide blocks open for editing str
 | Resize a block | Drag the ◢ handle in its bottom-right corner; each type has a minimum size. |
 | Edit a block | Double-click it, or select it and press **Edit** in the action bar. `Esc` ends editing. |
 | Change a sticky or shape | Pick a pastel tone or accent/ink/soft/line; **Shape** cycles rect → ellipse → diamond → arrow → line. |
+| Draw a sketch | Add a **✎ Draw** block and sketch freehand with a mouse, finger, or pen. Select it for the action bar: ink colours, pen/eraser toggle, brush size, **↶ Undo** the last stroke, and **Clear**. Erasing cuts through strokes; move or resize the block like any other. |
 | Link a page | Select a **Page** card and use **Link page…** (or **Choose page** on an unlinked card) to point it at any note in the slate. Its title and snippet update as that note changes, and **Open ↗** jumps to it. |
 | Write a database | Rename rows inline, click a status pill to cycle To do → Doing → Done, add or delete rows, and switch between **Table**, **Board** and **List** views. |
 | Work with embeds | Double-click to enter a URL; YouTube and Vimeo become inline players, other pages get a live frame and an **Open ↗** link. |
@@ -171,8 +174,9 @@ view, cascading slightly, and text, sticky and slide blocks open for editing str
 | Select / rearrange | Click a block for the action bar: duplicate (also `Ctrl+D`), bring to front, send to back or delete (also `Delete`/`Backspace`). `Esc` deselects; the canvas background stays focused so editor/ink undo shortcuts never fire there. |
 
 Canvas items live in `note.canvas = { items, view }` and are repaired on load: unknown
-blocks, bad URLs and duplicate ids are dropped, sizes and zoom are clamped. Images placed on
-the canvas are stored with the note's other images and stay alive when the note is saved.
+blocks, bad URLs and duplicate ids are dropped, drawing strokes and points are validated
+and clamped, and sizes and zoom are clamped. Images placed on the canvas are stored with
+the note's other images and stay alive when the note is saved.
 Canvas content is independent of the note's text: Markdown/text/PDF/Word/HTML exports keep
 using the note body, while Export all, Open save, Import and Share links carry the canvas
 too (page links are remapped to the fresh note ids on import, including self-links in a
