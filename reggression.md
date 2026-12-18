@@ -28,7 +28,7 @@ Result: **all 18 suites green, 0 failures** (17 browser suites + launcher).
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
 | `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
 | `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text, and fenced markdown documents render as markdown | 15 | **15 / 15 passed** |
-| `tests/canvas_suite.py` | edgeless canvas: every block type plus freehand board ink and block-to-block connectors, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 36 | **36 / 36 passed** |
+| `tests/canvas_suite.py` | edgeless canvas: every block type plus freehand board ink and block-to-block connectors, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 37 | **37 / 37 passed** |
 
 ## How to run
 
@@ -488,7 +488,7 @@ repaired when opened.
 - [x] repaired note saves without the wrapper
 - [x] repaired note survives another reload
 
-### `tests/canvas_suite.py` — 36 / 36 passed
+### `tests/canvas_suite.py` — 37 / 37 passed
 
 Edgeless canvas regression suite. A note's canvas is stored separately from its text
 in `note.canvas = { items, view, strokes, links }` and loaded through `cleanCanvas()`,
@@ -505,7 +505,9 @@ and keyboard navigation, pointer dragging/resizing with the 3 px drag threshold 
 minimum sizes, board panning, wheel pan/zoom around the pointer, zoom buttons, Fit,
 selection-bar duplicate/reorder/delete and Ctrl+D / Delete / Esc shortcuts, mode-toggle
 cycling, image insertion surviving `pruneImages()`, and the guard that keeps Ctrl+Z in
-canvas mode from undoing ink or editor history.
+canvas mode from undoing ink or editor history. A real mouse double-click sent through
+the browser input protocol confirms text cards open for editing directly, without pointer
+capture retargeting the click away from the block.
 
 Linking coverage: the **↗ Link** toolbar pick/connect flow and Esc cancellation, dragging
 a block's **↗** handle with curved preview and target snapping (empty release and
@@ -527,6 +529,7 @@ and connectors with a self-linked page block remapped to the imported note.
 - [x] canvas mode shows the board and hides the editor
 - [x] text block is added, edited as rich text, and leaves the note body alone
 - [x] sticky notes render markdown, switch tones, and reopen on double-click / Esc
+- [x] real mouse double-click opens a text block for editing
 - [x] shapes cycle geometry, take tones, and edit labels
 - [x] freehand drawing works directly on the board with pen, eraser, colour, size, undo and clear
 - [x] embed card takes a URL, normalizes it, and shows an inline frame

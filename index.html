@@ -5761,8 +5761,10 @@ boardEl.addEventListener("pointerdown", (e) => {
   }
   if (interactive || dbHit || frameHit) return;
   if (gripHit) e.preventDefault();
+  /* Don't capture the pointer yet: capture retargets pointerup/click to the
+     board, which stops double-click reaching the block. Capture only once the
+     pointer has moved far enough to be a real drag. */
   boardDrag = { kind: "item-pending", id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, origX: item.x, origY: item.y };
-  try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
 });
 boardEl.addEventListener("pointermove", (e) => {
   if (boardLinkDrag) {
@@ -5793,6 +5795,7 @@ boardEl.addEventListener("pointermove", (e) => {
     const dx = e.clientX - boardDrag.startX, dy = e.clientY - boardDrag.startY;
     if (Math.hypot(dx, dy) < 3) return;
     boardDrag.kind = "item";
+    try { boardEl.setPointerCapture(boardDrag.pointerId); } catch (_) {}
     const el = boardItemEl(boardDrag.id);
     if (el) el.classList.add("dragging");
   }
@@ -5829,6 +5832,9 @@ function endBoardDrag(e) {
 }
 boardEl.addEventListener("pointerup", endBoardDrag);
 boardEl.addEventListener("pointercancel", endBoardDrag);
+/* A click on a block keeps no pointer capture, so its release can land outside the board. */
+window.addEventListener("pointerup", endBoardDrag);
+window.addEventListener("pointercancel", endBoardDrag);
 boardEl.addEventListener("pointerup", endBoardLinkDrag);
 boardEl.addEventListener("pointercancel", (e) => endBoardLinkDrag(e, true));
 

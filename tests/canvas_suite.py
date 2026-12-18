@@ -112,6 +112,7 @@ STAGE1 = r'''(async () => {
     if (S.serializeEditor().indexOf('Heading') >= 0) return 'canvas text leaked into editor';
     if (bodyBefore !== 'Original body stays here') return 'setup body=' + bodyBefore;
     ids.text = it.id;
+    window.__canvasTextId = it.id;
     return true;
   });
 
@@ -916,6 +917,41 @@ STAGE1 = STAGE1.replace("  const checks = [];\n  const check = (name, fn) => che
 
 print("\n== canvas interactions ==")
 batch = js(STAGE1)
+
+# Real mouse double-click on a text block (the synthetic dblclick above bypasses
+# pointer capture, which is exactly what used to break double-click-to-edit).
+dbl = js("""(() => {
+  const S = window.__slate;
+  const id = window.__canvasTextId;
+  if (!id) return { error: 'text block id missing' };
+  S.moveBoardItem(id, 'front');
+  const card = document.querySelector('.board-item[data-id="' + id + '"] .board-rich');
+  if (!card) return { error: 'text card missing' };
+  const r = card.getBoundingClientRect();
+  return { id, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+})()""")
+if "error" not in dbl:
+    x, y = dbl["x"], dbl["y"]
+    for count in (1, 2):
+        cdp("Input.dispatchMouseEvent", type="mousePressed", x=x, y=y, button="left", buttons=1, clickCount=count)
+        cdp("Input.dispatchMouseEvent", type="mouseReleased", x=x, y=y, button="left", buttons=0, clickCount=count)
+    time.sleep(0.15)
+    detail = js("""(() => {
+      const S = window.__slate, q = (s) => document.querySelector(s);
+      const id = window.__canvasTextId;
+      if (S.boardUi().editingId !== id) return 'editingId=' + S.boardUi().editingId;
+      const ta = q('.board-item[data-id="' + id + '"] textarea.board-field');
+      if (!ta) return 'textarea missing';
+      if (document.activeElement !== ta) return 'textarea not focused';
+      ta.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' }));
+      if (S.boardUi().editingId !== null) return 'Esc did not end editing';
+      if (q('.board-item[data-id="' + id + '"] textarea')) return 'textarea left behind';
+      return true;
+    })()""")
+    batch.append({"name": "real mouse double-click opens a text block for editing", "pass": detail is True, "detail": "" if detail is True else str(detail)})
+else:
+    batch.append({"name": "real mouse double-click opens a text block for editing", "pass": False, "detail": dbl["error"]})
+
 report(batch)
 time.sleep(1.0)
 
