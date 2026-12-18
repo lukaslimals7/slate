@@ -28,7 +28,7 @@ Result: **all 18 suites green, 0 failures** (17 browser suites + launcher).
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
 | `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
 | `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text, and fenced markdown documents render as markdown | 15 | **15 / 15 passed** |
-| `tests/canvas_suite.py` | edgeless canvas: every block type plus freehand board ink and block-to-block connectors, split writing/canvas layout, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 41 | **41 / 41 passed** |
+| `tests/canvas_suite.py` | edgeless canvas: every block type, 28 sticky tones, freehand board ink and block-to-block connectors, split writing/canvas layout, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 41 | **41 / 41 passed** |
 
 ## How to run
 
@@ -497,8 +497,9 @@ bad tones, validates and clamps board-level ink strokes and points, validates an
 clamps connectors (dropping orphan endpoints, self-links and duplicate pairs, defaulting
 bad colours/kinds, deduping link ids), and clamps sizes and zoom. The suite drives every
 block type, the board ink layer and connectors through real DOM events: adding, editing,
-markdown rendering, the sticky palette (13 pastel and monochrome tones, group divider,
-labels, computed backgrounds, and light-ink styling for dark notes), shape cycling,
+markdown rendering, the sticky palette (28 tones across pastel, bright basic, deep contrast
+and monochrome groups with dividers and labels, computed backgrounds, WCAG contrast checks
+and light-ink styling for dark notes), shape cycling,
 freehand drawing directly on the board (pen,
 eraser, ink colour, brush size, stroke undo and clear with painted canvas pixels, and
 verifying drawing does not pan the board), embeds, database views and row edits, linked
@@ -535,7 +536,7 @@ rendered board return.
 - [x] canvas mode shows the board and hides the editor
 - [x] text block is added, edited as rich text, and leaves the note body alone
 - [x] sticky notes render markdown, switch tones, and reopen on double-click / Esc
-- [x] sticky palette adds pastels and monochrome tones with readable dark styles
+- [x] sticky palette adds pastels, bright basics, contrast shades and monochrome tones with readable styles
 - [x] real mouse double-click opens a text block for editing
 - [x] shapes cycle geometry, take tones, and edit labels
 - [x] freehand drawing works directly on the board with pen, eraser, colour, size, undo and clear

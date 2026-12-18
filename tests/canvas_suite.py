@@ -126,9 +126,15 @@ STAGE1 = r'''(async () => {
     focusout(ta);
     if (!itemEl(it.id).querySelector('.board-rich strong')) return 'sticky markdown not rendered';
     const swatches = qa('#boardSelbar .sel-swatch');
-    if (swatches.length !== 13) return 'swatches=' + swatches.length;
+    if (swatches.length !== 28) return 'swatches=' + swatches.length;
+    if (qa('#boardSelbar .sel-div').length !== 4) return 'group dividers=' + qa('#boardSelbar .sel-div').length;
     const whiteSwatch = q('#boardSelbar .sel-swatch[data-sel-tone="white"]');
     if (!whiteSwatch || !whiteSwatch.previousElementSibling || !whiteSwatch.previousElementSibling.classList.contains('sel-div')) return 'monochrome group divider missing';
+    const redSwatch = q('#boardSelbar .sel-swatch[data-sel-tone="red"]');
+    if (!redSwatch || !redSwatch.previousElementSibling || !redSwatch.previousElementSibling.classList.contains('sel-div')) return 'bright group divider missing';
+    if (redSwatch.getAttribute('aria-label') !== 'Red sticky') return 'red swatch label=' + redSwatch.getAttribute('aria-label');
+    const crimsonSwatch = q('#boardSelbar .sel-swatch[data-sel-tone="crimson"]');
+    if (!crimsonSwatch || !crimsonSwatch.previousElementSibling || !crimsonSwatch.previousElementSibling.classList.contains('sel-div')) return 'contrast group divider missing';
     if (whiteSwatch.getAttribute('aria-label') !== 'White sticky') return 'swatch label=' + whiteSwatch.getAttribute('aria-label');
     click(q('#boardSelbar .sel-swatch[data-sel-tone="rose"]'));
     if (stateItem(it.id).tone !== 'rose') return 'tone=' + stateItem(it.id).tone;
@@ -147,7 +153,7 @@ STAGE1 = r'''(async () => {
     return true;
   });
 
-  check('sticky palette adds pastels and monochrome tones with readable dark styles', () => {
+  check('sticky palette adds pastels, bright basics, contrast tones and monochrome with readable styles', () => {
     const id = ids.sticky;
     if (!selectItem(id)) return 'could not select sticky';
     const palette = [
@@ -155,10 +161,22 @@ STAGE1 = r'''(async () => {
       ['sage', 'rgb(220, 232, 207)'], ['sky', 'rgb(214, 230, 242)'],
       ['lilac', 'rgb(231, 222, 244)'], ['peach', 'rgb(248, 221, 198)'],
       ['mint', 'rgb(212, 234, 223)'], ['sand', 'rgb(239, 225, 192)'],
-      ['white', 'rgb(255, 253, 248)'], ['stone', 'rgb(235, 229, 218)'],
-      ['ash', 'rgb(216, 213, 207)'], ['slate', 'rgb(92, 100, 109)'],
-      ['charcoal', 'rgb(47, 46, 44)']
+      ['red', 'rgb(255, 107, 107)'], ['orange', 'rgb(255, 146, 43)'],
+      ['gold', 'rgb(252, 196, 25)'], ['green', 'rgb(81, 207, 102)'],
+      ['teal', 'rgb(32, 201, 151)'], ['blue', 'rgb(77, 171, 247)'],
+      ['violet', 'rgb(167, 139, 250)'], ['pink', 'rgb(247, 131, 172)'],
+      ['brown', 'rgb(201, 138, 90)'], ['crimson', 'rgb(166, 30, 46)'],
+      ['ember', 'rgb(168, 67, 27)'], ['forest', 'rgb(31, 107, 69)'],
+      ['navy', 'rgb(31, 63, 122)'], ['plum', 'rgb(100, 43, 115)'],
+      ['berry', 'rgb(156, 35, 102)'], ['white', 'rgb(255, 253, 248)'],
+      ['stone', 'rgb(235, 229, 218)'], ['ash', 'rgb(216, 213, 207)'],
+      ['slate', 'rgb(92, 100, 109)'], ['charcoal', 'rgb(47, 46, 44)']
     ];
+    const darkInk = new Set(['slate', 'charcoal', 'crimson', 'ember', 'forest', 'navy', 'plum', 'berry']);
+    const parseRgb = (v) => (String(v).match(/\d+/g) || []).slice(0, 3).map(Number);
+    const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const lum = (rgb) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+    const contrast = (a, b) => { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); };
     if (qa('#boardSelbar .sel-swatch[data-sel-tone]').length !== palette.length) return 'palette count=' + qa('#boardSelbar .sel-swatch[data-sel-tone]').length;
     for (const [tone, bg] of palette) {
       const sw = q('#boardSelbar .sel-swatch[data-sel-tone="' + tone + '"]');
@@ -171,7 +189,10 @@ STAGE1 = r'''(async () => {
       const card = itemEl(id).querySelector('.board-sticky-card');
       const cs = getComputedStyle(card);
       if (cs.backgroundColor !== bg) return tone + ' bg=' + cs.backgroundColor + ' expected=' + bg;
-      if (tone !== 'slate' && tone !== 'charcoal' && cs.color !== 'rgb(42, 37, 31)') return tone + ' text=' + cs.color;
+      const expectedFg = tone === 'charcoal' ? 'rgb(244, 239, 230)' : darkInk.has(tone) ? 'rgb(251, 250, 247)' : 'rgb(42, 37, 31)';
+      if (cs.color !== expectedFg) return tone + ' text=' + cs.color + ' expected=' + expectedFg;
+      const ratio = contrast(parseRgb(cs.color), parseRgb(cs.backgroundColor));
+      if (ratio < 4.5) return tone + ' contrast=' + ratio.toFixed(2);
     }
     /* dark monochrome notes switch to light ink, including while editing */
     click(q('#boardSelbar .sel-swatch[data-sel-tone="charcoal"]'));
@@ -188,10 +209,18 @@ STAGE1 = r'''(async () => {
       { id: 'p1', type: 'sticky', tone: 'peach' }, { id: 'p2', type: 'sticky', tone: 'mint' },
       { id: 'p3', type: 'sticky', tone: 'sand' }, { id: 'p4', type: 'sticky', tone: 'white' },
       { id: 'p5', type: 'sticky', tone: 'stone' }, { id: 'p6', type: 'sticky', tone: 'ash' },
-      { id: 'p7', type: 'sticky', tone: 'slate' }, { id: 'p8', type: 'sticky', tone: 'charcoal' }
+      { id: 'p7', type: 'sticky', tone: 'slate' }, { id: 'p8', type: 'sticky', tone: 'charcoal' },
+      { id: 'p9', type: 'sticky', tone: 'red' }, { id: 'p10', type: 'sticky', tone: 'orange' },
+      { id: 'p11', type: 'sticky', tone: 'gold' }, { id: 'p12', type: 'sticky', tone: 'green' },
+      { id: 'p13', type: 'sticky', tone: 'teal' }, { id: 'p14', type: 'sticky', tone: 'blue' },
+      { id: 'p15', type: 'sticky', tone: 'violet' }, { id: 'p16', type: 'sticky', tone: 'pink' },
+      { id: 'p17', type: 'sticky', tone: 'brown' }, { id: 'p18', type: 'sticky', tone: 'crimson' },
+      { id: 'p19', type: 'sticky', tone: 'ember' }, { id: 'p20', type: 'sticky', tone: 'forest' },
+      { id: 'p21', type: 'sticky', tone: 'navy' }, { id: 'p22', type: 'sticky', tone: 'plum' },
+      { id: 'p23', type: 'sticky', tone: 'berry' }
     ] });
     const kept = cleaned.items.map(i => i.tone).join(',');
-    if (kept !== 'peach,mint,sand,white,stone,ash,slate,charcoal') return 'sanitizer tones=' + kept;
+    if (kept !== 'peach,mint,sand,white,stone,ash,slate,charcoal,red,orange,gold,green,teal,blue,violet,pink,brown,crimson,ember,forest,navy,plum,berry') return 'sanitizer tones=' + kept;
     /* leave the note on a new monochrome tone for reload */
     if (!selectItem(id)) return 'could not reselect sticky';
     click(q('#boardSelbar .sel-swatch[data-sel-tone="stone"]'));

@@ -512,6 +512,22 @@
   .board-item[data-type="sticky"][data-tone="peach"] .board-sticky-card{--sticky-bg:#f8ddc6}
   .board-item[data-type="sticky"][data-tone="mint"] .board-sticky-card{--sticky-bg:#d4eadf}
   .board-item[data-type="sticky"][data-tone="sand"] .board-sticky-card{--sticky-bg:#efe1c0}
+  .board-item[data-type="sticky"][data-tone="red"] .board-sticky-card{--sticky-bg:#ff6b6b}
+  .board-item[data-type="sticky"][data-tone="orange"] .board-sticky-card{--sticky-bg:#ff922b}
+  .board-item[data-type="sticky"][data-tone="gold"] .board-sticky-card{--sticky-bg:#fcc419}
+  .board-item[data-type="sticky"][data-tone="green"] .board-sticky-card{--sticky-bg:#51cf66}
+  .board-item[data-type="sticky"][data-tone="teal"] .board-sticky-card{--sticky-bg:#20c997}
+  .board-item[data-type="sticky"][data-tone="blue"] .board-sticky-card{--sticky-bg:#4dabf7}
+  .board-item[data-type="sticky"][data-tone="violet"] .board-sticky-card{--sticky-bg:#a78bfa}
+  .board-item[data-type="sticky"][data-tone="pink"] .board-sticky-card{--sticky-bg:#f783ac}
+  .board-item[data-type="sticky"][data-tone="brown"] .board-sticky-card{--sticky-bg:#c98a5a}
+  .board-item[data-type="sticky"]:is([data-tone="crimson"], [data-tone="ember"], [data-tone="forest"], [data-tone="navy"], [data-tone="plum"], [data-tone="berry"]) .board-sticky-card{--sticky-fg:#fbfaf7; --sticky-border:rgba(255,255,255,.18); --sticky-field-bg:rgba(255,255,255,.12); --sticky-field-border:rgba(255,255,255,.22); --sticky-field-ring:rgba(255,255,255,.16); --sticky-field-focus:rgba(255,255,255,.46); --sticky-empty:rgba(251,250,247,.55); --sticky-code:rgba(255,255,255,.14); --sticky-hint:rgba(255,255,255,.12)}
+  .board-item[data-type="sticky"][data-tone="crimson"] .board-sticky-card{--sticky-bg:#a61e2e}
+  .board-item[data-type="sticky"][data-tone="ember"] .board-sticky-card{--sticky-bg:#a8431b}
+  .board-item[data-type="sticky"][data-tone="forest"] .board-sticky-card{--sticky-bg:#1f6b45}
+  .board-item[data-type="sticky"][data-tone="navy"] .board-sticky-card{--sticky-bg:#1f3f7a}
+  .board-item[data-type="sticky"][data-tone="plum"] .board-sticky-card{--sticky-bg:#642b73}
+  .board-item[data-type="sticky"][data-tone="berry"] .board-sticky-card{--sticky-bg:#9c2366}
   .board-item[data-type="sticky"][data-tone="white"] .board-sticky-card{--sticky-bg:#fffdf8; --sticky-border:rgba(80,64,30,.16); --sticky-field-bg:rgba(120,110,90,.08)}
   .board-item[data-type="sticky"][data-tone="stone"] .board-sticky-card{--sticky-bg:#ebe5da}
   .board-item[data-type="sticky"][data-tone="ash"] .board-sticky-card{--sticky-bg:#d8d5cf}
@@ -658,6 +674,21 @@
   .sel-swatch[data-sel-tone="peach"]{background:#f8ddc6}
   .sel-swatch[data-sel-tone="mint"]{background:#d4eadf}
   .sel-swatch[data-sel-tone="sand"]{background:#efe1c0}
+  .sel-swatch[data-sel-tone="red"]{background:#ff6b6b}
+  .sel-swatch[data-sel-tone="orange"]{background:#ff922b}
+  .sel-swatch[data-sel-tone="gold"]{background:#fcc419}
+  .sel-swatch[data-sel-tone="green"]{background:#51cf66}
+  .sel-swatch[data-sel-tone="teal"]{background:#20c997}
+  .sel-swatch[data-sel-tone="blue"]{background:#4dabf7}
+  .sel-swatch[data-sel-tone="violet"]{background:#a78bfa}
+  .sel-swatch[data-sel-tone="pink"]{background:#f783ac}
+  .sel-swatch[data-sel-tone="brown"]{background:#c98a5a}
+  .sel-swatch[data-sel-tone="crimson"]{background:#a61e2e}
+  .sel-swatch[data-sel-tone="ember"]{background:#a8431b}
+  .sel-swatch[data-sel-tone="forest"]{background:#1f6b45}
+  .sel-swatch[data-sel-tone="navy"]{background:#1f3f7a}
+  .sel-swatch[data-sel-tone="plum"]{background:#642b73}
+  .sel-swatch[data-sel-tone="berry"]{background:#9c2366}
   .sel-swatch[data-sel-tone="white"]{background:#fffdf8; box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}
   .sel-swatch[data-sel-tone="stone"]{background:#ebe5da}
   .sel-swatch[data-sel-tone="ash"]{background:#d8d5cf}
@@ -4463,12 +4494,19 @@ $("chipX").addEventListener("click", () => {
 
 /* ---------- edgeless canvas: blocks placed freely on an infinite board ---------- */
 const BOARD_TYPES = ["text", "sticky", "shape", "embed", "database", "page", "slide", "image"];
-const BOARD_COLOR_TONES = ["yellow", "rose", "sage", "sky", "lilac", "peach", "mint", "sand"];
+const BOARD_PASTEL_TONES = ["yellow", "rose", "sage", "sky", "lilac", "peach", "mint", "sand"];
+const BOARD_BRIGHT_TONES = ["red", "orange", "gold", "green", "teal", "blue", "violet", "pink", "brown"];
+const BOARD_CONTRAST_TONES = ["crimson", "ember", "forest", "navy", "plum", "berry"];
 const BOARD_MONO_TONES = ["white", "stone", "ash", "slate", "charcoal"];
+const BOARD_COLOR_TONES = BOARD_PASTEL_TONES.concat(BOARD_BRIGHT_TONES, BOARD_CONTRAST_TONES);
 const BOARD_TONES = BOARD_COLOR_TONES.concat(BOARD_MONO_TONES);
+const BOARD_TONE_GROUPS = [BOARD_PASTEL_TONES, BOARD_BRIGHT_TONES, BOARD_CONTRAST_TONES, BOARD_MONO_TONES];
 const BOARD_TONE_LABELS = {
   yellow: "Yellow", rose: "Rose", sage: "Sage", sky: "Sky", lilac: "Lilac",
   peach: "Peach", mint: "Mint", sand: "Sand",
+  red: "Red", orange: "Orange", gold: "Gold", green: "Green", teal: "Teal",
+  blue: "Blue", violet: "Violet", pink: "Pink", brown: "Brown",
+  crimson: "Crimson", ember: "Ember", forest: "Forest", navy: "Navy", plum: "Plum", berry: "Berry",
   white: "White", stone: "Stone", ash: "Ash", slate: "Slate", charcoal: "Charcoal"
 };
 const BOARD_SHAPES = ["rect", "ellipse", "diamond", "arrow", "line"];
@@ -5449,15 +5487,17 @@ function renderSelbar() {
   kind.className = "sel-kind"; kind.textContent = BOARD_LABELS[it.type] || it.type;
   bar.appendChild(kind);
   if (it.type === "sticky") {
-    for (const tone of BOARD_TONES) {
-      if (tone === BOARD_MONO_TONES[0]) bar.appendChild(selDivider());
-      const label = (BOARD_TONE_LABELS[tone] || tone) + " sticky";
-      const b = document.createElement("button"); b.type = "button";
-      b.className = "sel-swatch" + (it.tone === tone ? " on" : "");
-      b.dataset.selTone = tone; b.title = label; b.setAttribute("aria-label", label);
-      b.setAttribute("aria-pressed", String(it.tone === tone));
-      bar.appendChild(b);
-    }
+    BOARD_TONE_GROUPS.forEach((group, i) => {
+      if (i) bar.appendChild(selDivider());
+      for (const tone of group) {
+        const label = (BOARD_TONE_LABELS[tone] || tone) + " sticky";
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "sel-swatch" + (it.tone === tone ? " on" : "");
+        b.dataset.selTone = tone; b.title = label; b.setAttribute("aria-label", label);
+        b.setAttribute("aria-pressed", String(it.tone === tone));
+        bar.appendChild(b);
+      }
+    });
     bar.appendChild(selDivider());
   } else if (it.type === "shape") {
     const labels = { rect: "▭ Rect", ellipse: "◯ Ellipse", diamond: "◇ Diamond", arrow: "→ Arrow", line: "╱ Line" };
