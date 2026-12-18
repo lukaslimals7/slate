@@ -31,19 +31,20 @@ storage, so it works offline and nothing leaves the device.
   next to it to remove it. In the canvas it lands under your ink, sized to fit, ready to trace
   over — hide or remove it from the chip in the corner. Images are re-encoded smaller, they
   persist with the note, and they never leave the device.
-- **Four layouts** — Write (text only), Split (both), Draw (sketch canvas only) and
+- **Five layouts** — Write (text only), Split (writing and sketch side by side),
+  Split Canvas (writing and edgeless canvas side by side), Draw (sketch canvas only) and
   Canvas (edgeless blocks). Remembered.
-- **Edgeless canvas** — a fourth layout, **Canvas**, where blocks live anywhere on a
-  pannable, zoomable board instead of in a vertical document: rich text, sticky notes in
-  pastel and monochrome tones, shapes, embedded web pages, multi-view databases (table,
-  board and list), linked pages, slides and images — plus freehand ink directly on the
-  board itself. Press **✎ Draw** in the canvas toolbar to sketch with a mouse, finger or
-  pen right over the blocks: six inks, pen/eraser, brush size, undo and clear. Link any
-  two blocks with curved arrow or line connectors — use **↗ Link** or drag a block's ↗
-  handle — and style them with seven colours, arrow/line, reverse and delete. Drag blocks
-  anywhere, resize
-  from the corner, pan by dragging the empty board, `Ctrl`+wheel zooms around the pointer,
-  and **Fit** brings everything back in view. Select a block for its action bar (tone,
+- **Edgeless canvas** — **Canvas** (or **Split Canvas** beside the writing editor) puts
+  blocks anywhere on a pannable, zoomable board instead of in a vertical document: rich
+  text, sticky notes in pastel and monochrome tones, shapes, embedded web pages,
+  multi-view databases (table, board and list), linked pages, slides and images — plus
+  freehand ink directly on the board itself. Press **✎ Draw** in the canvas toolbar to
+  sketch with a mouse, finger or pen right over the blocks: six inks, pen/eraser, brush
+  size, undo and clear. Link any two blocks with curved arrow or line connectors — use
+  **↗ Link** or drag a block's ↗ handle — and style them with seven colours, arrow/line,
+  reverse and delete. Drag blocks anywhere, resize from the corner, pan by dragging the
+  empty board, `Ctrl`+wheel zooms around the pointer, and **Fit** brings everything back
+  in view. Select a block for its action bar (tone,
   shape, link page, edit, duplicate, bring to front/back, delete), double-click to edit,
   and press **▶ Slides** to present every slide block full screen. The canvas, its ink
   and connectors are saved per note beside the text, carried by Export all, Open save and
@@ -158,11 +159,12 @@ with `notes` and then the table.
 
 ## Edgeless canvas
 
-Switch to **Canvas** in the layout buttons (on a phone the mode button cycles Write →
-Draw → Canvas). Add blocks from the toolbar: **＋ Text**, **Sticky**, **Shape**, **Embed**,
-**Database**, **Page**, **Slide** and **Image**; press **✎ Draw** to sketch directly on the
-board or **↗ Link** to connect blocks. Each block lands in the middle of the current
-view, cascading slightly, and text, sticky and slide blocks open for editing straight away.
+Switch to **Canvas** — or **Split Canvas** to write beside the board — in the layout
+buttons (on a phone the mode button cycles Write → Draw → Canvas). Add blocks from the
+toolbar: **＋ Text**, **Sticky**, **Shape**, **Embed**, **Database**, **Page**, **Slide**
+and **Image**; press **✎ Draw** to sketch directly on the board or **↗ Link** to connect
+blocks. Each block lands in the middle of the current view, cascading slightly, and text,
+sticky and slide blocks open for editing straight away.
 
 | To | Do |
 |---|---|
@@ -429,7 +431,7 @@ storage area — export your notes as JSON first, then import them on the new or
 
 The same page is one screen on a phone: the notes move into a drawer, the top bar carries a
 single draw/write switch, and the drawing tools fold into two rows instead of running off the
-edge. *Split* is not offered below 940 px — it needs the width.
+edge. *Split* and *Split Canvas* are not offered below 940 px — they need the width.
 
 Installing needs the page served over `https://` (or `localhost`); browsers refuse to install
 from a `file://` page, and the offline cache needs a secure origin too.
@@ -454,7 +456,7 @@ no dependencies, no fonts to install (Google Fonts, with system fallbacks). Arou
 pieces a browser needs to install it: `manifest.webmanifest`, `sw.js` (the offline cache) and
 `icons/`. One file of ~326 KB, about 85 KB over the wire after gzip, plus the icons.
 
-**The service worker is versioned.** `sw.js` caches the shell under a name (`slate-v10`); bump it when the app ships so the next load picks up the new files instead of the old ones.
+**The service worker is versioned.** `sw.js` caches the shell under a name (`slate-v15`); bump it when the app ships so the next load picks up the new files instead of the old ones.
 
 **Strokes are stored as vectors, not pixels** — arrays of normalised points with pressure.
 That means a drawing stays sharp at any window size and re-renders perfectly after a

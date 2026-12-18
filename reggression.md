@@ -28,7 +28,7 @@ Result: **all 18 suites green, 0 failures** (17 browser suites + launcher).
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
 | `tests/mem_suite.py` | large-note undo memory budget and undo depth | 5 | **5 / 5 passed** |
 | `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text, and fenced markdown documents render as markdown | 15 | **15 / 15 passed** |
-| `tests/canvas_suite.py` | edgeless canvas: every block type plus freehand board ink and block-to-block connectors, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 38 | **38 / 38 passed** |
+| `tests/canvas_suite.py` | edgeless canvas: every block type plus freehand board ink and block-to-block connectors, split writing/canvas layout, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 41 | **41 / 41 passed** |
 
 ## How to run
 
@@ -488,7 +488,7 @@ repaired when opened.
 - [x] repaired note saves without the wrapper
 - [x] repaired note survives another reload
 
-### `tests/canvas_suite.py` — 38 / 38 passed
+### `tests/canvas_suite.py` — 41 / 41 passed
 
 Edgeless canvas regression suite. A note's canvas is stored separately from its text
 in `note.canvas = { items, view, strokes, links }` and loaded through `cleanCanvas()`,
@@ -506,10 +506,12 @@ page cards (including title refresh, relinking, unlinking and jumping), slide ed
 and keyboard navigation, pointer dragging/resizing with the 3 px drag threshold and
 minimum sizes, board panning, wheel pan/zoom around the pointer, zoom buttons, Fit,
 selection-bar duplicate/reorder/delete and Ctrl+D / Delete / Esc shortcuts, mode-toggle
-cycling, image insertion surviving `pruneImages()`, and the guard that keeps Ctrl+Z in
-canvas mode from undoing ink or editor history. A real mouse double-click sent through
-the browser input protocol confirms text cards open for editing directly, without pointer
-capture retargeting the click away from the block.
+cycling, the **Split Canvas** layout (writing editor beside the edgeless board, independent
+editor/board actions and shortcuts, both sides refreshing on note switch), image insertion
+surviving `pruneImages()`, and the guard that keeps Ctrl+Z in canvas mode from undoing ink
+or editor history. A real mouse double-click sent through the browser input protocol
+confirms text cards open for editing directly, without pointer capture retargeting the
+click away from the block.
 
 Linking coverage: the **↗ Link** toolbar pick/connect flow and Esc cancellation, dragging
 a block's **↗** handle with curved preview and target snapping (empty release and
@@ -526,7 +528,9 @@ body-only, captures Export all to verify the canvas (including board ink and con
 is in the JSON, opens a save via the real file input to verify fresh note ids, remapped
 page links (both directions), imported board ink and sanitized/rendered connectors, loads
 a legacy note with no canvas field, and round-trips a share link carrying the canvas, ink
-and connectors with a self-linked page block remapped to the imported note.
+and connectors with a self-linked page block remapped to the imported note. It also
+reloads in Split Canvas mode and confirms both panes, the remembered mode button and the
+rendered board return.
 
 - [x] canvas mode shows the board and hides the editor
 - [x] text block is added, edited as rich text, and leaves the note body alone
@@ -548,6 +552,8 @@ and connectors with a self-linked page block remapped to the imported note.
 - [x] links follow moved blocks and are removed with their endpoints
 - [x] canvas editing keeps the note editor and ink undo stacks untouched
 - [x] mode toggle cycles write -> draw -> canvas -> write
+- [x] split canvas shows the writing editor beside the edgeless board
+- [x] split canvas keeps board and editor actions independent
 - [x] an image can be added to the canvas and stays out of the note body
 - [x] cleanCanvas drops broken blocks and clamps hostile values
 - [x] cleanCanvas validates connectors, drops orphans, self-links and duplicates
@@ -566,3 +572,4 @@ and connectors with a self-linked page block remapped to the imported note.
 - [x] share link carries canvas blocks, title and body into a fresh workspace
 - [x] self-linked page block is remapped to the imported note
 - [x] share link carries connectors with colour, kind and rendering
+- [x] split canvas mode restores both panes and renders the board after reload

@@ -471,10 +471,13 @@
 
   /* ---------- edgeless canvas: any block, placed anywhere ---------- */
   .board-pane{display:none; background:var(--paper)}
-  .app[data-mode="canvas"] .board-pane{display:flex}
+  .app[data-mode="canvas"] .board-pane,
+  .app[data-mode="split-canvas"] .board-pane{display:flex}
   .app[data-mode="canvas"] .editor-pane,
   .app[data-mode="canvas"] .canvas-pane{display:none}
   .app[data-mode="canvas"] .workspace{grid-template-columns:1fr}
+  .app[data-mode="split-canvas"] .canvas-pane{display:none}
+  .app[data-mode="split-canvas"] .workspace{grid-template-columns:1fr 1fr}
   .board-tools{gap:5px; padding:5px 10px; justify-content:space-between}
   .board-tools .fmt-btn{height:28px; padding:0 8px; font-size:11.5px; border:1px solid transparent}
   .board-tools .fmt-btn:hover{border-color:var(--line)}
@@ -766,9 +769,13 @@
     .search input{padding-right:11px}
     /* one toggle instead of three view buttons: phones only ever need write or draw */
     .seg{display:none}
-    .app[data-mode="split"] .workspace{grid-template-columns:1fr}
-    .app[data-mode="split"] .canvas-pane{display:none}
-    .app[data-mode="split"] .editor-pane{border-right:0}
+    .app[data-mode="split"] .workspace,
+    .app[data-mode="split-canvas"] .workspace{grid-template-columns:1fr}
+    .app[data-mode="split"] .canvas-pane,
+    .app[data-mode="split-canvas"] .canvas-pane,
+    .app[data-mode="split-canvas"] .board-pane{display:none}
+    .app[data-mode="split"] .editor-pane,
+    .app[data-mode="split-canvas"] .editor-pane{border-right:0}
     .editor-tools{padding:3px 6px; gap:2px; flex-wrap:wrap; overflow-x:visible; row-gap:2px}
     .editor-tools .fmt-btn{height:34px; min-width:34px; padding:0 9px; font-size:12px; flex:0 0 auto}
     #body{
@@ -883,10 +890,11 @@
       <div class="top-actions">
         <button class="icon-btn only-mobile" id="modeToggle" title="Draw" aria-label="Draw">✎</button>
         <div class="seg" id="modeSeg" role="group" aria-label="View">
-          <button data-mode="write">Write</button>
-          <button data-mode="split">Split</button>
-          <button data-mode="draw">Draw</button>
-          <button data-mode="canvas">Canvas</button>
+          <button data-mode="write" title="Writing only">Write</button>
+          <button data-mode="split" title="Writing and sketch side by side">Split</button>
+          <button data-mode="split-canvas" title="Writing and edgeless canvas side by side">Split Canvas</button>
+          <button data-mode="draw" title="Sketch only">Draw</button>
+          <button data-mode="canvas" title="Edgeless canvas only">Canvas</button>
         </div>
         <button class="icon-btn" id="exportBtn" title="Export this note" aria-label="Export this note">⇩</button>
         <button class="icon-btn" id="shareBtn" title="Copy link to this note">↗</button>
@@ -1670,7 +1678,7 @@ function selectNote(id, opts = {}) {
   titleEl.value = n.title;
   renderEditor(n.body, n.folds);
   selectedId = null; editingId = null; selectedLinkId = null;
-  if (currentMode() === "canvas") renderBoard();
+  if (boardVisible()) renderBoard();
   undoStack = []; redoStack = [];
   expandFor(n.group);
   renderList();
@@ -1685,7 +1693,7 @@ function selectNote(id, opts = {}) {
 titleEl.addEventListener("input", () => {
   const n = activeNote(); if (!n) return;
   n.title = titleEl.value; touch(n); scheduleSave(); scheduleList();
-  if (currentMode() === "canvas") renderBoard();
+  if (boardVisible()) renderBoard();
 });
 /* one commit path for every change to the note text */
 function commitEditor() {
@@ -6111,7 +6119,7 @@ function newNote(groupId) {
   undoStack = []; redoStack = [];
   if (gid) expandFor(gid);
   renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
-  if (currentMode() === "canvas") renderBoard();
+  if (boardVisible()) renderBoard();
   closeDrawer();
   titleEl.focus();
   scheduleSave();
@@ -6234,7 +6242,7 @@ function replaceSlate(workspace) {
   searchEl.value = "";
   closeDrawer();
   renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
-  if (currentMode() === "canvas") renderBoard();
+  if (boardVisible()) renderBoard();
 }
 
 $("newSlateBtn").addEventListener("click", () => {
@@ -7297,7 +7305,7 @@ async function importFromHash() {
     selectedId = null; editingId = null; selectedLinkId = null;
     if (boardLinkMode) setBoardLinkMode(false);
     renderList();
-    if (currentMode() === "canvas") renderBoard();
+    if (boardVisible()) renderBoard();
     toast("Note imported from link");
   } catch (e) {
     toast("That link couldn't be read.");
@@ -7396,9 +7404,15 @@ $("themePop").addEventListener("click", (e) => {
 function currentMode() {
   return app.getAttribute("data-mode") || "split";
 }
+function modeShowsBoard(m) {
+  return m === "canvas" || m === "split-canvas";
+}
+function boardVisible() {
+  return modeShowsBoard(currentMode());
+}
 function applyMode(m) {
-  if (!["write", "split", "draw", "canvas"].includes(m)) m = "split";
-  const effective = (m === "split" && window.innerWidth <= 940) ? "write" : m;
+  if (!["write", "split", "split-canvas", "draw", "canvas"].includes(m)) m = "split";
+  const effective = ((m === "split" || m === "split-canvas") && window.innerWidth <= 940) ? "write" : m;
   app.setAttribute("data-mode", effective);
   document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("on", b.dataset.mode === effective));
   const tg = $("modeToggle");
@@ -7409,15 +7423,15 @@ function applyMode(m) {
     tg.setAttribute("aria-label", tg.title);
   }
   localStorage.setItem(LS_MODE, m);
-  if (effective !== "canvas" && boardPen) setBoardPen(false);
-  if (effective !== "canvas" && boardLinkMode) setBoardLinkMode(false);
-  if (effective === "canvas") {
+  if (!modeShowsBoard(effective) && boardPen) setBoardPen(false);
+  if (!modeShowsBoard(effective) && boardLinkMode) setBoardLinkMode(false);
+  if (modeShowsBoard(effective)) {
     renderBoard();
     requestAnimationFrame(() => { syncBoardView(); });
   }
   requestAnimationFrame(fitCanvas);
 }
-/* phones cycle Write → Draw → Canvas, desktop shows all four buttons */
+/* phones cycle Write → Draw → Canvas, desktop shows all five buttons */
 $("modeToggle").addEventListener("click", () => {
   const m = currentMode();
   applyMode(m === "write" ? "draw" : m === "draw" ? "canvas" : "write");
@@ -7473,7 +7487,7 @@ document.addEventListener("keydown", (e) => {
   }
   /* edgeless canvas keys: delete / duplicate / deselect when not typing */
   const boardField = e.target && e.target.closest && e.target.closest(".board-field, input, textarea, select, [contenteditable='true']");
-  if (currentMode() === "canvas" && !boardField) {
+  if (boardVisible() && !boardField) {
     if (e.key === "Escape") {
       if (boardPen) { e.preventDefault(); setBoardPen(false); return; }
       if (boardLinkMode) { e.preventDefault(); setBoardLinkMode(false); return; }
@@ -7492,7 +7506,7 @@ document.addEventListener("keydown", (e) => {
   if (mod && k === "n") { e.preventDefault(); newNote(); }
   else if (mod && k === "k") { e.preventDefault(); searchEl.focus(); searchEl.select(); }
   else if (mod && k === "s") { e.preventDefault(); saveNow(); toast("Saved"); }
-  else if (mod && k === "z" && currentMode() !== "canvas" && document.activeElement !== bodyEl && document.activeElement !== titleEl) {
+  else if (mod && k === "z" && !boardVisible() && document.activeElement !== bodyEl && document.activeElement !== titleEl) {
     e.preventDefault();
     if (e.shiftKey) redo(); else undo();
   }
@@ -7599,7 +7613,7 @@ renderList();
 updateCounts();
 renderPasteChip();
 renderInkTools();
-if (currentMode() === "canvas") renderBoard();
+if (boardVisible()) renderBoard();
 requestAnimationFrame(() => { fitCanvas(); syncTools(); syncBoardView(); });
 importFromHash().finally(() => {
   renderList(); renderPasteChip(); fitCanvas();

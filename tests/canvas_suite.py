@@ -854,6 +854,64 @@ STAGE1 = r'''(async () => {
     return true;
   });
 
+  check('split canvas shows the writing editor beside the edgeless board', async () => {
+    const btn = q('#modeSeg [data-mode="split-canvas"]');
+    if (!btn) return 'no split canvas button';
+    click(btn);
+    if (S.currentMode() !== 'split-canvas') return 'mode=' + S.currentMode();
+    if (!btn.classList.contains('on')) return 'split canvas button not active';
+    if (q('#app').getAttribute('data-mode') !== 'split-canvas') return 'app mode=' + q('#app').getAttribute('data-mode');
+    if (localStorage.getItem('slate.mode') !== 'split-canvas') return 'mode not remembered';
+    if (getComputedStyle(q('.board-pane')).display !== 'flex') return 'board hidden';
+    if (getComputedStyle(q('.editor-pane')).display !== 'flex') return 'editor hidden';
+    if (getComputedStyle(q('.canvas-pane')).display !== 'none') return 'draw pane visible';
+    await frames();
+    const er = q('.editor-pane').getBoundingClientRect(), br = q('.board-pane').getBoundingClientRect();
+    if (er.width < 100 || br.width < 100) return 'panes not sized: ' + er.width + '/' + br.width;
+    if (er.right > br.left + 2) return 'panes not side by side: ' + er.right + ' vs ' + br.left;
+    if (Math.abs(er.top - br.top) > 2 || Math.abs(er.bottom - br.bottom) > 2) return 'panes not aligned';
+    if (q('#body').innerText.indexOf('Original body stays here') < 0) return 'editor body missing';
+    if (!q('#boardWorld .board-item')) return 'board blocks missing';
+    const ink = q('#boardInk');
+    if (!ink || !ink.width || !ink.height) return 'board ink not sized';
+    return true;
+  });
+
+  check('split canvas keeps board and editor actions independent', async () => {
+    const bodyBefore = S.activeNote().body;
+    click(q('#boardTools [data-add="sticky"]'));
+    const added = S.boardState().items[S.boardState().items.length - 1];
+    if (!added || added.type !== 'sticky') return 'sticky not added in split';
+    if (S.boardUi().editingId !== added.id) return 'sticky did not enter editing';
+    if (!document.activeElement || !document.activeElement.classList.contains('board-field')) return 'sticky editor not focused';
+    if (S.activeNote().body !== bodyBefore) return 'board action changed note body';
+    const ta = itemEl(added.id).querySelector('textarea.board-field');
+    ta.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' }));
+    if (S.boardUi().editingId !== null) return 'Esc did not end editing';
+    if (!selectItem(added.id)) return 'could not select temp block';
+    /* Delete inside the writing editor must not touch the selected board block */
+    q('#body').dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Delete' }));
+    if (!S.boardState().items.some(i => i.id === added.id)) return 'Delete in editor removed board block';
+    key('Delete');
+    if (S.boardState().items.some(i => i.id === added.id)) return 'Delete key did not remove block in split canvas';
+    if (S.activeNote().body !== bodyBefore) return 'board delete changed note body';
+    /* Switching notes in split canvas refreshes both sides */
+    S.selectNote(otherId);
+    await frames();
+    if (S.activeNote().id !== otherId) return 'note switch failed';
+    if (q('#body').innerText.indexOf('Snippet from beta') < 0) return 'editor not updated in split';
+    if (q('#boardWorld .board-item')) return 'old board blocks leaked on note switch in split';
+    if (q('#boardEmpty').hidden) return 'empty board hint missing for second note in split';
+    S.selectNote(firstId);
+    await frames();
+    if (S.activeNote().id !== firstId) return 'did not return to first note';
+    if (!q('#boardWorld .board-item')) return 'board not restored on note switch in split';
+    /* leave split for the reload test */
+    click(q('#modeSeg [data-mode="canvas"]'));
+    if (S.currentMode() !== 'canvas') return 'return to canvas failed';
+    return true;
+  });
+
   check('an image can be added to the canvas and stays out of the note body', async () => {
     const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAFElEQVR42mP8z8Dwn4GBgYGJAQoAHgQCAZ7f2kQAAAAASUVORK5CYII=';
     const bin = atob(b64);
@@ -1468,6 +1526,40 @@ if prep:
     })()'''
     print("\n== share link ==")
     report(js(SHARE_CHECK))
+
+# ---------------------------------------------------------------------------
+# Stage 6: split canvas mode survives a reload with both panes plus board
+# ---------------------------------------------------------------------------
+js("localStorage.setItem('slate.mode', 'split-canvas')")
+goto_url(URL + "&splitreload=1&t=%d" % int(time.time()))
+wait_for_load()
+time.sleep(0.2)
+
+SPLIT_RELOAD = r'''(() => {
+  const S = window.__slate, q = (s) => document.querySelector(s);
+  const out = [];
+  const check = (name, fn) => {
+    try { const d = fn(); out.push({ name, pass: d === true, detail: d === true ? '' : String(d) }); }
+    catch (e) { out.push({ name, pass: false, detail: String(e && e.stack || e) }); }
+  };
+  check('split canvas mode restores both panes and renders the board after reload', () => {
+    if (S.currentMode() !== 'split-canvas') return 'mode=' + S.currentMode();
+    if (q('#app').getAttribute('data-mode') !== 'split-canvas') return 'app mode=' + q('#app').getAttribute('data-mode');
+    if (!q('#modeSeg [data-mode="split-canvas"]').classList.contains('on')) return 'split canvas button not active';
+    if (getComputedStyle(q('.board-pane')).display !== 'flex') return 'board hidden';
+    if (getComputedStyle(q('.editor-pane')).display !== 'flex') return 'editor hidden';
+    if (getComputedStyle(q('.canvas-pane')).display !== 'none') return 'draw pane visible';
+    if (!q('#boardWorld .board-item')) return 'board not rendered after reload';
+    if (!q('#body').innerText.trim()) return 'editor body not rendered after reload';
+    const er = q('.editor-pane').getBoundingClientRect(), br = q('.board-pane').getBoundingClientRect();
+    if (er.width < 100 || br.width < 100) return 'panes not sized: ' + er.width + '/' + br.width;
+    if (er.right > br.left + 2) return 'panes not side by side: ' + er.right + ' vs ' + br.left;
+    return true;
+  });
+  return out;
+})()'''
+print("\n== split canvas reload ==")
+report(js(SPLIT_RELOAD))
 
 passed = sum(1 for r in results if r["pass"])
 total = len(results)
