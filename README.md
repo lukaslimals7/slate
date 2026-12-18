@@ -34,13 +34,14 @@ storage, so it works offline and nothing leaves the device.
 - **Four layouts** — Write (text only), Split (both), Draw (sketch canvas only) and
   Canvas (edgeless blocks). Remembered.
 - **Edgeless canvas** — a fourth layout, **Canvas**, where blocks live anywhere on a
-  pannable, zoomable board instead of in a vertical document: rich text, pastel sticky
-  notes, shapes, embedded web pages, multi-view databases (table, board and list), linked
-  pages, slides and images — plus freehand ink directly on the board itself. Press
-  **✎ Draw** in the canvas toolbar to sketch with a mouse, finger or pen right over the
-  blocks: six inks, pen/eraser, brush size, undo and clear. Link any two blocks with
-  curved arrow or line connectors — use **↗ Link** or drag a block's ↗ handle — and style
-  them with seven colours, arrow/line, reverse and delete. Drag blocks anywhere, resize
+  pannable, zoomable board instead of in a vertical document: rich text, sticky notes in
+  pastel and monochrome tones, shapes, embedded web pages, multi-view databases (table,
+  board and list), linked pages, slides and images — plus freehand ink directly on the
+  board itself. Press **✎ Draw** in the canvas toolbar to sketch with a mouse, finger or
+  pen right over the blocks: six inks, pen/eraser, brush size, undo and clear. Link any
+  two blocks with curved arrow or line connectors — use **↗ Link** or drag a block's ↗
+  handle — and style them with seven colours, arrow/line, reverse and delete. Drag blocks
+  anywhere, resize
   from the corner, pan by dragging the empty board, `Ctrl`+wheel zooms around the pointer,
   and **Fit** brings everything back in view. Select a block for its action bar (tone,
   shape, link page, edit, duplicate, bring to front/back, delete), double-click to edit,
@@ -168,7 +169,7 @@ view, cascading slightly, and text, sticky and slide blocks open for editing str
 | Move a block | Drag it anywhere (small jitters under 3 px don't count as a drag). |
 | Resize a block | Drag the ◢ handle in its bottom-right corner; each type has a minimum size. |
 | Edit a block | Double-click it, or select it and press **Edit** in the action bar. `Esc` ends editing. |
-| Change a sticky or shape | Pick a pastel tone or accent/ink/soft/line; **Shape** cycles rect → ellipse → diamond → arrow → line. |
+| Change a sticky or shape | Sticky notes offer 13 tones: five pastels, peach/mint/sand, and five monochrome shades (white, stone, ash, slate, charcoal); dark notes switch to light ink automatically. Shapes use accent/ink/soft/line, and **Shape** cycles rect → ellipse → diamond → arrow → line. |
 | Draw a sketch | Press **✎ Draw** in the canvas toolbar and sketch freehand directly on the board with a mouse, finger, or pen. Its controls appear beside it: six ink colours, **Pen / Eraser**, brush size, **↶ Undo** the last stroke, and **Clear**. Press **✎ Draw** again or `Esc` to go back to moving blocks. Ink pans and zooms with the board and sits over the blocks; the eraser cuts only ink. |
 | Link blocks | Press **↗ Link** in the toolbar, click one block, then another to connect them (press `Esc` to stop). Or drag a block's small **↗** handle straight onto another block; a dashed curved preview snaps to the target. Links auto-attach to the edges facing each other and stay attached as blocks move or resize. |
 | Style or remove a link | Click a connector (or release a new one) to select it: the action bar switches arrow ↔ line, offers seven colours, reverses direction, and **✕ Unlink** removes it (also `Delete`/`Backspace`). `Esc` deselects; deleting a block removes its links too. |

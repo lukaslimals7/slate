@@ -126,7 +126,10 @@ STAGE1 = r'''(async () => {
     focusout(ta);
     if (!itemEl(it.id).querySelector('.board-rich strong')) return 'sticky markdown not rendered';
     const swatches = qa('#boardSelbar .sel-swatch');
-    if (swatches.length !== 5) return 'swatches=' + swatches.length;
+    if (swatches.length !== 13) return 'swatches=' + swatches.length;
+    const whiteSwatch = q('#boardSelbar .sel-swatch[data-sel-tone="white"]');
+    if (!whiteSwatch || !whiteSwatch.previousElementSibling || !whiteSwatch.previousElementSibling.classList.contains('sel-div')) return 'monochrome group divider missing';
+    if (whiteSwatch.getAttribute('aria-label') !== 'White sticky') return 'swatch label=' + whiteSwatch.getAttribute('aria-label');
     click(q('#boardSelbar .sel-swatch[data-sel-tone="rose"]'));
     if (stateItem(it.id).tone !== 'rose') return 'tone=' + stateItem(it.id).tone;
     if (itemEl(it.id).dataset.tone !== 'rose') return 'dataset tone=' + itemEl(it.id).dataset.tone;
@@ -141,6 +144,58 @@ STAGE1 = r'''(async () => {
     if (itemEl(it.id).querySelector('textarea')) return 'textarea left behind';
     if (!itemEl(it.id).querySelector('.board-rich strong')) return 'label lost';
     ids.sticky = it.id;
+    return true;
+  });
+
+  check('sticky palette adds pastels and monochrome tones with readable dark styles', () => {
+    const id = ids.sticky;
+    if (!selectItem(id)) return 'could not select sticky';
+    const palette = [
+      ['yellow', 'rgb(247, 231, 164)'], ['rose', 'rgb(246, 215, 220)'],
+      ['sage', 'rgb(220, 232, 207)'], ['sky', 'rgb(214, 230, 242)'],
+      ['lilac', 'rgb(231, 222, 244)'], ['peach', 'rgb(248, 221, 198)'],
+      ['mint', 'rgb(212, 234, 223)'], ['sand', 'rgb(239, 225, 192)'],
+      ['white', 'rgb(255, 253, 248)'], ['stone', 'rgb(235, 229, 218)'],
+      ['ash', 'rgb(216, 213, 207)'], ['slate', 'rgb(92, 100, 109)'],
+      ['charcoal', 'rgb(47, 46, 44)']
+    ];
+    if (qa('#boardSelbar .sel-swatch[data-sel-tone]').length !== palette.length) return 'palette count=' + qa('#boardSelbar .sel-swatch[data-sel-tone]').length;
+    for (const [tone, bg] of palette) {
+      const sw = q('#boardSelbar .sel-swatch[data-sel-tone="' + tone + '"]');
+      if (!sw) return 'missing swatch ' + tone;
+      const label = tone.charAt(0).toUpperCase() + tone.slice(1) + ' sticky';
+      if (sw.title !== label || sw.getAttribute('aria-label') !== label) return tone + ' label';
+      click(sw);
+      if (stateItem(id).tone !== tone || itemEl(id).dataset.tone !== tone) return 'tone not applied: ' + tone;
+      if (!q('#boardSelbar .sel-swatch[data-sel-tone="' + tone + '"]').classList.contains('on')) return tone + ' swatch not on';
+      const card = itemEl(id).querySelector('.board-sticky-card');
+      const cs = getComputedStyle(card);
+      if (cs.backgroundColor !== bg) return tone + ' bg=' + cs.backgroundColor + ' expected=' + bg;
+      if (tone !== 'slate' && tone !== 'charcoal' && cs.color !== 'rgb(42, 37, 31)') return tone + ' text=' + cs.color;
+    }
+    /* dark monochrome notes switch to light ink, including while editing */
+    click(q('#boardSelbar .sel-swatch[data-sel-tone="charcoal"]'));
+    const darkCard = itemEl(id).querySelector('.board-sticky-card');
+    if (getComputedStyle(darkCard).color !== 'rgb(244, 239, 230)') return 'charcoal text=' + getComputedStyle(darkCard).color;
+    S.editBoardItem(id);
+    const edit = itemEl(id).querySelector('textarea.board-field');
+    if (!edit) return 'charcoal editor missing';
+    if (getComputedStyle(edit).color !== 'rgb(244, 239, 230)') return 'charcoal field text=' + getComputedStyle(edit).color;
+    edit.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Escape' }));
+    if (S.boardUi().editingId !== null) return 'Esc did not end editing';
+    /* sanitizer keeps every new tone */
+    const cleaned = S.cleanCanvas({ items: [
+      { id: 'p1', type: 'sticky', tone: 'peach' }, { id: 'p2', type: 'sticky', tone: 'mint' },
+      { id: 'p3', type: 'sticky', tone: 'sand' }, { id: 'p4', type: 'sticky', tone: 'white' },
+      { id: 'p5', type: 'sticky', tone: 'stone' }, { id: 'p6', type: 'sticky', tone: 'ash' },
+      { id: 'p7', type: 'sticky', tone: 'slate' }, { id: 'p8', type: 'sticky', tone: 'charcoal' }
+    ] });
+    const kept = cleaned.items.map(i => i.tone).join(',');
+    if (kept !== 'peach,mint,sand,white,stone,ash,slate,charcoal') return 'sanitizer tones=' + kept;
+    /* leave the note on a new monochrome tone for reload */
+    if (!selectItem(id)) return 'could not reselect sticky';
+    click(q('#boardSelbar .sel-swatch[data-sel-tone="stone"]'));
+    if (stateItem(id).tone !== 'stone') return 'final tone=' + stateItem(id).tone;
     return true;
   });
 
@@ -1049,7 +1104,9 @@ STAGE2 = r'''(async () => {
     if (!imgEl || !/^data:image\//.test(imgEl.src)) return 'canvas image not rendered or pruned';
     if (!n.images.some(im => im.id === img.imgId)) return 'image removed from note images';
     const sticky = document.querySelector('.board-item[data-type="sticky"]');
-    if (sticky.dataset.tone !== 'rose') return 'sticky tone=' + sticky.dataset.tone;
+    if (sticky.dataset.tone !== 'stone') return 'sticky tone=' + sticky.dataset.tone;
+    const stickyBg = getComputedStyle(sticky.querySelector('.board-sticky-card')).backgroundColor;
+    if (stickyBg !== 'rgb(235, 229, 218)') return 'sticky stone bg=' + stickyBg;
     const shape = document.querySelector('.board-item[data-type="shape"]');
     if (shape.dataset.tone !== 'ink' || !shape.querySelector('.board-shape-text')) return 'shape lost';
     const db = document.querySelector('.board-item[data-type="database"]');
