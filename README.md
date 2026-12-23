@@ -116,17 +116,24 @@ cell. The **＋** button opens the insert menu:
   (adding a row at the end), **Enter** moves down. Hover the table for **+ Row**, **+ Col**,
   **− Row** and **− Col**.
 
-**Type `/` for the command menu.** At the start of an empty line, or at the end of a
-paragraph after a space, `/` opens a searchable list of every block format — paragraph,
-H1–H3, bullets, numbers, code, quote, hint, table, embed, image and divider. Keep typing
-to filter (try `ta`, `he`, `cod`, `emb`); **↑/↓** moves, **Enter** inserts, **Esc** closes.
-The `/` is a shortcut, not text in the note.
+**Type `/` for the command menu.** At the start of a line (empty or not), or at the end
+of a paragraph — with or without a space before it — `/` opens a searchable list of every
+block format — paragraph, H1–H3, bullets, numbers, code, quote, hint, table, embed, image
+and divider. Keep typing to filter (try `ta`, `he`, `cod`, `emb`); **↑/↓** moves,
+**Enter** inserts, **Esc** closes. The `/` is a shortcut, not text in the note. Slash in
+the middle of a paragraph stays literal, as does `/` inside URL schemes and absolute
+paths (`https://…`, `/usr/local`).
 
 When you trigger it after text, the text stays. Headings, lists, quotes, hints and code
 convert the paragraph in place. Tables, dividers, embeds and images keep the text in a
-paragraph before the new block, so typing `notes /` and choosing Table gives a paragraph
-with `notes` and then the table.
+paragraph before the new block, so typing `notes/` or `notes /` and choosing Table gives
+a paragraph with `notes` and then the table.
 
+- **Rearrange blocks** — hover or click a block to see the **⠿** grip in the left
+  margin, then drag it up or down; a line marks the drop point.
+  Blocks, tables, embeds, dividers and code lines all move, **Alt+↑/↓** moves the block
+  at the caret from the keyboard, and each move is one undo step. On a touch screen, tap
+  the block to show the grip and drag it.
 - **Enter** in a list or a code block continues it; **Enter** on an empty list item drops
   back to a paragraph.
 - **Backspace** at the start of a formatted line turns it back into a paragraph first, so

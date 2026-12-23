@@ -3,7 +3,7 @@
 This file is the regression inventory for Slate. It lists every automated test in
 `tests/`, how to run the suites, and the latest recorded result.
 
-Last full run: **2026-12-18**
+Last full run: **2026-12-24**
 
 Result: **all 18 suites green, 0 failures** (17 browser suites + launcher).
 
@@ -19,10 +19,10 @@ Result: **all 18 suites green, 0 failures** (17 browser suites + launcher).
 | `tests/paste_undo_suite.py` | paste-then-undo regressions: snippet tails, folded runs, slash after undo/redo | 21 | **21 / 21 passed** |
 | `tests/code_select_suite.py` | partial-selection code formatting | 8 | **8 / 8 passed** |
 | `tests/undo_suite.py` | editor undo / redo | 7 | **7 / 7 passed** |
-| `tests/blocks_suite.py` | quote, hint, embed, table, emoji, image and block exports | 16 + 10 async/export | **all passed** |
+| `tests/blocks_suite.py` | quote, hint, embed, table, emoji, image, block drag/undo and exports | 20 + 10 async/export | **20 / 20 + async passed** |
 | `tests/divider_suite.py` | divider block | 10 | **10 / 10 passed** |
 | `tests/inline_suite.py` | bold, italic and strikethrough | 12 | **12 / 12 passed** |
-| `tests/slash_suite.py` | slash command menu | 23 | **23 / 23 passed** |
+| `tests/slash_suite.py` | slash command menu | 25 | **25 / 25 passed** |
 | `tests/groups_suite.py` | groups, subgroups and drag/drop | 13 + export + persistence | **all passed** |
 | `tests/export_suite.py` | markdown, text, PDF, DOCX and HTML export | 58 | **58 / 58 passed** |
 | `tests/perf_suite.py` | large-paste performance | 7 | **7 / 7 passed** |
@@ -104,6 +104,20 @@ core paste/expand cases are also covered automatically by `paste_suite.py`.
 - [ ] Each mood tints both panes: the notes list (background, search field, hover rows, active note) and the writing surface, toolbar and status bar.
 - [ ] Reload the app after choosing an accent: the same accent comes back.
 - [ ] Minimal keeps links, bullets, selection and the active-note marker neutral instead of orange.
+
+## Manual editor drag and slash checks
+
+Run these when touching block ordering, the editor toolbar or the slash palette.
+
+- [ ] Hover a paragraph, heading, list item, table, divider or embed: the **⠿** grip appears in the left margin and does not overlap the text.
+- [ ] Drag a block down past another: the drop line follows the pointer, the block lands at the marked line, and the grip/drop line disappear after release.
+- [ ] One Undo restores the previous order; Redo applies it again as a single step.
+- [ ] Move a block to the very top when the first block is a heading, table or embed: a paragraph stays above it so typing still works.
+- [ ] With the caret in a block, **Alt+↑/↓** swaps it with its neighbour and keeps the caret in the moved block.
+- [ ] Drag does not leak a grip glyph into the note text, exports, word count or saved body.
+- [ ] On a touch/coarse-pointer device, tap a block and drag its grip; the page scrolls normally when not dragging.
+- [ ] At the end of a paragraph type `/` with no space before it: the menu opens and the paragraph text stays; `Esc` returns the caret to the same spot.
+- [ ] Type `https://example.com/` or `/usr/local`: slashes stay literal and do not open the palette.
 
 ## Automated test inventory
 
@@ -254,7 +268,7 @@ non-last empty paragraphs, and reopening after Escape or an outside click.
 - [x] loading another note starts a fresh undo stream
 - [x] undo of a paste still restores the exact block structure
 
-### `tests/blocks_suite.py` — 16 block checks + 10 async/export checks passed
+### `tests/blocks_suite.py` — 20 block checks + 10 async/export checks passed
 
 - [x] stored quote renders and round-trips
 - [x] typing > then space turns a line into a quote
@@ -272,6 +286,10 @@ non-last empty paragraphs, and reopening after Escape or an outside click.
 - [x] an emoji lands inside the heading, not next to it
 - [x] emoji picker inserts into a plain paragraph too
 - [x] exports keep quote, hint, table and embed
+- [x] dragging a block grip rearranges blocks and undo/redo in one step
+- [x] dragging moves rich and structured blocks and keeps a paragraph on top
+- [x] Alt+Arrow reorders the caret block and keeps the caret offset
+- [x] block grip is not part of the serialized note or exports
 - [x] chosen image file inserts into the note
 - [x] pdf carries stay kind
 - [x] pdf carries drink water
@@ -311,7 +329,7 @@ non-last empty paragraphs, and reopening after Escape or an outside click.
 - [x] bold then italic combines as `***text***` and renders nested
 - [x] strike and bold nest and round-trip
 
-### `tests/slash_suite.py` — 23 / 23 passed
+### `tests/slash_suite.py` — 25 / 25 passed
 
 - [x] opens the menu and swallows the slash
 - [x] search filters the list
@@ -328,7 +346,9 @@ non-last empty paragraphs, and reopening after Escape or an outside click.
 - [x] slash mid-paragraph does not open
 - [x] slash after a space and text opens at the end
 - [x] slash after a trailing space but not at the end does not open
-- [x] slash directly after text without a space does not open
+- [x] slash at the end after text opens without needing a space
+- [x] slash at the start of a non-empty paragraph keeps the text and Esc restores the caret
+- [x] slash inside URL schemes and paths stays literal
 - [x] heading after text keeps the text
 - [x] divider after text keeps the text before it
 - [x] table after text keeps the text and parks the caret in the header

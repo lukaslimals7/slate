@@ -325,6 +325,16 @@
     white-space:pre-wrap; overflow-wrap:break-word; word-break:break-word; caret-color:var(--ink);
   }
   .editor-wrap{flex:1; min-height:0; position:relative; display:flex; flex-direction:column}
+  .block-grip{position:absolute; left:8px; top:0; z-index:7; width:20px; height:24px; display:none; align-items:center; justify-content:center; padding:0; border:1px solid transparent; border-radius:6px; background:var(--panel); color:var(--muted); font:inherit; font-size:15px; line-height:1; cursor:grab; touch-action:none; user-select:none; opacity:.62; transition:opacity .12s, background .12s, color .12s}
+  .block-grip[hidden]{display:none}
+  .block-grip.show{display:flex}
+  .block-grip:hover, .block-grip:focus-visible{opacity:1; background:var(--hover); border-color:var(--line); color:var(--ink); outline:none}
+  .block-grip.dragging{cursor:grabbing; opacity:1; background:var(--active); color:var(--ink)}
+  .block-drop-line{position:absolute; left:12px; right:12px; z-index:6; height:2px; margin-top:-1px; border-radius:2px; background:var(--accent); box-shadow:0 0 0 2px var(--accent-soft); display:none; pointer-events:none}
+  .block-drop-line[hidden]{display:none}
+  .block-drop-line.show{display:block}
+  #body .ln.block-drag-source{opacity:.38}
+  .editor-wrap.dragging-block{cursor:grabbing}
   .editor-tools{gap:3px; padding:5px 10px}
   .fmt-btn{height:26px; min-width:26px; padding:0 7px; border-radius:6px; font-size:11.5px; color:var(--muted); display:inline-flex; align-items:center; justify-content:center; transition:.12s; letter-spacing:.01em}
   .fmt-btn:hover{background:var(--hover); color:var(--ink)}
@@ -814,6 +824,8 @@
       -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain;
     }
     .app[data-mode="write"] #body{padding:20px 18px 110px}
+    .block-grip{left:1px; width:16px; height:22px; font-size:13px}
+    .block-drop-line{left:6px; right:6px}
     .board-tools{gap:3px; padding:4px 6px}
     .board-add{flex-wrap:nowrap; overflow-x:auto; flex:1 1 100%; padding-bottom:2px; -webkit-overflow-scrolling:touch}
     .board-add .fmt-btn{flex:0 0 auto; height:34px; padding:0 11px; font-size:12px; border-color:var(--line)}
@@ -961,9 +973,11 @@
           <button class="fmt-btn" id="emojiBtn" title="Insert emoji" aria-label="Insert emoji">☺</button>
           <button class="fmt-btn" id="insertBtn" title="Insert image, quote, hint, embed or table" aria-label="Insert">＋</button>
         </div>
-        <div class="editor-wrap">
+        <div class="editor-wrap" id="editorWrap">
           <div id="body" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Note"></div>
           <div class="empty-hint" id="emptyHint">Start writing…</div>
+          <button class="block-grip" id="blockGrip" type="button" title="Drag to move block · Alt+↑/↓" aria-label="Move block" hidden>⠿</button>
+          <div class="block-drop-line" id="blockDropLine" hidden></div>
           <button class="code-copy" id="codeCopy" type="button" title="Copy this code">Copy</button>
         </div>
       </div>
@@ -3003,6 +3017,7 @@ function renderEditor(text, folds) {
     frag.insertBefore(makeBlock("p", ""), first);
   }
   bodyEl.replaceChildren(frag);
+  if (typeof hideBlockGrip === "function" && !blockDrag) hideBlockGrip();
   decorateBlocks();
   applyCodeFoldState(unwrapped.changed ? [] : folds);
   /* switching notes (or loading one) starts a fresh undo stream */
@@ -3509,6 +3524,183 @@ function commitEditor() {
   syncImagesFromDom(n);
   touch(n); scheduleSave(); scheduleList(); updateCounts(); syncFmt();
 }
+
+/* ---------- drag blocks to rearrange the note ---------- */
+const editorWrap = $("editorWrap"), blockGrip = $("blockGrip"), blockDropLine = $("blockDropLine");
+let blockDrag = null, gripBlock = null;
+
+function placeBlockGrip(el) {
+  if (!el || !blockGrip || !editorWrap || el.parentNode !== bodyEl) return;
+  const r = el.getBoundingClientRect(), wr = editorWrap.getBoundingClientRect();
+  if (!r.width && !r.height) return;
+  gripBlock = el;
+  const top = (r.height > 24 ? r.top + (Math.min(r.height, 44) - 24) / 2 : r.top + r.height / 2 - 12) - wr.top;
+  blockGrip.style.top = Math.round(Math.max(2, Math.min(wr.height - 26, top))) + "px";
+  blockGrip.style.left = Math.round(Math.max(2, r.left - wr.left - 25)) + "px";
+  blockGrip.hidden = false;
+  blockGrip.classList.add("show");
+  const label = el.textContent.trim().replace(/\s+/g, " ").slice(0, 48);
+  blockGrip.setAttribute("aria-label", "Move block" + (label ? ": " + label : ""));
+}
+function hideBlockGrip() {
+  if (!blockGrip || blockDrag) return;
+  gripBlock = null;
+  blockGrip.classList.remove("show");
+  blockGrip.hidden = true;
+}
+function blockGripTargetAt(e) {
+  let t = e.target;
+  if (t && t.nodeType !== 1) t = t.parentElement;
+  const ln = t && t.closest ? t.closest("#body > .ln") : null;
+  if (ln && ln.parentNode === bodyEl) return ln;
+  const caret = blockOfCaret();
+  return caret && caret.parentNode === bodyEl ? caret : null;
+}
+function refreshBlockGrip() {
+  if (blockDrag) return;
+  const active = document.activeElement;
+  if (active !== bodyEl && !bodyEl.contains(active) && active !== blockGrip) { hideBlockGrip(); return; }
+  const caret = blockOfCaret();
+  if (caret && caret.parentNode === bodyEl) placeBlockGrip(caret);
+  else hideBlockGrip();
+}
+bodyEl.addEventListener("pointermove", (e) => {
+  if (blockDrag) return;
+  const el = blockGripTargetAt(e);
+  if (el) placeBlockGrip(el); else hideBlockGrip();
+});
+bodyEl.addEventListener("pointerleave", () => { if (!blockDrag) refreshBlockGrip(); });
+bodyEl.addEventListener("scroll", () => { if (!blockDrag) hideBlockGrip(); });
+bodyEl.addEventListener("focusin", () => { requestAnimationFrame(refreshBlockGrip); });
+bodyEl.addEventListener("focusout", () => { if (!blockDrag) hideBlockGrip(); });
+document.addEventListener("selectionchange", () => {
+  const sel = window.getSelection();
+  if (blockDrag || (sel && !sel.isCollapsed)) return;
+  refreshBlockGrip();
+});
+
+function showBlockDropLine(ref) {
+  if (!blockDrag || !blockDropLine) return;
+  const src = blockDrag.el;
+  const vis = blocksOf().filter(el => el !== src && !el.classList.contains("code-fold-hidden"));
+  let y;
+  if (ref) {
+    y = ref.getBoundingClientRect().top - editorWrap.getBoundingClientRect().top;
+  } else {
+    const last = vis[vis.length - 1] || src;
+    y = last.getBoundingClientRect().bottom - editorWrap.getBoundingClientRect().top;
+  }
+  const wr = editorWrap.getBoundingClientRect();
+  y = Math.max(0, Math.min(wr.height, y));
+  blockDropLine.style.top = Math.round(y) + "px";
+  blockDropLine.hidden = false;
+  blockDropLine.classList.add("show");
+}
+function blockDropRefAt(y) {
+  if (!blockDrag) return null;
+  const src = blockDrag.el;
+  for (const el of blocksOf()) {
+    if (el === src || el.classList.contains("code-fold-hidden")) continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width && !r.height) continue;
+    if (y < r.top + r.height / 2) return el;
+  }
+  return null;
+}
+function updateBlockDrag(e) {
+  if (!blockDrag) return;
+  if (e.pointerId !== undefined && blockDrag.pointerId !== undefined && e.pointerId !== blockDrag.pointerId) return;
+  const br = bodyEl.getBoundingClientRect();
+  if (e.clientY < br.top + 28) bodyEl.scrollTop = Math.max(0, bodyEl.scrollTop - 18);
+  else if (e.clientY > br.bottom - 28) bodyEl.scrollTop += 18;
+  blockDrag.target = blockDropRefAt(e.clientY);
+  blockDrag.moved = true;
+  showBlockDropLine(blockDrag.target);
+  e.preventDefault();
+}
+function commitEditorBlockMove(el, target) {
+  if (!el || el.parentNode !== bodyEl) return false;
+  if (target === el) return false;
+  if (target == null) {
+    if (el === bodyEl.lastElementChild) return false;
+    bodyEl.appendChild(el);
+  } else {
+    if (!target || target.parentNode !== bodyEl) return false;
+    if (el.nextElementSibling === target) return false;
+    bodyEl.insertBefore(el, target);
+  }
+  /* keep a paragraph above the first rich block so the caret can sit there */
+  if (bodyEl.firstElementChild && blockType(bodyEl.firstElementChild) !== "p") {
+    bodyEl.insertBefore(makeBlock("p", ""), bodyEl.firstElementChild);
+  }
+  return true;
+}
+function moveEditorBlock(el, dir, opts) {
+  if (!el || el.parentNode !== bodyEl) return false;
+  const list = blocksOf();
+  const i = list.indexOf(el);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= list.length) return false;
+  flushEditorHistory();
+  const off = caretOffset(el);
+  const target = dir < 0 ? list[j] : (list[j + 1] || null);
+  if (!commitEditorBlockMove(el, target)) return false;
+  decorateBlocks();
+  commitEditor();
+  flushEditorHistory("move");
+  if (!opts || opts.focus !== false) {
+    bodyEl.focus({ preventScroll: true });
+    if (off != null) setCaretOffset(el, Math.min(off, el.textContent.length));
+  }
+  return true;
+}
+function startBlockDrag(e) {
+  if (e.button !== undefined && e.button !== 0) return;
+  const el = gripBlock && gripBlock.parentNode === bodyEl ? gripBlock : (blockOfCaret() || null);
+  if (!el || el.parentNode !== bodyEl) return;
+  e.preventDefault();
+  e.stopPropagation();
+  closePops(); slashClose();
+  flushEditorHistory();
+  blockDrag = { el, pointerId: e.pointerId, target: undefined, moved: false };
+  el.classList.add("block-drag-source");
+  editorWrap.classList.add("dragging-block");
+  blockGrip.classList.add("dragging");
+  try { blockGrip.setPointerCapture(e.pointerId); } catch (_) {}
+  showBlockDropLine(el);
+}
+function endBlockDrag(e) {
+  if (!blockDrag) return;
+  if (e && e.pointerId !== undefined && blockDrag.pointerId !== undefined && e.pointerId !== blockDrag.pointerId) return;
+  const d = blockDrag;
+  blockDrag = null;
+  try { if (blockGrip.hasPointerCapture && blockGrip.hasPointerCapture(d.pointerId)) blockGrip.releasePointerCapture(d.pointerId); } catch (_) {}
+  d.el.classList.remove("block-drag-source");
+  editorWrap.classList.remove("dragging-block");
+  blockGrip.classList.remove("dragging");
+  blockDropLine.classList.remove("show");
+  blockDropLine.hidden = true;
+  if (!e || e.type !== "pointercancel") {
+    if (d.moved && d.target !== undefined && commitEditorBlockMove(d.el, d.target)) {
+      decorateBlocks();
+      commitEditor();
+      flushEditorHistory("move");
+    }
+  }
+  hideBlockGrip();
+}
+blockGrip.addEventListener("pointerdown", startBlockDrag);
+window.addEventListener("pointermove", updateBlockDrag);
+window.addEventListener("pointerup", endBlockDrag);
+window.addEventListener("pointercancel", endBlockDrag);
+bodyEl.addEventListener("keydown", (e) => {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  const b = blockOfCaret();
+  if (!b || b.parentNode !== bodyEl) return;
+  e.preventDefault();
+  moveEditorBlock(b, e.key === "ArrowUp" ? -1 : 1);
+});
 let editing = null;
 bodyEl.addEventListener("input", (e) => {
   const here = blockOfCaret();
@@ -3753,7 +3945,7 @@ const SLASH_ITEMS = [
   { id: "image", ico: "🖼", label: "Image", hint: "upload a file", aliases: "image picture img photo upload" },
   { id: "divider", ico: "—", label: "Divider", hint: "horizontal rule", aliases: "divider line hr rule separator" }
 ];
-const slash = { block: null, inline: false, filtered: [], active: 0, query: "", open: false, scroll: null };
+const slash = { block: null, inline: false, filtered: [], active: 0, query: "", open: false, scroll: null, caret: null };
 
 function slashBlock() {
   const b = slash.block && slash.block.parentNode === bodyEl ? slash.block : null;
@@ -3808,11 +4000,12 @@ function slashFilter() {
   slash.active = Math.min(slash.active, Math.max(0, slash.filtered.length - 1));
   slashRender();
 }
-function slashOpen(block, inline) {
+function slashOpen(block, inline, caretAt) {
   if (!block) return;
   closePops();
   slash.block = block;
   slash.inline = !!inline;
+  slash.caret = caretAt == null ? caretOffset(block) : caretAt;
   slash.query = "";
   slash.active = 0;
   slash.open = true;
@@ -3829,17 +4022,21 @@ function slashOpen(block, inline) {
 }
 function slashClose(restore) {
   if (!slash.open) return;
-  const snap = slash.scroll;
+  const snap = slash.scroll, caretAt = slash.caret;
   slash.open = false;
   slash.inline = false;
   slash.scroll = null;
+  slash.caret = null;
   const menu = $("slashMenu");
   if (menu) menu.classList.remove("show");
   if (restore) {
     const b = slashBlock();
     slash.block = b;
     try { bodyEl.focus({ preventScroll: true }); } catch (_) { bodyEl.focus(); }
-    if (b) focusBlockEnd(b, false);
+    if (b) {
+      if (caretAt != null) setCaretOffset(b, Math.min(caretAt, b.textContent.length));
+      else focusBlockEnd(b, false);
+    }
     slashScrollRestore(snap);
   }
 }
@@ -3960,22 +4157,34 @@ $("slashList").addEventListener("click", (e) => {
 });
 $("slashMenu").addEventListener("mousedown", (e) => { if (e.target.closest && e.target.closest(".slash-item")) e.preventDefault(); });
 window.addEventListener("resize", () => { if (slash.open) slashPosition(); });
+function slashBlockedContext(text, off) {
+  const before = text.slice(0, off);
+  /* don't hijack URL schemes, absolute paths or a second slash in a path */
+  if (/[:/\\]$/.test(before)) return true;
+  const token = (before.match(/\S+$/) || [""])[0];
+  if (/^(?:https?:\/\/|www\.)\S+$/i.test(token)) return true;
+  if (/^\/[\w.~-]+(?:\/[\w.~-]*)*$/.test(token)) return true;
+  return false;
+}
 bodyEl.addEventListener("keydown", (e) => {
   if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || slash.open) return;
+  const sel = window.getSelection();
+  if (sel && !sel.isCollapsed) return;          /* let a slash replace a selection */
   const b = blockOfCaret();
   if (!b || b.parentNode !== bodyEl || blockType(b) !== "p") return;
   const off = caretOffset(b);
-  const text = b.textContent;
   if (off === null) return;
-  if (off === 0 && text.length === 0) {
+  const text = b.textContent;
+  if (off === 0) {
+    /* start of a line, empty or not — existing text is kept by inline commands */
     e.preventDefault();
-    slashOpen(b, false);
+    slashOpen(b, text.length > 0, 0);
     return;
   }
-  /* a slash at the end of a paragraph, right after a space, is a command too */
-  if (off === text.length && text.trim() && /\s$/.test(text)) {
+  /* a slash at the end of a paragraph opens the palette with or without a space */
+  if (off === text.length && text.trim() && !slashBlockedContext(text, off)) {
     e.preventDefault();
-    slashOpen(b, true);
+    slashOpen(b, true, off);
   }
 });
 function insertEmoji(ch) {

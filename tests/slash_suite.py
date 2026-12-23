@@ -1,5 +1,5 @@
-"""Slash command suite: type / at an empty line, or after a trailing space at the
-end of a paragraph, for a searchable block menu.
+"""Slash command suite: type / at the start or end of a paragraph (with or
+without a trailing space) for a searchable block menu.
 
 Run with:
     exec(open('/home/lukas/Desktop/apps/slate/tests/slash_suite.py').read())
@@ -190,7 +190,7 @@ SUITE = r'''(() => {
   check('slash mid-paragraph does not open', () => {
     put('hello\n\n');
     const p = Array.from(be.children).find(e => e.textContent === 'hello');
-    S.setCaretOffset(p, 5);
+    S.setCaretOffset(p, 2);
     const ev = new KeyboardEvent('keydown', {key:'/', bubbles:true, cancelable:true});
     p.dispatchEvent(ev);
     if (document.getElementById('slashMenu').classList.contains('show')) return 'menu opened mid-text';
@@ -219,7 +219,7 @@ SUITE = r'''(() => {
     return true;
   });
 
-  check('slash directly after text without a space does not open', () => {
+  check('slash at the end after text opens without needing a space', () => {
     put('hello');
     const p = be.lastElementChild;
     if (!p) return 'no last block';
@@ -228,8 +228,48 @@ SUITE = r'''(() => {
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     const ev = new KeyboardEvent('keydown', {key:'/', bubbles:true, cancelable:true});
     p.dispatchEvent(ev);
-    if (document.getElementById('slashMenu').classList.contains('show')) return 'menu opened';
-    if (ev.defaultPrevented) return 'slash swallowed';
+    if (!document.getElementById('slashMenu').classList.contains('show')) return 'menu did not open';
+    if (!ev.defaultPrevented) return 'slash was inserted';
+    if (S.serializeEditor() !== 'hello') return 'text changed: ' + S.serializeEditor();
+    press('Escape');
+    if (S.blockOfCaret() !== p) return 'Esc did not return to block';
+    if (S.caretOffset(p) !== 5) return 'Esc moved caret to ' + S.caretOffset(p);
+    return true;
+  });
+
+  check('slash at the start of a non-empty paragraph keeps the text and Esc restores the caret', () => {
+    put('hello');
+    const p = be.lastElementChild;
+    if (!p) return 'no block';
+    be.focus();
+    S.setCaretOffset(p, 0);
+    const ev = new KeyboardEvent('keydown', {key:'/', bubbles:true, cancelable:true});
+    p.dispatchEvent(ev);
+    if (!document.getElementById('slashMenu').classList.contains('show')) return 'menu did not open';
+    if (!ev.defaultPrevented) return 'slash was inserted';
+    press('Escape');
+    if (S.caretOffset(p) !== 0) return 'caret restored to ' + S.caretOffset(p);
+    /* reopen at the start and choose Heading 2: existing text is kept */
+    const ev2 = new KeyboardEvent('keydown', {key:'/', bubbles:true, cancelable:true});
+    S.setCaretOffset(p, 0); p.dispatchEvent(ev2);
+    setQuery('heading2'); press('Enter');
+    if (S.blockType(be.lastElementChild) !== 'h2') return 'type=' + S.blockType(be.lastElementChild);
+    if (be.lastElementChild.textContent !== 'hello') return 'text=' + be.lastElementChild.textContent;
+    return true;
+  });
+
+  check('slash inside URL schemes and paths stays literal', () => {
+    for (const text of ['https:', 'https:/', 'www.example.com', '/usr/local']) {
+      put(text);
+      const p = be.lastElementChild;
+      be.focus();
+      const r = document.createRange(); r.selectNodeContents(p); r.collapse(false);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      const ev = new KeyboardEvent('keydown', {key:'/', bubbles:true, cancelable:true});
+      p.dispatchEvent(ev);
+      if (document.getElementById('slashMenu').classList.contains('show')) return 'menu opened for ' + text;
+      if (ev.defaultPrevented) return 'slash swallowed for ' + text;
+    }
     return true;
   });
 

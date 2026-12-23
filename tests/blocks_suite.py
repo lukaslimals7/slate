@@ -37,6 +37,14 @@ SUITE = r'''(() => {
     const s = getSelection(); s.removeAllRanges(); s.addRange(r);
   };
   const key = (k, mods) => be.dispatchEvent(new KeyboardEvent('keydown', Object.assign({key:k, bubbles:true, cancelable:true}, mods||{})));
+  const pe = (type, target, x, y, id) => target.dispatchEvent(new PointerEvent(type, Object.assign({
+    bubbles:true, cancelable:true, clientX:x, clientY:y, pointerId:id || 9, button:0, pointerType:'mouse'
+  })));
+  const hoverBlock = (el) => {
+    const r = el.getBoundingClientRect();
+    pe('pointermove', el, r.left + 12, r.top + Math.min(10, r.height / 2));
+    return document.getElementById('blockGrip');
+  };
 
   check('stored quote renders and round-trips', () => {
     put('intro\n> be kind\noutro');
@@ -199,6 +207,104 @@ SUITE = r'''(() => {
       if (!html.includes(bit)) return 'html missing ' + bit;
     const plain = S.docPlain(doc);
     if (!plain.includes('💡 drink water') || !plain.includes('Mira | 1')) return 'txt=' + plain;
+    return true;
+  });
+
+  check('dragging a block grip rearranges blocks and undo/redo in one step', () => {
+    put('Alpha\nBeta\nGamma'); S.flushEditorHistory();
+    const first = be.firstElementChild, last = be.lastElementChild;
+    const grip = hoverBlock(first);
+    if (!grip || !grip.classList.contains('show') || grip.hidden) return 'grip not shown';
+    if (!/^Move block: Alpha/.test(grip.getAttribute('aria-label') || '')) return 'grip label=' + grip.getAttribute('aria-label');
+    if (be.querySelector('.block-grip')) return 'grip must live outside the editable body';
+    const gr = grip.getBoundingClientRect(), lr = last.getBoundingClientRect();
+    pe('pointerdown', grip, gr.left + 5, gr.top + 5);
+    if (!first.classList.contains('block-drag-source')) return 'drag did not start';
+    const line = document.getElementById('blockDropLine');
+    if (!line || !line.classList.contains('show')) return 'drop indicator missing';
+    const afterY = lr.bottom + 8;
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, cancelable:true, clientX:lr.left + 20, clientY:afterY, pointerId:9, button:0}));
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, cancelable:true, clientX:lr.left + 20, clientY:afterY, pointerId:9, button:0}));
+    if (first.classList.contains('block-drag-source')) return 'drag class stuck';
+    if (line.classList.contains('show')) return 'drop indicator stuck';
+    if (grip.classList.contains('show')) return 'grip stuck after drop';
+    if (S.serializeEditor() !== 'Beta\nGamma\nAlpha') return 'order=' + S.serializeEditor();
+    if (S.activeNote().body !== 'Beta\nGamma\nAlpha') return 'saved body=' + S.activeNote().body;
+    if (!S.undoEditorPaste()) return 'move did not create an undo step';
+    if (S.serializeEditor() !== 'Alpha\nBeta\nGamma') return 'undo order=' + S.serializeEditor();
+    if (S.undoEditorPaste()) return 'one drag produced multiple undo steps';
+    S.redoEditorPaste();
+    if (S.serializeEditor() !== 'Beta\nGamma\nAlpha') return 'redo order=' + S.serializeEditor();
+    S.undoEditorPaste();
+    return true;
+  });
+
+  check('dragging moves rich and structured blocks and keeps a paragraph on top', () => {
+    put('Intro\n# Heading\n:::table\n| H |\n| v |\n:::\nOutro'); S.flushEditorHistory();
+    const heading = be.querySelector('[data-t="h1"]');
+    const last = be.lastElementChild;
+    let grip = hoverBlock(heading);
+    const gr = grip.getBoundingClientRect(), lr = last.getBoundingClientRect();
+    pe('pointerdown', grip, gr.left + 5, gr.top + 5);
+    const dropY = lr.bottom + 8;
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, cancelable:true, clientX:lr.left + 20, clientY:dropY, pointerId:9, button:0}));
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, cancelable:true, clientX:lr.left + 20, clientY:dropY, pointerId:9, button:0}));
+    const want = 'Intro\n:::table\n| H |\n| v |\n:::\nOutro\n# Heading';
+    if (S.serializeEditor() !== want) return 'rich move=' + S.serializeEditor();
+    const table = be.querySelector('[data-t="table"]');
+    if (!table || !table.querySelector('table') || table.querySelectorAll('th,td').length !== 2) return 'table broken after move';
+    /* keyboard reorder keeps the caret in the moved block */
+    if (!S.moveEditorBlock(table, 1)) return 'keyboard table move failed';
+    const want2 = 'Intro\nOutro\n:::table\n| H |\n| v |\n:::\n# Heading';
+    if (S.serializeEditor() !== want2) return 'table move=' + S.serializeEditor();
+    if (S.activeNote().body !== want2) return 'saved table move=' + S.activeNote().body;
+    /* moving a rich block to the very top inserts the leading paragraph */
+    put('Intro\n# Heading'); S.flushEditorHistory();
+    const title = be.querySelector('[data-t="h1"]'), intro = be.firstElementChild;
+    grip = hoverBlock(title);
+    const gr2 = grip.getBoundingClientRect(), ir = intro.getBoundingClientRect();
+    pe('pointerdown', grip, gr2.left + 5, gr2.top + 5);
+    const topY = ir.top + 2;
+    window.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, cancelable:true, clientX:ir.left + 20, clientY:topY, pointerId:9, button:0}));
+    window.dispatchEvent(new PointerEvent('pointerup', {bubbles:true, cancelable:true, clientX:ir.left + 20, clientY:topY, pointerId:9, button:0}));
+    if (S.serializeEditor() !== '\n# Heading\nIntro') return 'leading paragraph=' + JSON.stringify(S.serializeEditor());
+    if (be.firstElementChild.textContent !== '' || be.firstElementChild.dataset.t) return 'leading block not an empty paragraph';
+    if (be.children[1] !== title) return 'heading not after leading paragraph';
+    return true;
+  });
+
+  check('Alt+Arrow reorders the caret block and keeps the caret offset', () => {
+    put('One\n## Two\nThree'); S.flushEditorHistory();
+    const h2 = be.querySelector('[data-t="h2"]');
+    be.focus(); S.setCaretOffset(h2, 3);
+    const ev = new KeyboardEvent('keydown', {key:'ArrowDown', altKey:true, bubbles:true, cancelable:true});
+    h2.dispatchEvent(ev);
+    if (!ev.defaultPrevented) return 'Alt+ArrowDown not handled';
+    if (S.serializeEditor() !== 'One\nThree\n## Two') return 'order=' + S.serializeEditor();
+    if (S.blockOfCaret() !== h2) return 'caret left moved block';
+    if (S.caretOffset(h2) !== 3) return 'caret offset=' + S.caretOffset(h2);
+    const up = new KeyboardEvent('keydown', {key:'ArrowUp', altKey:true, bubbles:true, cancelable:true});
+    h2.dispatchEvent(up);
+    if (!up.defaultPrevented) return 'Alt+ArrowUp not handled';
+    if (S.serializeEditor() !== 'One\n## Two\nThree') return 'up order=' + S.serializeEditor();
+    /* at the edge the block stays put */
+    const top = be.firstElementChild;
+    be.focus(); S.setCaretOffset(top, 1);
+    top.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowUp', altKey:true, bubbles:true, cancelable:true}));
+    if (S.serializeEditor() !== 'One\n## Two\nThree') return 'edge move changed order';
+    if (S.caretOffset(top) !== 1) return 'edge move moved caret';
+    return true;
+  });
+
+  check('block grip is not part of the serialized note or exports', () => {
+    put('Plain\nBody'); S.flushEditorHistory();
+    const grip = hoverBlock(be.firstElementChild);
+    if (!grip || be.contains(grip)) return 'grip inside body';
+    if (be.textContent.indexOf('⠿') !== -1) return 'grip glyph leaked into text';
+    const plain = S.docPlain(S.noteDoc({id:'n1', title:'T', body:S.activeNote().body}));
+    if (!plain.includes('Plain\nBody')) return 'plain text missing body: ' + JSON.stringify(plain);
+    if (plain.includes('⠿')) return 'grip glyph leaked into plain text';
+    if (S.serializeEditor() !== 'Plain\nBody') return 'serialized=' + S.serializeEditor();
     return true;
   });
 

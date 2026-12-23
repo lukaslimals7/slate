@@ -1,6 +1,6 @@
 /* Slate service worker — the app shell cached so it opens offline and installs.
    Bump VERSION when shipping an update: old caches are dropped on activate. */
-const VERSION = "slate-v16";
+const VERSION = "slate-v17";
 const SHELL = VERSION + "-shell";
 const RUNTIME = VERSION + "-runtime";
 const CORE = [
