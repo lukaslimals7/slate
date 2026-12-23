@@ -2222,11 +2222,18 @@ function applyEditorSnapshot(st) {
   if (target) setCaretOffset(target, Math.min(st.caret.off, target.textContent.length));
 }
 function collapseEmptyBlocks() {
-  for (const el of blocksOf()) {
+  const list = blocksOf();
+  list.forEach((el, i) => {
     const t = blockType(el);
-    if (t === "p" || t === "hr" || t === "table" || t === "embed") continue;
-    if (!blockText(el).trim() && !el.querySelector("img")) setBlockType(el, "p");
-  }
+    if (t === "p" || t === "hr" || t === "table" || t === "embed") return;
+    if (blockText(el).trim() || el.querySelector("img")) return;
+    /* a blank line between code lines is snippet content, not an empty block */
+    if (t === "code") {
+      const prev = list[i - 1], next = list[i + 1];
+      if ((prev && blockType(prev) === "code") || (next && blockType(next) === "code")) return;
+    }
+    setBlockType(el, "p");
+  });
   decorateBlocks();
   commitEditor();
 }

@@ -16,7 +16,7 @@ Result: **all 18 suites green, 0 failures** (17 browser suites + launcher).
 | `tests/notes_suite.py` | opening, switching and reopening notes | 5 + reopen | **5 / 5 + PASS** |
 | `tests/workspace_suite.py` | new slate, open save and import safety | 5 | **5 / 5 passed** |
 | `tests/paste_suite.py` | paste, undo and code-block folding | 12 | **12 / 12 passed** |
-| `tests/paste_undo_suite.py` | paste-then-undo regressions: snippet tails, folded runs, slash after undo/redo | 21 | **21 / 21 passed** |
+| `tests/paste_undo_suite.py` | paste-then-undo regressions: snippet blank lines, tails, folded runs, slash after undo/redo | 22 | **22 / 22 passed** |
 | `tests/code_select_suite.py` | partial-selection code formatting | 8 | **8 / 8 passed** |
 | `tests/undo_suite.py` | editor undo / redo | 7 | **7 / 7 passed** |
 | `tests/blocks_suite.py` | quote, hint, embed, table, emoji, image, block drag/undo and exports | 20 + 10 async/export | **20 / 20 + async passed** |
@@ -217,7 +217,7 @@ Run these when touching block ordering, the editor toolbar or the slash palette.
 - [x] the folded code opens again from its button
 - [x] a manual collapse is stored too
 
-### `tests/paste_undo_suite.py` — 21 / 21 passed
+### `tests/paste_undo_suite.py` — 22 / 22 passed
 
 Regression suite for the snippet/undo breakage: pasting a fenced snippet must
 leave the surrounding text intact, undo must restore the exact block structure
@@ -246,6 +246,7 @@ non-last empty paragraphs, and reopening after Escape or an outside click.
 - [x] slash reopens immediately after Escape
 - [x] slash reopens after an outside click
 - [x] paste undo paste the same snippet again, second undo restores the original with no duplicates
+- [x] undo of typing inside a snippet keeps blank lines in one code run
 
 ### `tests/code_select_suite.py` — 8 / 8 passed
 

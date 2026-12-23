@@ -163,7 +163,8 @@ a paragraph with `notes` and then the table.
   restores the block you were in; `⌘Shift+Z` / `Ctrl+Y` redoes it.
 - **Undo/redo in the editor is per action** — typing, formatting, creating a block and
   pasting each undo in order. Undo typed text that leaves a code block empty and the block
-  goes too; redo brings both back. Switching notes starts a fresh undo stream.
+  goes too; redo brings both back. Blank lines inside a multi-line code snippet stay part
+  of the code block across undo/redo. Switching notes starts a fresh undo stream.
 
 ## Edgeless canvas
 

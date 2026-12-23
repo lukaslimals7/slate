@@ -1,6 +1,7 @@
-"""Repro/regression for: paste code snippet -> undo breaks it / duplicates it; slash after undo.
+"""Repro/regression for: paste code snippet -> undo breaks it / duplicates it /
+splits blank lines; slash after undo.
 
-Run with: python3 tests/run_suite.py tests/repro_suite.py
+Run with: python3 tests/run_suite.py tests/paste_undo_suite.py
 """
 import sys
 import time
@@ -347,6 +348,25 @@ SUITE = r'''(() => {
     if (b.length !== 1 || b[0].text !== 'start END') return 'after second undo=' + dump('U1');
     if (b.some(x => x.t === 'code')) return 'code survived=' + dump('U2');
     if (S.activeNote().folds.length) return 'folds=' + JSON.stringify(S.activeNote().folds);
+    return true;
+  });
+
+  check('V undo of typing inside a snippet keeps blank lines in one code run', () => {
+    reset(); caretEnd();
+    const src = '```\nA PROJECT ON DEFENCE\n\nIntern Name\n\nLUKAS LIMA\n```';
+    paste(src);
+    let runs = codeRuns();
+    if (runs.length !== 1 || runs[0].length !== 5) return 'paste=' + dump('V1');
+    const mid = be.querySelectorAll('[data-t="code"]')[2];
+    S.setCaretOffset(mid, mid.textContent.length);
+    document.execCommand('insertText', false, ' X');
+    S.flushEditorHistory();
+    undo();
+    runs = codeRuns();
+    if (runs.length !== 1) return 'snippet split into ' + runs.length + ' runs ' + dump('V2');
+    if (runs[0].length !== 5) return 'run length=' + runs[0].length + ' ' + dump('V3');
+    if (blocks().some(x => x.t === 'p')) return 'blank lines became paragraphs=' + dump('V4');
+    if (S.serializeEditor() !== src) return 'body=' + JSON.stringify(S.serializeEditor());
     return true;
   });
 
