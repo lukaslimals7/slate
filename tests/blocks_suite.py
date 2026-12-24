@@ -88,11 +88,12 @@ SUITE = r'''(() => {
     return true;
   });
 
-  check('a YouTube URL embeds as a player', () => {
-    put('intro\n@[embed](https://www.youtube.com/watch?v=dQw4w9WgXcQ)');
-    const iframe = be.querySelector('[data-t="embed"] iframe');
-    if (!iframe) return 'no iframe';
-    if (iframe.getAttribute('src') !== 'https://www.youtube.com/embed/dQw4w9WgXcQ') return iframe.getAttribute('src');
+  check('a YouTube URL shows a thumbnail and a player control', () => {
+    put('intro\n@[embed](https://www.youtube.com/watch?t=12&v=SlateTest01)');
+    const preview = be.querySelector('[data-t="embed"] .video-preview');
+    if (!preview) return 'missing preview';
+    if (!preview.querySelector('img').src.endsWith('/SlateTest01/hqdefault.jpg')) return 'wrong thumbnail';
+    if (!be.querySelector('.youtube-icon') || !be.querySelector('.embed-go')) return 'missing branded card or source link';
     return true;
   });
 

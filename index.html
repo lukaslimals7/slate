@@ -205,6 +205,11 @@
   .sidebar .favorites-empty{padding:5px 8px 12px; color:var(--muted); font-size:12px}
   .sidebar .favorite-link span:last-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .sidebar .favorite-link[aria-current="true"]{background:var(--active)}
+  .sidebar .sub-btn[aria-current="true"], .sidebar .sub-btn[aria-pressed="true"]{background:var(--active)}
+  .tag-nav{margin:10px 0 4px}
+  .tag-nav summary{cursor:pointer}
+  .tag-nav button .tag-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .tag-nav button small{margin-left:auto; color:var(--muted)}
   .side-navigation .new-btn{margin:0 0 4px}
   .side-actions{border-top:1px solid var(--line); padding:8px 10px}
   .side-actions summary{cursor:pointer; color:var(--muted); padding:5px 8px; font-size:12px}
@@ -224,6 +229,7 @@
   .note-item.active::before{content:""; position:absolute; left:0; top:11px; bottom:11px; width:2px; border-radius:2px; background:var(--accent)}
   .note-item .t{font-size:13px; font-weight:500; letter-spacing:-.005em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px}
   .note-item .t::before{content:""; display:inline-block; width:9px; height:11px; margin-right:8px; border:1px solid currentColor; border-radius:2px; opacity:.58; vertical-align:-1px}
+  .note-item .t[data-icon]::before{content:attr(data-icon); width:auto; height:auto; border:0; opacity:1}
   .note-row:hover .t, .note-row:focus-within .t{padding-right:47px}
   .note-row{position:relative}
   .note-exp{
@@ -314,13 +320,14 @@
   .main{
     --panel:var(--main-bg); --paper:var(--main-paper);
     --line:var(--main-line); --hover:var(--main-hover); --active:var(--main-active);
-    display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:var(--top) 1fr var(--status);
+    display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:var(--top) auto 1fr var(--status);
     min-width:0; min-height:0;
     /* notch and home-indicator: zero everywhere except a cut-out phone */
     padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
     padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right);
   }
   .topbar{display:flex; align-items:center; gap:10px; padding:0 14px 0 22px; border-bottom:1px solid var(--line); background:var(--panel)}
+  #noteIconBtn{flex:0 0 30px; width:30px}
   .title{flex:1; min-width:0; border:0; background:transparent; outline:none; font-family:var(--editor-font); font-size:17px; font-weight:600; letter-spacing:-.01em; padding:6px 0}
   .title::placeholder{color:var(--faint)}
   .top-actions{display:flex; align-items:center; gap:6px}
@@ -334,6 +341,29 @@
   .seg button{padding:4px 10px; border-radius:6px; font-size:12px; color:var(--muted); transition:.12s; white-space:nowrap}
   .seg button:hover{color:var(--ink)}
   .seg button.on{background:var(--paper); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .note-meta{background:var(--panel); border-bottom:1px solid var(--line); padding:4px 12px}
+  .journal-bar{max-width:850px; margin:auto; display:flex; align-items:center; gap:5px; padding:4px 0}
+  .journal-bar[hidden]{display:none}
+  .journal-bar .icon-btn{flex:0 0 26px; width:26px}
+  .journal-calendar{flex:1; min-width:0}
+  .journal-month{font-size:11px; color:var(--muted); text-align:center; margin-bottom:3px}
+  .journal-days{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px}
+  .journal-day{position:relative; display:grid; gap:2px; justify-items:center; min-width:0; padding:5px 0 7px; border-radius:7px; font-size:12px}
+  .journal-day small{color:var(--muted); font-size:10px}
+  .journal-day:hover{background:var(--hover)}
+  .journal-day[aria-pressed="true"]{background:var(--accent-soft); color:var(--accent); font-weight:600}
+  .journal-day[aria-current="date"]{box-shadow:inset 0 0 0 1px var(--accent)}
+  .journal-day.has-entry::after{content:""; position:absolute; bottom:2px; left:calc(50% - 1.5px); width:3px; height:3px; border-radius:50%; background:var(--accent)}
+  .journal-bar .ghost{background:var(--hover)}
+  .tags-bar{display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:850px; margin:auto}
+  .tags-label{color:var(--muted); font-size:11px; margin-right:3px}
+  .tag-chips{display:contents}
+  .tag-chip{display:inline-flex; align-items:center; background:var(--accent-soft); color:var(--accent); border-radius:6px; max-width:100%; font-size:12px}
+  .tag-chip button{padding:3px 6px; min-width:0; overflow-wrap:anywhere}
+  .tag-chip button:hover{color:var(--ink)}
+  #tagPop{width:min(265px, calc(100vw - 20px))}
+  #tagResults{max-height:min(38vh, 200px); overflow:auto}
+  .pop-search{width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); font-size:14px}
 
   .workspace{display:grid; grid-template-columns:1fr 1fr; min-height:0; min-width:0}
   .pane{min-width:0; min-height:0; position:relative; display:flex; flex-direction:column}
@@ -374,6 +404,13 @@
   #body .ln[data-t="ul"], #body .ln[data-t="ol"]{padding-left:24px}
   #body .ln[data-t="ul"]::before{content:"•"; position:absolute; left:7px; color:var(--accent); opacity:.8}
   #body .ln[data-t="ol"]::before{content:attr(data-n) "."; position:absolute; left:0; width:19px; text-align:right; color:var(--muted); font-size:.88em; font-variant-numeric:tabular-nums}
+  #body .ln[data-align="center"]{text-align:center}
+  #body .ln[data-align="right"]{text-align:right}
+  #body .ln[data-t="todo"]{padding-left:25px}
+  #body .ln[data-t="todo"][data-checked="true"]{color:var(--muted); text-decoration:line-through}
+  .task-check{position:absolute; left:3px; top:.3em; width:15px; height:15px; border:1px solid var(--muted); border-radius:4px; padding:0}
+  .task-check[aria-checked="true"]{background:var(--accent); color:var(--bg); border-color:var(--accent)}
+  .task-check[aria-checked="true"]::after{content:"✓"; display:block; line-height:13px; font-size:11px}
   #body .ln[data-t="code"]{
     font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size:13.5px; line-height:1.62; letter-spacing:0; color:var(--ink);
@@ -430,6 +467,34 @@
   .embed-go{font-size:11.5px; color:var(--muted); border:1px solid var(--line); border-radius:7px; padding:4px 9px; text-decoration:none; flex:none}
   .embed-frame{position:relative; width:100%; aspect-ratio:16/9; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:#000}
   .embed-frame iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
+  .video-card{overflow:hidden; border:1px solid var(--line); border-radius:10px; background:var(--panel); margin:5px 0}
+  .video-card .embed-card{border:0; border-radius:0; box-shadow:none; padding:9px 12px}
+  .youtube-icon{background:#c82020; color:white; border-radius:7px; flex:none; font-size:13px}
+  .video-preview{position:relative; display:grid; place-items:center; width:100%; height:100%; aspect-ratio:16/9; padding:0; overflow:hidden; background:#16171a; color:white}
+  .video-preview img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+  .video-preview span{z-index:1; padding:9px 15px; background:#c82020; border-radius:9px; font:600 13px var(--ui)}
+  .video-preview:hover span{background:#a71919}
+  .board-embed-card .video-preview{flex:1; min-height:0; aspect-ratio:auto}
+  #body .ln:is([data-t="file"],[data-t="linked"],[data-t="bookmark"]){margin:5px 0}
+  .file-card{display:flex; align-items:center; gap:4px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--ink); font:13px var(--ui)}
+  .file-card:hover{border-color:var(--accent)}
+  .file-card .file-open{display:flex; align-items:center; gap:10px; flex:1; min-width:0; padding:9px; text-align:left}
+  .file-badge{display:grid; place-items:center; min-width:35px; height:30px; padding:0 4px; border-radius:6px; background:var(--accent-soft); color:var(--accent); font-size:10px; font-weight:700}
+  .file-label{display:grid; min-width:0; gap:3px}
+  .file-name{overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+  .file-size{font-size:11px; color:var(--muted)}
+  .file-card .icon-btn{flex:none; margin-right:4px}
+  .board-body .file-card{height:100%; border:0; border-radius:inherit; padding-right:24px}
+  .file-viewer{width:min(1260px, calc(100% - 20px)); height:calc(100% - 20px); max-width:none; max-height:none; padding:0; border:1px solid var(--line); border-radius:12px; background:var(--main-bg); color:var(--ink)}
+  .file-viewer[open]{display:grid; grid-template-rows:auto auto minmax(0,1fr)}
+  .file-viewer::backdrop{background:rgba(0,0,0,.65)}
+  .file-viewer-head{display:flex; align-items:center; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line)}
+  .file-viewer-head .file-name{flex:1; font-size:13px; margin:0}
+  .file-viewer-help{padding:5px 12px; font-size:11px; color:var(--muted)}
+  .file-viewer iframe{width:100%; height:100%; border:0; background:var(--bg)}
+  .file-viewer details{position:relative}
+  .file-viewer summary{list-style:none; cursor:pointer}
+  .viewer-actions{position:absolute; top:100%; right:0; z-index:1; width:185px; padding:5px; border:1px solid var(--line); border-radius:8px; background:var(--panel)}
   #body [data-t="table"]{margin:7px 0}
   .tbl-wrap{overflow-x:auto}
   #body table.nt{border-collapse:collapse; width:100%; font-size:.93em}
@@ -449,6 +514,12 @@
   .emoji-grid{display:grid; grid-template-columns:repeat(8, 1fr); gap:2px; width:250px}
   .emoji-grid button{background:none; border:0; border-radius:7px; font-size:19px; line-height:1; padding:6px 0; cursor:pointer}
   .emoji-grid button:hover{background:var(--hover)}
+  #emojiPop{width:min(286px, calc(100vw - 20px))}
+  #emojiPop .emoji-grid{width:auto; max-height:min(38vh, 220px); overflow:auto}
+  .emoji-modes{display:flex; gap:3px; margin-bottom:6px}
+  .emoji-modes[hidden]{display:none}
+  .emoji-modes button{padding:5px 8px; color:var(--muted); border-radius:6px; font-size:12px}
+  .emoji-modes button[aria-pressed="true"]{background:var(--active); color:var(--ink)}
   .settings{width:min(880px, calc(100% - 28px)); height:min(670px, calc(100% - 28px));
     max-width:none; max-height:none; color:var(--ink); background:var(--main-bg); border:1px solid var(--main-line);
     border-radius:14px; padding:0; overflow:hidden; box-shadow:var(--shadow)}
@@ -501,6 +572,7 @@
   .slash-search input{flex:1; border:0; outline:0; background:none; color:var(--ink); font:inherit; font-size:13.5px}
   .slash-search input::placeholder{color:var(--muted)}
   .slash-list{max-height:320px; overflow-y:auto; padding:6px}
+  .slash-section{padding:8px 9px 3px; color:var(--muted); font-size:11px; font-weight:600}
   .slash-item{display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:0; border-radius:8px; padding:8px 9px; font:inherit; color:var(--ink); cursor:pointer}
   .slash-item:hover, .slash-item.active{background:var(--hover)}
   .slash-item .ico{width:24px; height:24px; border-radius:7px; background:var(--hover); color:var(--muted); display:grid; place-items:center; font-size:12.5px; flex:none}
@@ -963,6 +1035,7 @@
     <nav class="side-navigation" aria-label="Workspace">
       <button class="new-btn" id="newBtn"><span aria-hidden="true">+</span> New note <kbd>Ctrl N</kbd></button>
       <button class="sub-btn" id="allNotesBtn"><span class="ico" aria-hidden="true">▤</span> All notes</button>
+      <button class="sub-btn" id="journalsBtn"><span class="ico" aria-hidden="true">▦</span> Journals</button>
       <button class="sub-btn" id="themeBtn" aria-haspopup="dialog"><span class="ico" aria-hidden="true">⚙</span> Settings</button>
     </nav>
     <nav class="notes" id="notes" aria-label="Notes"></nav>
@@ -998,7 +1071,8 @@
     <header class="topbar">
       <button class="icon-btn only-mobile" id="menuBtn" aria-label="Notes">☰</button>
       <button class="icon-btn only-desktop" id="sideBtn" title="Hide notes pane" aria-label="Hide notes pane" aria-pressed="false">◧</button>
-      <input id="title" class="title" placeholder="Untitled" spellcheck="false" autocomplete="off">
+      <button class="icon-btn" id="noteIconBtn" title="Note icon or title emoji" aria-label="Note icon or title emoji" aria-haspopup="dialog">☺</button>
+      <input id="title" class="title" aria-label="Note title" placeholder="Untitled" spellcheck="false" autocomplete="off">
       <div class="top-actions">
         <button class="icon-btn only-mobile" id="modeToggle" title="Draw" aria-label="Draw">✎</button>
         <div class="seg" id="modeSeg" role="group" aria-label="View">
@@ -1022,6 +1096,23 @@
         </button>
       </div>
     </header>
+
+    <div class="note-meta">
+      <nav class="journal-bar" id="journalBar" aria-label="Journal week" hidden>
+        <button class="icon-btn" id="journalPrev" aria-label="Previous week">‹</button>
+        <div class="journal-calendar">
+          <div class="journal-month" id="journalMonth" aria-live="polite"></div>
+          <div class="journal-days" id="journalDays"></div>
+        </div>
+        <button class="icon-btn" id="journalNext" aria-label="Next week">›</button>
+        <button class="ghost" id="journalToday">Today</button>
+      </nav>
+      <div class="tags-bar">
+        <span class="tags-label">Tags</span>
+        <div class="tag-chips" id="noteTags"></div>
+        <button class="ghost" id="addTagBtn" aria-haspopup="dialog">＋ Add tag</button>
+      </div>
+    </div>
 
     <section class="workspace">
       <div class="pane editor-pane">
@@ -1093,6 +1184,7 @@
             <button class="fmt-btn" type="button" data-add="page" title="Linked page">Page</button>
             <button class="fmt-btn" type="button" data-add="slide" title="Slide">Slide</button>
             <button class="fmt-btn" type="button" data-add="image" title="Image">Image</button>
+            <button class="fmt-btn" type="button" data-add="file" title="Upload a PDF to the canvas">PDF</button>
           </div>
           <div class="tgroup board-ink-opts" id="boardInkOpts" role="group" aria-label="Drawing tools"></div>
           <div class="tgroup board-view">
@@ -1134,6 +1226,12 @@
 <div class="pop" id="gmenu" role="menu" aria-label="Group options"></div>
 <div class="pop" id="movePop" role="dialog" aria-label="Move note to a group"></div>
 <div class="pop" id="emojiPop" role="dialog" aria-label="Insert emoji"></div>
+<div class="pop" id="tagPop" role="dialog" aria-label="Add a note tag">
+  <form id="tagForm">
+    <input class="pop-search" id="tagInput" aria-label="Find or create a tag" placeholder="Find or create a tag…" maxlength="48" autocomplete="off">
+  </form>
+  <div id="tagResults"></div>
+</div>
 <div class="pop" id="insertPop" role="menu" aria-label="Insert"></div>
 <input type="file" id="bodyFileInput" hidden>
 <dialog class="settings" id="themePop" aria-labelledby="settingsTitle">
@@ -1206,6 +1304,23 @@
 </div>
 <input type="file" id="bodyImageInput" accept="image/*" hidden>
 <input type="file" id="boardImageInput" accept="image/*" hidden>
+<input type="file" id="attachmentInput" hidden>
+<div class="pop" id="filePop" role="dialog" aria-label="Attachment actions"></div>
+<dialog class="file-viewer" id="fileViewer" aria-labelledby="fileViewerName">
+  <header class="file-viewer-head">
+    <span class="file-badge">PDF</span>
+    <h2 class="file-name" id="fileViewerName"></h2>
+    <span class="file-size" id="fileViewerSize"></span>
+    <button type="button" class="icon-btn" id="fileViewerDownload" aria-label="Download PDF" title="Download PDF">↓</button>
+    <details id="fileViewerMenu">
+      <summary class="icon-btn" aria-label="More PDF actions">⋯</summary>
+      <div class="viewer-actions" id="fileViewerActions"></div>
+    </details>
+    <button type="button" class="icon-btn" id="fileViewerClose" aria-label="Close PDF viewer" title="Close PDF viewer" autofocus>×</button>
+  </header>
+  <div class="file-viewer-help">If your browser can’t show PDFs in Slate, download the original from the toolbar.</div>
+  <iframe id="fileViewerFrame" title="PDF document preview"></iframe>
+</dialog>
 <div class="pop" id="pagePop" role="menu" aria-label="Link a page"></div>
 <div class="slideshow" id="slideshow" role="dialog" aria-modal="true" aria-label="Slide presentation" hidden>
   <div class="slideshow-stage" id="slideshowStage"></div>
@@ -1235,6 +1350,8 @@ const COLORS = ["#1b1a17", "#b3572f", "#2f6b57", "#2b5d8a", "#8a5a2b", "#d8b26a"
 let color = COLORS[0], brush = 2.4, erasing = false;
 
 let notes = [], groups = [], activeId = null;
+let tagFilter = "", tagsExpanded = true;
+let journalWeek = null;
 let undoStack = [], redoStack = [];
 let saveTimer = null, listTimer = null, dirty = false;
 let drawing = false, stroke = null, W = 0, H = 0, dpr = 1;
@@ -1245,7 +1362,44 @@ const BOARD_BRUSHES = [1.4, 2.4, 4, 6.5];
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const now = () => Date.now();
-const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, favorite: false, strokes: [], images: [], pasted: [], folds: [], canvas: cleanCanvas(), created: now(), updated: now() }, extra);
+const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, favorite: false, icon: "", tags: [], journalDate: "", strokes: [], images: [], pasted: [], folds: [], canvas: cleanCanvas(), created: now(), updated: now() }, extra);
+
+const tagName = (value) => typeof value === "string" ?
+  Array.from(value.normalize("NFC").replace(/\s+/g, " ").trim()).slice(0, 48).join("").trim() : "";
+const tagKey = (name) => name.toLowerCase();
+const MAX_NOTE_TAGS = 30;
+function cleanTags(list) {
+  const tags = new Map();
+  for (const value of Array.isArray(list) ? list : []) {
+    const name = tagName(value);
+    if (name && !tags.has(tagKey(name))) tags.set(tagKey(name), name);
+    if (tags.size >= MAX_NOTE_TAGS) break;
+  }
+  return Array.from(tags.values());
+}
+function cleanNoteIcon(value) {
+  return typeof value === "string" && value.length <= 32 &&
+    /^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*|[0-9#*]\uFE0F?\u20E3)$/u.test(value) ? value : "";
+}
+
+const journalDateKey = (date) => [
+  String(date.getFullYear()).padStart(4, "0"), String(date.getMonth() + 1).padStart(2, "0"),
+  String(date.getDate()).padStart(2, "0")
+].join("-");
+const dateFromJournalKey = (key) => new Date(key + "T12:00:00");
+function cleanJournalDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+  return journalDateKey(dateFromJournalKey(value)) === value ? value : "";
+}
+function reserveJournalDates(incoming, existing = []) {
+  const used = new Set(existing.map(n => n.journalDate).filter(Boolean));
+  for (const note of incoming) {
+    if (!note.journalDate) continue;
+    /* Keep both notes' contents if a backup or share duplicates a date. */
+    if (used.has(note.journalDate)) note.journalDate = "";
+    else used.add(note.journalDate);
+  }
+}
 
 /* groups: {id, name, parent, collapsed} — a parent that vanished or a loop
    would hide the whole subtree, so both are repaired on load */
@@ -1298,6 +1452,9 @@ function load() {
     body: typeof n.body === "string" ? n.body : "",
     group: typeof n.group === "string" ? n.group : null,
     favorite: n.favorite === true,
+    icon: cleanNoteIcon(n.icon),
+    tags: cleanTags(n.tags),
+    journalDate: cleanJournalDate(n.journalDate),
     strokes: Array.isArray(n.strokes) ? n.strokes : [],
     images: cleanImages(n.images),
     pasted: cleanPasted(n.pasted),
@@ -1315,6 +1472,7 @@ function load() {
     })];
   }
   notes.sort((a, b) => b.updated - a.updated);
+  reserveJournalDates(notes);
   /* reopen the note that was open last time, not merely the newest one */
   let wanted = "";
   try { wanted = localStorage.getItem(LS_OPEN) || ""; } catch (_) {}
@@ -1557,6 +1715,7 @@ function noteRow(n, depth, showPath) {
   b.setAttribute("aria-label", "Open " + noteName);
   if (n.id === activeId) b.setAttribute("aria-current", "true");
   const t = document.createElement("div"); t.className = "t"; t.textContent = n.title.trim() || "Untitled";
+  if (n.icon || n.journalDate) t.dataset.icon = n.icon || "▦";
   const s = document.createElement("div"); s.className = "s"; s.textContent = snippet(n);
   const d = document.createElement("div"); d.className = "d";
   const path = showPath ? groupPath(n.group) : "";
@@ -1666,15 +1825,19 @@ function groupBlock(g, depth) {
 
 function renderList() {
   const q = searchEl.value.trim().toLowerCase();
+  const tags = workspaceTags();
+  if (tagFilter && !tags.some(tag => tag.key === tagFilter)) tagFilter = "";
   const favorite = activeNote()?.favorite === true;
   $("favoriteBtn").setAttribute("aria-pressed", String(favorite));
   $("favoriteBtn").textContent = favorite ? "★" : "☆";
   notesEl.innerHTML = "";
   notesEl.classList.remove("drop-root");
 
-  if (q) {
+  if (tagFilter || q) {
+    if (tagFilter) notesEl.append(sidebarTags(tags));
     const list = notes
-      .filter(n => (n.title + " " + n.body).toLowerCase().includes(q))
+      .filter(n => (!tagFilter || n.tags.some(tag => tagKey(tag) === tagFilter)) &&
+        (!q || (n.title + " " + n.body + " " + n.tags.join(" ")).toLowerCase().includes(q)))
       .sort(byUpdated);
     if (!list.length) {
       const d = document.createElement("div");
@@ -1700,7 +1863,7 @@ function renderList() {
     link.className = "sub-btn favorite-link";
     const icon = document.createElement("span");
     icon.className = "ico";
-    icon.textContent = "★";
+    icon.textContent = n.icon || "★";
     icon.setAttribute("aria-hidden", "true");
     const title = document.createElement("span");
     title.textContent = n.title.trim() || "Untitled";
@@ -1716,6 +1879,7 @@ function renderList() {
     favorites.append(empty);
   }
   notesEl.append(favorites);
+  notesEl.append(sidebarTags(tags));
   const organize = document.createElement("div");
   organize.className = "section-label";
   organize.textContent = "Organize";
@@ -1744,6 +1908,232 @@ function renderList() {
   notesEl.appendChild(frag);
 }
 function scheduleList() { clearTimeout(listTimer); listTimer = setTimeout(renderList, 250); }
+
+/* ---------- note tags and daily journals ---------- */
+function workspaceTags() {
+  const tags = new Map();
+  for (const note of notes) {
+    for (const name of note.tags) {
+      const key = tagKey(name);
+      if (!tags.has(key)) tags.set(key, { key, name, count: 0 });
+      tags.get(key).count++;
+    }
+  }
+  return Array.from(tags.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function filterByTag(key) {
+  tagFilter = key;
+  searchEl.value = "";
+  if (key) tagsExpanded = true;
+  renderList();
+  if (key) notesEl.scrollTop = 0;
+}
+
+function sidebarTags(tags) {
+  const section = document.createElement("details");
+  section.className = "tag-nav";
+  section.open = tagsExpanded;
+  section.addEventListener("toggle", () => {
+    if (section.isConnected) tagsExpanded = section.open;
+  });
+  const label = document.createElement("summary");
+  label.className = "section-label";
+  label.textContent = "Tags";
+  section.append(label);
+  for (const { key, name, count } of tags) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sub-btn";
+    button.setAttribute("aria-pressed", String(key === tagFilter));
+    const title = document.createElement("span");
+    title.className = "tag-name";
+    title.textContent = "# " + name;
+    const total = document.createElement("small");
+    total.textContent = count;
+    button.append(title, total);
+    button.addEventListener("click", () => {
+      const anchor = Array.from(section.querySelectorAll("button")).indexOf(button);
+      filterByTag(key === tagFilter ? "" : key);
+      notesEl.querySelectorAll(".tag-nav button")[anchor]?.focus();
+    });
+    section.append(button);
+  }
+  if (!tags.length) {
+    const empty = document.createElement("div");
+    empty.className = "favorites-empty";
+    empty.textContent = "Add tags from an open note.";
+    section.append(empty);
+  }
+  return section;
+}
+
+function renderNoteTags(note) {
+  const chips = $("noteTags");
+  chips.replaceChildren();
+  for (const name of note.tags) {
+    const chip = document.createElement("span");
+    chip.className = "tag-chip";
+    const show = document.createElement("button");
+    show.textContent = "# " + name;
+    show.title = "Show notes tagged " + name;
+    show.addEventListener("click", () => {
+      filterByTag(tagKey(name));
+      if (innerWidth <= 940) openDrawer();
+      else if (app.classList.contains("side-collapsed")) setSideCollapsed(false);
+      notesEl.querySelector('.tag-nav [aria-pressed="true"]')?.focus();
+    });
+    const remove = document.createElement("button");
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Remove tag " + name);
+    remove.addEventListener("click", () => {
+      note.tags = note.tags.filter(tag => tagKey(tag) !== tagKey(name));
+      scheduleSave();
+      renderNoteTags(note);
+      renderList();
+      $("addTagBtn").focus();
+    });
+    chip.append(show, remove);
+    chips.append(chip);
+  }
+}
+
+function addNoteTag(name) {
+  const note = activeNote();
+  name = tagName(name);
+  if (!note || !name) return;
+  const key = tagKey(name);
+  if (!note.tags.some(tag => tagKey(tag) === key)) {
+    if (note.tags.length >= MAX_NOTE_TAGS) { toast(`A note can have up to ${MAX_NOTE_TAGS} tags.`); return; }
+    note.tags.push(workspaceTags().find(tag => tag.key === key)?.name || name);
+    scheduleSave();
+    renderNoteTags(note);
+    renderList();
+  }
+  closePops();
+  $("addTagBtn").focus();
+}
+
+function renderTagChoices() {
+  const query = tagName($("tagInput").value);
+  const key = tagKey(query);
+  const current = new Set(activeNote().tags.map(tagKey));
+  const tags = workspaceTags();
+  const results = $("tagResults");
+  results.replaceChildren();
+  for (const tag of tags) {
+    if (!current.has(tag.key) && tag.key.includes(key)) {
+      results.append(popButton("#", tag.name, null, () => addNoteTag(tag.name)));
+    }
+  }
+  if (key && !tags.some(tag => tag.key === key)) {
+    results.append(popButton("+", `Create “${query}”`, null, () => addNoteTag(query)));
+  }
+  if (!results.childElementCount) results.append(popTitle("Type a name to create a tag"));
+}
+
+$("addTagBtn").addEventListener("click", () => {
+  $("tagInput").value = "";
+  renderTagChoices();
+  openPop($("tagPop"), $("addTagBtn"));
+  $("tagInput").focus();
+});
+$("tagInput").addEventListener("input", renderTagChoices);
+$("tagForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  addNoteTag($("tagInput").value);
+});
+
+const journalTitleFormat = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
+const journalWeekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short" });
+const journalMonthFormat = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short" });
+
+function shiftJournalDate(base, days) {
+  const date = new Date(base);
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+function renderJournalWeek() {
+  const selected = activeNote().journalDate;
+  $("journalBar").hidden = !selected;
+  if (!selected) return;
+  const today = journalDateKey(new Date());
+  const occupied = new Set(notes.map(note => note.journalDate));
+  const firstMonth = journalMonthFormat.format(journalWeek);
+  const lastMonth = journalMonthFormat.format(shiftJournalDate(journalWeek, 6));
+  $("journalMonth").textContent = firstMonth === lastMonth ? firstMonth : `${firstMonth} – ${lastMonth}`;
+  const days = $("journalDays");
+  days.replaceChildren();
+  for (let i = 0; i < 7; i++) {
+    const date = shiftJournalDate(journalWeek, i);
+    const key = journalDateKey(date);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "journal-day";
+    button.classList.toggle("has-entry", occupied.has(key));
+    button.dataset.date = key;
+    button.disabled = !cleanJournalDate(key);
+    button.title = journalTitleFormat.format(date);
+    button.setAttribute("aria-label", button.title);
+    button.setAttribute("aria-pressed", String(key === selected));
+    if (key === today) button.setAttribute("aria-current", "date");
+    const weekday = document.createElement("small");
+    weekday.textContent = journalWeekdayFormat.format(date);
+    const number = document.createElement("span");
+    number.textContent = date.getDate();
+    button.append(weekday, number);
+    button.addEventListener("click", () => {
+      openJournal(key);
+      days.querySelector('[aria-pressed="true"]')?.focus();
+    });
+    days.append(button);
+  }
+}
+
+function renderNoteMetadata(note) {
+  $("noteIconBtn").textContent = note.icon || (note.journalDate ? "▦" : "☺");
+  $("journalsBtn").setAttribute("aria-current", note.journalDate ? "true" : "false");
+  if (note.journalDate) {
+    const date = dateFromJournalKey(note.journalDate);
+    journalWeek = shiftJournalDate(date, -date.getDay());
+  }
+  renderJournalWeek();
+  renderNoteTags(note);
+}
+
+function openJournal(key) {
+  if (!cleanJournalDate(key)) return;
+  let note = notes.find(note => note.journalDate === key);
+  const create = !note;
+  if (create) {
+    note = blankNote({ title: journalTitleFormat.format(dateFromJournalKey(key)), journalDate: key });
+    notes.unshift(note);
+  }
+  tagFilter = "";
+  searchEl.value = "";
+  if (["draw", "canvas"].includes(currentMode())) applyMode("write");
+  if (note.id === activeId) {
+    renderNoteMetadata(note);
+    renderList();
+    closeDrawer();
+  } else {
+    selectNote(note.id);
+  }
+}
+
+function openTodayJournal() { openJournal(journalDateKey(new Date())); }
+$("journalsBtn").addEventListener("click", openTodayJournal);
+$("journalToday").addEventListener("click", openTodayJournal);
+for (const [id, offset] of [["journalPrev", -7], ["journalNext", 7]]) {
+  $(id).addEventListener("click", () => {
+    const week = shiftJournalDate(journalWeek, offset);
+    const boundary = offset < 0 ? shiftJournalDate(week, 6) : week;
+    if (!cleanJournalDate(journalDateKey(boundary))) return;
+    journalWeek = week;
+    renderJournalWeek();
+  });
+}
 
 /* ---------- group menu, move menu, naming a group in place ---------- */
 function popButton(ico, label, sub, fn, tick) {
@@ -1822,7 +2212,8 @@ function startGroupEdit(opts) {
   const parent = isNew ? (opts.parent || null) : (g.parent || null);
   if (parent) expandFor(parent);
   /* the tree is flat while a search is running, so the name field would land nowhere */
-  if (searchEl.value) searchEl.value = "";
+  searchEl.value = "";
+  tagFilter = "";
   renderList();
 
   const wrap = document.createElement("div");
@@ -1892,6 +2283,8 @@ function selectNote(id, opts = {}) {
   const n = activeNote();
   if (!n) return;
   titleEl.value = n.title;
+  closePops();
+  renderNoteMetadata(n);
   renderEditor(n.body, n.folds);
   selectedId = null; editingId = null; selectedLinkId = null;
   if (boardVisible()) renderBoard();
@@ -1955,6 +2348,8 @@ function htmlToMarkdown(html) {
     if (tag === "S" || tag === "STRIKE" || tag === "DEL" ||
         /line-through/i.test((node.style && (node.style.textDecoration || node.style.textDecorationLine)) || ""))
       return "~~" + kids(node) + "~~";
+    if (tag === "U" || /underline/i.test(node.style?.textDecorationLine || node.style?.textDecoration || ""))
+      return "++" + kids(node) + "++";
     if (tag === "B" || tag === "STRONG" || parseInt((node.style && node.style.fontWeight) || "0", 10) >= 600)
       return "**" + kids(node) + "**";
     if (tag === "I" || tag === "EM" || /italic/i.test((node.style && node.style.fontStyle) || ""))
@@ -1971,7 +2366,7 @@ function htmlToMarkdown(html) {
   return kids(template.content).replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim()
     .replace(/\0(\d+)\0/g, (_, i) => preformatted[i]);
 }
-const RICH_HTML_RE = /<(?:b|strong|i|em|mark|code|pre|h[1-6]|li|br|a|s|del|strike|blockquote|hr|table)\b|font-weight|background-color|font-style|text-decoration/i;
+const RICH_HTML_RE = /<(?:b|strong|i|em|u|mark|code|pre|h[1-6]|li|br|a|s|del|strike|blockquote|hr|table)\b|font-weight|background-color|font-style|text-decoration/i;
 
 /* Fenced blocks: an opener may carry an info string (```js); a closer is
    backticks alone. The serializer always picks a fence longer than any backtick
@@ -2304,14 +2699,17 @@ function editorSnapshot() {
   let bytes = 0;
   const blocks = list.map(el => {
     const t = blockType(el), text = blockText(el);
+    const row = { t, text };
+    if (el.dataset.align) row.align = el.dataset.align;
+    if (el.dataset.checked === "true") row.checked = true;
     /* plain lines carry no inline markup: keep text only, HTML is reconstructed */
-    if (el.children.length === 0) {
+    if (el.children.length === 0 || CARD_TYPES.includes(t)) {
       bytes += text.length * 2;
-      return { t, text };
+      return row;
     }
     const html = el.innerHTML;
     bytes += (text.length + html.length) * 2;
-    return { t, text, html };
+    return { ...row, html };
   });
   return {
     blocks,
@@ -2342,7 +2740,8 @@ function pruneEditorUndo() {
 }
 
 /* type + text, not innerHTML: re-rendering inline markup is not a new edit */
-const editorSignature = (st) => JSON.stringify(st.blocks.map(b => b.t + "\u0000" + b.text));
+const editorSignature = (st) => JSON.stringify(st.blocks.map(b =>
+  b.t + "\u0000" + (b.align || "") + "\u0000" + (b.checked ? "x" : "") + "\u0000" + b.text));
 function commitEditorChange(before, after, kind) {
   if (!before) return;
   if (editorSignature(before) === editorSignature(after)) return;
@@ -2376,16 +2775,20 @@ const editorObserver = new MutationObserver(() => {
 });
 editorObserver.observe(bodyEl, {
   subtree: true, childList: true, characterData: true,
-  attributes: true, attributeFilter: ["data-t", "class"]
+  attributes: true, attributeFilter: ["data-t", "data-align", "data-checked", "class"]
 });
 function applyEditorSnapshot(st) {
   const frag = document.createDocumentFragment();
   for (const b of st.blocks) {
-    const d = document.createElement("div");
+    const d = (CARD_TYPES.includes(b.t) && parseCardLine(b.text)) || document.createElement("div");
     d.className = "ln";
     if (b.t !== "p") d.dataset.t = b.t;
-    if (b.html == null) d.textContent = b.text;
-    else d.innerHTML = b.html;
+    if (b.align) d.dataset.align = b.align;
+    if (b.checked) d.dataset.checked = "true";
+    if (!CARD_TYPES.includes(b.t)) {
+      if (b.html == null) d.textContent = b.text;
+      else d.innerHTML = b.html;
+    }
     frag.appendChild(d);
   }
   if (!frag.childNodes.length) frag.appendChild(makeBlock("p", ""));
@@ -2401,7 +2804,7 @@ function collapseEmptyBlocks() {
   const list = blocksOf();
   list.forEach((el, i) => {
     const t = blockType(el);
-    if (t === "p" || t === "hr" || t === "table" || t === "embed") return;
+    if (t === "p" || t === "hr" || t === "todo" || t === "table" || CARD_TYPES.includes(t)) return;
     if (blockText(el).trim() || el.querySelector("img")) return;
     /* a blank line between code lines is snippet content, not an empty block */
     if (t === "code") {
@@ -2456,6 +2859,12 @@ bodyEl.addEventListener("paste", (e) => {
   const literal = blockType(blockOfCaret()) === "code";
   const html = dt ? dt.getData("text/html") : "";
   let text = dt ? dt.getData("text/plain") : "";
+  const url = !literal && webUrl(text);
+  if (url && youtubeId(url)) {
+    e.preventDefault();
+    insertNoteCard(makeBlock("embed", url));
+    return;
+  }
   if (!literal && html && RICH_HTML_RE.test(html)) text = htmlToMarkdown(html) || text;
   if (text === "" && !(dt && dt.types && dt.types.length)) return;
   e.preventDefault();
@@ -2885,6 +3294,12 @@ const BLOCK_TAGS = /^(DIV|P|LI|UL|OL|BLOCKQUOTE|PRE|H[1-6])$/;
 const TYPE_PREFIX = { h1: "# ", h2: "## ", h3: "### ", ul: "- ", quote: "> ", hint: "!!! " };
 const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"']+/gi;
 const IMG_RE = () => /!\[image\]\(slateimg:([a-z0-9]+)\)/gi;
+const FILE_BLOCK_RE = /^@\[file\]\(([a-z0-9]+)\/([a-z0-9]+)\)$/i;
+const LINKED_BLOCK_RE = /^@\[note\]\(([^()\s]+)\)$/;
+const WEB_BLOCK_RE = /^@\[(embed|bookmark)\]\((https?:\/\/[^\s)]+)\)$/i;
+const ALIGN_RE = /^@\[align:(center|right)\] /;
+const TASK_RE = /^[-*] \[([ x])\](?: +(.*))?$/i;
+const CARD_TYPES = ["embed", "bookmark", "linked", "file"];
 
 const blockType = (el) => (el && el.dataset && el.dataset.t) || "p";
 const blocksOf = () => Array.from(bodyEl.children).filter(el => el.nodeType === 1);
@@ -2915,8 +3330,8 @@ function makeLink(url) {
 }
 
 /* text → nodes: inline markdown, urls and image tokens */
-const INLINE_MARKERS = /\*\*\*|\*\*|~~|==|`|\*|_|\b(?:https?:\/\/|www\.)[^\s<>"']+/g;
-const INLINE_OPEN = { "***": "strongem", "**": "strong", "~~": "del", "==": "mark", "`": "code", "*": "em", _: "em" };
+const INLINE_MARKERS = /\*\*\*|\*\*|~~|==|\+\+|`|\*|_|\b(?:https?:\/\/|www\.)[^\s<>"']+/g;
+const INLINE_OPEN = { "***": "strongem", "**": "strong", "~~": "del", "==": "mark", "++": "u", "`": "code", "*": "em", _: "em" };
 function appendText(frag, text) {
   const parts = String(text).split("\n");
   parts.forEach((part, i) => {
@@ -3011,41 +3426,119 @@ function tableText(el) {
 function embedHost(url) {
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return "link"; }
 }
+function webUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw || /\s/.test(raw)) return "";
+  const text = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : "https://" + raw;
+  try {
+    const url = new URL(text);
+    if (!["http:", "https:"].includes(url.protocol) || !url.hostname || url.username || url.password) return "";
+    return text.replace(/\)/g, "%29");
+  } catch (_) { return ""; }
+}
+function youtubeId(address) {
+  try {
+    const url = new URL(address);
+    if (!["https:", "http:"].includes(url.protocol)) return "";
+    const host = url.hostname.toLowerCase();
+    const path = url.pathname.split("/").filter(Boolean);
+    let id = "";
+    if (host === "youtu.be") id = path[0];
+    else if (["youtube.com", "www.youtube.com", "m.youtube.com", "www.youtube-nocookie.com", "youtube-nocookie.com"].includes(host)) {
+      if (path[0] === "watch") id = url.searchParams.get("v");
+      else if (["shorts", "embed", "live"].includes(path[0])) id = path[1];
+    }
+    return /^[\w-]{11}$/.test(id || "") ? id : "";
+  } catch (_) { return ""; }
+}
 function embedSrc(url) {
-  let m;
-  if ((m = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/i.exec(url))) return "https://www.youtube.com/embed/" + m[1];
-  if ((m = /vimeo\.com\/(\d+)/i.exec(url))) return "https://player.vimeo.com/video/" + m[1];
+  const id = youtubeId(url);
+  if (id) return "https://www.youtube.com/embed/" + id;
+  const m = /^https?:\/\/(?:www\.)?vimeo\.com\/(\d+)(?:[/?#]|$)/i.exec(url);
+  if (m) return "https://player.vimeo.com/video/" + m[1];
+  const drive = /^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)(?:[/?#]|$)/i.exec(url);
+  if (drive) return "https://drive.google.com/file/d/" + drive[1] + "/preview";
   return "";
 }
-function buildEmbed(el, url) {
-  el.dataset.url = url;
-  const src = embedSrc(url);
-  if (src) {
+function videoPreview(id) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "video-preview";
+  button.dataset.youtube = id;
+  button.setAttribute("aria-label", "Load YouTube player");
+  const thumb = document.createElement("img");
+  thumb.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  thumb.loading = "lazy";
+  thumb.referrerPolicy = "no-referrer";
+  thumb.alt = "";
+  const play = document.createElement("span");
+  play.textContent = "▶ Play YouTube";
+  button.append(thumb, play);
+  return button;
+}
+function playVideoPreview(button, board = false) {
+  if (!/^[\w-]{11}$/.test(button.dataset.youtube || "")) return;
+  const iframe = document.createElement("iframe");
+  iframe.src = "https://www.youtube.com/embed/" + button.dataset.youtube;
+  iframe.title = "YouTube video player";
+  iframe.allow = "encrypted-media; fullscreen; picture-in-picture";
+  iframe.allowFullscreen = true;
+  iframe.referrerPolicy = "strict-origin-when-cross-origin";
+  if (board) { iframe.className = "board-embed-frame"; button.replaceWith(iframe); }
+  else {
     const frame = document.createElement("div");
     frame.className = "embed-frame";
-    frame.setAttribute("contenteditable", "false");
-    const iframe = document.createElement("iframe");
-    iframe.src = src;
-    iframe.loading = "lazy";
-    iframe.allow = "fullscreen; picture-in-picture";
-    iframe.allowFullscreen = true;
-    iframe.title = "Embedded media";
-    frame.appendChild(iframe);
-    el.appendChild(frame);
-    return;
+    frame.append(iframe);
+    button.replaceWith(frame);
   }
+}
+function buildEmbed(el, url, bookmark = false) {
+  el.dataset.url = url;
+  const id = youtubeId(url);
+  const src = !bookmark && embedSrc(url);
   const card = document.createElement("div");
   card.className = "embed-card";
   card.setAttribute("contenteditable", "false");
-  const ico = document.createElement("div"); ico.className = "embed-ico"; ico.textContent = "↗";
+  const ico = document.createElement("div"); ico.className = id ? "embed-ico youtube-icon" : "embed-ico"; ico.textContent = id ? "▶" : "↗";
   const meta = document.createElement("div"); meta.className = "embed-meta";
-  const host = document.createElement("div"); host.className = "embed-host"; host.textContent = embedHost(url);
+  const host = document.createElement("div"); host.className = "embed-host"; host.textContent = id ? "YouTube" : embedHost(url);
   const u = document.createElement("div"); u.className = "embed-url"; u.textContent = url;
   const go = document.createElement("a");
   go.className = "embed-go"; go.href = url; go.target = "_blank"; go.rel = "noopener"; go.textContent = "Open";
   meta.append(host, u);
   card.append(ico, meta, go);
-  el.appendChild(card);
+  if (src) {
+    const media = document.createElement("div");
+    media.className = "video-card";
+    media.contentEditable = "false";
+    media.append(card);
+    if (id) media.append(videoPreview(id));
+    else {
+      const frame = document.createElement("div");
+      frame.className = "embed-frame";
+      const iframe = document.createElement("iframe");
+      iframe.src = src;
+      iframe.loading = "lazy";
+      iframe.allow = "fullscreen; picture-in-picture";
+      iframe.allowFullscreen = true;
+      iframe.title = "Embedded media";
+      frame.append(iframe);
+      media.append(frame);
+    }
+    el.append(media);
+  } else el.append(card);
+}
+function buildLinkedNote(el, noteId) {
+  el.dataset.noteId = noteId;
+  const note = notes.find(n => n.id === noteId);
+  const link = document.createElement("button");
+  link.type = "button";
+  link.className = "embed-card";
+  link.contentEditable = "false";
+  link.dataset.openNote = noteId;
+  link.textContent = note ? "↗ " + (note.title.trim() || "Untitled") : "Linked note unavailable";
+  link.disabled = !note;
+  el.append(link);
 }
 function addTableRow(table, afterIndex) {
   const rows = Array.from(table.rows);
@@ -3141,12 +3634,26 @@ function makeBlock(type, text) {
   if (type && type !== "p") d.dataset.t = type;
   /* a divider holds no text: a lone <br> keeps the caret able to land on it */
   if (type === "hr") { d.appendChild(document.createElement("br")); return d; }
-  if (type === "embed") { buildEmbed(d, String(text || "").trim()); return d; }
+  if (type === "embed" || type === "bookmark") { buildEmbed(d, String(text || "").trim(), type === "bookmark"); return d; }
+  if (type === "linked") { buildLinkedNote(d, text); return d; }
+  if (type === "file") {
+    d.dataset.fileId = text[0];
+    d.dataset.blockId = text[1];
+    d.append(buildAttachmentCard(text[0]));
+    return d;
+  }
   if (type === "table") { buildTable(d, text); return d; }
   /* code is literal: no url sniffing, no image tokens */
   if (type === "code") d.textContent = text;
   else appendInline(d, text);
   return d;
+}
+function parseCardLine(line) {
+  let m;
+  if ((m = WEB_BLOCK_RE.exec(line.trim()))) return makeBlock(m[1].toLowerCase(), m[2]);
+  if ((m = LINKED_BLOCK_RE.exec(line.trim()))) return makeBlock("linked", m[1]);
+  if ((m = FILE_BLOCK_RE.exec(line.trim()))) return makeBlock("file", [m[1], m[2]]);
+  return null;
 }
 
 /* the stored text, line by line, decides the block type */
@@ -3161,7 +3668,7 @@ function parseEditorBlocks(text) {
     run = [];
   };
   for (let li = 0; li < lines.length; li++) {
-    const line = lines[li];
+    let line = lines[li];
     const fm = /^(`{3,})/.exec(line);
     if (fm) {
       const fences = fm[1].length;
@@ -3179,21 +3686,30 @@ function parseEditorBlocks(text) {
       continue;
     }
     if (inCode) { run.push(line); continue; }
+    const align = ALIGN_RE.exec(line);
+    if (align) line = line.slice(align[0].length);
     let m;
+    const card = parseCardLine(line);
     if (/^:::table\s*$/.test(line.trim())) {
       const buf = [];
       li++;
       while (li < lines.length && lines[li].trim() !== ":::") { buf.push(lines[li]); li++; }
       frag.appendChild(makeBlock("table", buf.join("\n")));
     }
-    else if ((m = /^@\[embed\]\((https?:\/\/[^\s)]+)\)\s*$/i.exec(line.trim()))) frag.appendChild(makeBlock("embed", m[1]));
+    else if (card) frag.appendChild(card);
     else if ((m = /^!!!\s?(.*)$/.exec(line))) frag.appendChild(makeBlock("hint", m[1] || ""));
     else if ((m = /^>\s?(.*)$/.exec(line))) frag.appendChild(makeBlock("quote", m[1] || ""));
     else if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) frag.appendChild(makeBlock("hr", ""));
     else if ((m = /^(#{1,3})(?:\s+(.*))?$/.exec(line))) frag.appendChild(makeBlock("h" + m[1].length, m[2] || ""));
+    else if ((m = TASK_RE.exec(line))) {
+      const task = makeBlock("todo", m[2] || "");
+      if (m[1].toLowerCase() === "x") task.dataset.checked = "true";
+      frag.appendChild(task);
+    }
     else if ((m = /^[-*](?:\s+(.*))?$/.exec(line))) frag.appendChild(makeBlock("ul", m[1] || ""));
     else if ((m = /^\d+[.)](?:\s+(.*))?$/.exec(line))) frag.appendChild(makeBlock("ol", m[1] || ""));
     else frag.appendChild(makeBlock("p", line));
+    if (align) frag.lastElementChild.dataset.align = align[1];
   }
   if (inCode) closeCode();
   if (!frag.childNodes.length) frag.appendChild(makeBlock("p", ""));
@@ -3310,7 +3826,7 @@ function caretAfterCodeRun(run) {
   const last = run[run.length - 1];
   let next = last.nextElementSibling;
   const t = next ? blockType(next) : "";
-  if (!next || t === "table" || t === "embed" || t === "hr") {
+  if (!next || t === "table" || CARD_TYPES.includes(t) || t === "hr") {
     next = makeBlock("p", "");
     last.after(next);
   }
@@ -3416,6 +3932,21 @@ function decorateBlocks() {
   list.forEach((el, i) => {
     el.classList.add("ln");
     const t = blockType(el);
+    let check = el.firstElementChild;
+    if (!check?.classList.contains("task-check")) check = null;
+    if (t === "todo") {
+      if (!check) {
+        check = document.createElement("button");
+        check.type = "button";
+        check.className = "task-check";
+        check.contentEditable = "false";
+        check.setAttribute("role", "checkbox");
+        check.setAttribute("aria-label", "Task completed");
+        el.prepend(check);
+      }
+      const checked = String(el.dataset.checked === "true");
+      if (check.getAttribute("aria-checked") !== checked) check.setAttribute("aria-checked", checked);
+    } else if (check) check.remove();
     if (t === "ol") { n += 1; el.dataset.n = String(n); } else n = 0;
     const isCode = t === "code";
     if (isCode) {
@@ -3439,7 +3970,9 @@ function decorateBlocks() {
 /* one block's inline text: text nodes, image tokens, hard breaks */
 function blockText(el) {
   const bt = blockType(el);
-  if (bt === "embed") return "@[embed](" + (el.dataset.url || "") + ")";
+  if (bt === "embed" || bt === "bookmark") return "@[" + bt + "](" + (el.dataset.url || "") + ")";
+  if (bt === "linked") return "@[note](" + el.dataset.noteId + ")";
+  if (bt === "file") return "@[file](" + el.dataset.fileId + "/" + el.dataset.blockId + ")";
   if (bt === "table") return tableText(el);
   const parts = [];
   const walk = (node) => {
@@ -3448,7 +3981,7 @@ function blockText(el) {
       const ch = kids[i];
       if (ch.nodeType === 3) { parts.push(ch.data.replace(/\u00a0/g, " ")); continue; }
       if (ch.nodeType !== 1) continue;
-      if (ch.classList && ch.classList.contains("code-fold-toggle")) continue;
+      if (ch.classList.contains("code-fold-toggle") || ch.classList.contains("task-check")) continue;
       const tag = ch.tagName;
       if (tag === "IMG") { if (ch.dataset.img) parts.push(tokenFor(ch.dataset.img)); continue; }
       if (tag === "BR") {
@@ -3458,6 +3991,7 @@ function blockText(el) {
       }
       const wrap = (tag === "STRONG" || tag === "B") ? "**" :
                    (tag === "EM" || tag === "I") ? "*" :
+                   tag === "U" ? "++" :
                    (tag === "DEL" || tag === "S" || tag === "STRIKE") ? "~~" :
                    tag === "MARK" ? "==" : tag === "CODE" ? "`" : "";
       if (wrap) { parts.push(wrap); walk(ch); parts.push(wrap); continue; }
@@ -3467,6 +4001,9 @@ function blockText(el) {
         if (!isNaN(weight) && weight >= 600) { parts.push("**"); walk(ch); parts.push("**"); continue; }
         if (/line-through/i.test(ch.style.textDecoration || ch.style.textDecorationLine || "")) {
           parts.push("~~"); walk(ch); parts.push("~~"); continue;
+        }
+        if (/underline/i.test(ch.style.textDecoration || ch.style.textDecorationLine || "")) {
+          parts.push("++"); walk(ch); parts.push("++"); continue;
         }
         if (/italic/i.test(ch.style.fontStyle || "")) { parts.push("*"); walk(ch); parts.push("*"); continue; }
       }
@@ -3501,7 +4038,7 @@ function serializeEditor() {
     const t = blockType(el);
     const text = blockText(el);
     if (t === "hr") { out.push("---"); continue; }
-    if (t === "embed") { out.push(text); continue; }
+    if (CARD_TYPES.includes(t)) { out.push(text); continue; }
     if (t === "table") { out.push(":::table", ...text.split("\n"), ":::"); continue; }
     if (t === "code") {
       const first = el.classList.contains("code-first");
@@ -3512,13 +4049,10 @@ function serializeEditor() {
       if (last) out.push(fence);
       continue;
     }
-    if (text.indexOf("\n") !== -1) {
-      const head = TYPE_PREFIX[t] || "";
-      out.push(head + text.split("\n").join("\n" + head));
-      continue;
-    }
-    if (t === "ol") out.push((el.dataset.n || "1") + ". " + text);
-    else out.push((TYPE_PREFIX[t] || "") + text);
+    const align = el.dataset.align ? `@[align:${el.dataset.align}] ` : "";
+    const prefix = t === "ol" ? (el.dataset.n || "1") + ". " :
+      t === "todo" ? (el.dataset.checked === "true" ? "- [x] " : "- [ ] ") : TYPE_PREFIX[t] || "";
+    out.push(text.split("\n").map(line => align + prefix + line).join("\n"));
   }
   if (!out.length) out.push("");
   return out.join("\n");
@@ -3531,7 +4065,8 @@ function plainBody(body) {
     .replace(/^```.*$/gm, " ")
     .replace(/^:::table\s*$/gm, " ")
     .replace(/^:::\s*$/gm, " ")
-    .replace(/^@\[embed\]\(.*\)$/gm, " ")
+    .replace(/^@\[(?:embed|bookmark|file|note)\]\(.*\)$/gm, " ")
+    .replace(/^@\[align:(?:center|right)\] /gm, "")
     .replace(/^!!!\s*/gm, "")
     .replace(/^>\s*/gm, "")
     .replace(/^(?:-{3,}|\*{3,}|_{3,})\s*$/gm, " ")
@@ -3619,6 +4154,7 @@ function setBlockType(el, type) {
   if (!el) return;
   if (!type || type === "p") { if (el.dataset) delete el.dataset.t; }
   else el.dataset.t = type;
+  if (type !== "todo" && el.dataset.checked) delete el.dataset.checked;
   el.classList.add("ln");
 }
 function stripChars(el, n) {
@@ -3637,6 +4173,15 @@ function normalizeBlock(el) {
   if (!el) return;
   const t = blockType(el);
   const text = el.textContent;
+  const task = t === "ul" && /^\[([ x])\] /i.exec(text);
+  if (task) {
+    const off = caretOffset(el);
+    stripChars(el, task[0].length);
+    setBlockType(el, "todo");
+    if (task[1].toLowerCase() === "x") el.dataset.checked = "true";
+    if (off != null) setCaretOffset(el, Math.max(0, off - task[0].length));
+    return;
+  }
   if (t === "hr") {
     /* typing on a divider turns it back into a paragraph rather than eating the key */
     if (text.trim()) setBlockType(el, "p");
@@ -3693,6 +4238,10 @@ function normalizeBlock(el) {
     r.collapse(true);
     setSelRange(r);
     return;
+  } else if ((m = /^[-*] \[([ x])\] /i.exec(text))) {
+    stripChars(el, m[0].length);
+    setBlockType(el, "todo");
+    if (m[1].toLowerCase() === "x") el.dataset.checked = "true";
   } else if ((m = /^[-*]\s/.exec(text))) {
     stripChars(el, 2);
     setBlockType(el, "ul");
@@ -3707,10 +4256,10 @@ function normalizeBlock(el) {
 function linkifyBlock(el) {
   if (!el || !el.isConnected || !bodyEl.contains(el)) return;
   const bt = blockType(el);
-  if (bt === "code" || bt === "table" || bt === "embed") return;
+  if (bt === "code" || bt === "table" || CARD_TYPES.includes(bt)) return;
   const text = blockText(el);
   const hasUrl = new RegExp(URL_RE.source, "gi").test(text);
-  const hasInline = /\*\*|~~|==|`|\*[^*\s]/.test(text);
+  const hasInline = /\*\*|~~|==|\+\+|`|\*[^*\s]/.test(text);
   if (!hasUrl && !hasInline) return;
   const off = caretOffset(el);
   el.replaceChildren();
@@ -3940,10 +4489,9 @@ document.addEventListener("selectionchange", () => {
 
 /* ---------- the formatting row ---------- */
 function syncInline() {
-  const map = { bold: "bold", italic: "italic", strike: "strikeThrough" };
   document.querySelectorAll("#editorTools [data-inline]").forEach(btn => {
     let on = false;
-    try { on = document.queryCommandState(map[btn.dataset.inline]); } catch (_) { on = false; }
+    try { on = document.queryCommandState(INLINE_CMD[btn.dataset.inline]); } catch (_) { on = false; }
     btn.classList.toggle("on", !!on);
   });
 }
@@ -3955,7 +4503,7 @@ function syncFmt() {
   });
   syncInline();
 }
-const INLINE_CMD = { bold: "bold", italic: "italic", strike: "strikeThrough" };
+const INLINE_CMD = { bold: "bold", italic: "italic", underline: "underline", strike: "strikeThrough" };
 function applyInline(kind) {
   const cmd = INLINE_CMD[kind];
   if (!cmd) return;
@@ -4112,11 +4660,32 @@ document.getElementById("editorTools").addEventListener("click", (e) => {
 });
 
 /* ---------- emoji picker and the insert menu ---------- */
-const EMOJIS = ["😀","😄","😁","😊","😍","🤩","😎","🤔","😅","😂","🙂","😉","😢","😮","😴","🤯",
-  "🔥","✨","💡","⚠️","✅","❌","📌","🎯","🚀","🧠","💻","🔒","🛠️","📝","📚","🧪",
-  "🌱","☕","🎧","🎮","🎨","🏋️","🧘","🌙","⭐","❤️","💚","💙","🙌","👀","👍","👋"];
+const EMOJIS = new Map([
+  ["😀", "grinning face smile"], ["😄", "happy face smile"], ["😁", "beaming grin smile"],
+  ["😊", "smiling face blush"], ["😍", "heart eyes"], ["🤩", "star struck"], ["😎", "cool sunglasses"],
+  ["🤔", "thinking"], ["😅", "smiling sweat"], ["😂", "laughing tears joy"], ["🙂", "slightly smiling"],
+  ["😉", "wink"], ["😢", "crying sad"], ["😮", "surprised"], ["😴", "sleeping"], ["🤯", "mind blown"],
+  ["🔥", "fire"], ["✨", "sparkles magic"], ["💡", "light bulb idea"], ["⚠️", "warning"],
+  ["✅", "check mark done"], ["❌", "cross no"], ["📌", "pin"], ["🎯", "target"], ["🚀", "rocket"],
+  ["🧠", "brain"], ["💻", "computer laptop"], ["🔒", "lock"], ["🛠️", "tools"],
+  ["📝", "memo note writing"], ["📚", "books reading"], ["🧪", "test tube science"],
+  ["🌱", "seedling plant"], ["☕", "coffee tea"], ["🎧", "headphones"], ["🎮", "game controller"],
+  ["🎨", "art palette"], ["🏋️", "weight lifting gym"], ["🧘", "yoga meditation"],
+  ["🌙", "moon night"], ["⭐", "star"], ["❤️", "red heart"], ["💚", "green heart"], ["💙", "blue heart"],
+  ["🙌", "raised hands"], ["👀", "eyes"], ["👍", "thumbs up"], ["👋", "wave"],
+  ["📅", "calendar date journal"], ["📓", "notebook journal"], ["💼", "briefcase work"],
+  ["🎉", "party celebration"], ["🌈", "rainbow"], ["🐈", "cat"], ["🐕", "dog"], ["🌍", "earth globe"]
+]);
+const LS_RECENT_EMOJI = "slate.emoji.recent";
+let emojiPicker = null;
+let recentEmoji = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(LS_RECENT_EMOJI));
+  if (Array.isArray(saved)) recentEmoji = saved.filter(cleanNoteIcon).slice(0, 8);
+} catch (_) {}
 function closePops() {
-  for (const id of ["emojiPop", "insertPop", "gmenu", "movePop", "pagePop"]) {
+  emojiPicker = null;
+  for (const id of ["emojiPop", "tagPop", "insertPop", "gmenu", "movePop", "pagePop", "filePop"]) {
     const el = $(id);
     if (el) el.classList.remove("show");
   }
@@ -4148,13 +4717,25 @@ const SLASH_ITEMS = [
   { id: "h3", ico: "H3", label: "Heading 3", hint: "small heading", aliases: "heading3 h3" },
   { id: "ul", ico: "•", label: "Bulleted list", hint: "bullets", aliases: "ul bullet bullets list unordered" },
   { id: "ol", ico: "1.", label: "Numbered list", hint: "ordered list", aliases: "ol number numbers ordered list" },
+  { id: "todo", ico: "☑", label: "To-do list", hint: "check off tasks", aliases: "todo task checklist checkbox" },
   { id: "code", ico: "</>", label: "Code block", hint: "monospace code", aliases: "codeblock snippet pre" },
   { id: "quote", ico: "❝", label: "Quote", hint: "blockquote", aliases: "quote blockquote" },
   { id: "hint", ico: "💡", label: "Hint", hint: "callout", aliases: "hint callout note tip" },
-  { id: "table", ico: "▦", label: "Table", hint: "2 columns", aliases: "table grid gridtable rows columns" },
-  { id: "embed", ico: "🔗", label: "Embed URL", hint: "player or link", aliases: "embed embedurl link url youtube vimeo" },
-  { id: "image", ico: "🖼", label: "Image", hint: "upload a file", aliases: "image picture img photo upload" },
-  { id: "divider", ico: "—", label: "Divider", hint: "horizontal rule", aliases: "divider line hr rule separator" }
+  { id: "divider", ico: "—", label: "Divider", hint: "horizontal rule", aliases: "divider line hr rule separator" },
+  { id: "new-doc", group: "Documents", ico: "＋", label: "New Doc", hint: "create and link a note", aliases: "new document page" },
+  { id: "linked-doc", group: "Documents", ico: "↗", label: "Linked Doc", hint: "link an existing note", aliases: "linked document page reference" },
+  { id: "table", group: "Content & Media", ico: "▦", label: "Table", hint: "2 columns", aliases: "table grid rows columns" },
+  { id: "image", group: "Content & Media", ico: "🖼", label: "Image", hint: "insert an image", aliases: "image picture img photo upload" },
+  { id: "bookmark", group: "Content & Media", ico: "🔗", label: "Link", hint: "add a bookmark", aliases: "bookmark url reference" },
+  { id: "attachment", group: "Content & Media", ico: "📎", label: "Attachment", hint: "attach any local file", aliases: "file upload" },
+  { id: "pdf", group: "Content & Media", ico: "▤", label: "PDF", hint: "upload and preview a PDF", aliases: "document file upload" },
+  { id: "embed", group: "Content & Media", ico: "◇", label: "Embed URL", hint: "player or link", aliases: "embed embedurl url vimeo drive" },
+  { id: "youtube", group: "Content & Media", ico: "▶", label: "YouTube", hint: "add a video preview", aliases: "video youtube player" },
+  ...["left", "center", "right"].map(side => ({
+    id: "align-" + side, group: "Align", ico: "≡", label: "Align " + side, hint: "", aliases: side
+  })),
+  ...[["bold", "B", "Bold"], ["italic", "I", "Italic"], ["underline", "U", "Underline"], ["strike", "S", "Strikethrough"]]
+    .map(([id, ico, label]) => ({ id, ico, label, group: "Style", hint: "", aliases: id }))
 ];
 const slash = { block: null, inline: false, filtered: [], active: 0, query: "", open: false, scroll: null, caret: null };
 
@@ -4195,9 +4776,12 @@ function slashRender() {
     $("slashCount").textContent = "0";
     return;
   }
+  let group;
   list.innerHTML = slash.filtered.map((it, i) => {
+    const section = it.group && group !== it.group ? `<div class="slash-section" role="presentation">${it.group.replace(/&/g, "&amp;")}</div>` : "";
+    group = it.group;
     const ico = it.ico.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    return '<button type="button" class="slash-item' + (i === slash.active ? " active" : "") + '" role="option" data-i="' + i + '" aria-selected="' + (i === slash.active) + '">' +
+    return section + '<button type="button" class="slash-item' + (i === slash.active ? " active" : "") + '" role="option" data-i="' + i + '" aria-selected="' + (i === slash.active) + '">' +
       '<span class="ico">' + ico + '</span><span class="lbl">' + it.label + '</span><span class="hint-text">' + it.hint + '</span>' +
     '</button>';
   }).join("");
@@ -4207,7 +4791,11 @@ function slashRender() {
 }
 function slashFilter() {
   const q = slash.query.trim().toLowerCase();
-  slash.filtered = SLASH_ITEMS.filter(it => !q || (it.label + " " + it.hint + " " + it.aliases).toLowerCase().indexOf(q) !== -1);
+  slash.filtered = SLASH_ITEMS.filter(it => {
+    if (!q) return true;
+    const terms = (it.label + " " + it.hint + " " + it.aliases).toLowerCase();
+    return q.length <= 2 ? terms.split(/[\s-]+/).some(word => word.startsWith(q)) : terms.includes(q);
+  });
   slash.active = Math.min(slash.active, Math.max(0, slash.filtered.length - 1));
   slashRender();
 }
@@ -4288,6 +4876,31 @@ function slashConvert(block, type) {
   commitEditor();
   focusBlockEnd(block, false);
 }
+function insertNoteCard(card, anchor = blockOfCaret()) {
+  if (!anchor || anchor.parentNode !== bodyEl) anchor = bodyEl.lastElementChild;
+  if (blockType(anchor) === "code") anchor = codeRunOf(anchor).last;
+  if (anchor && blockType(anchor) === "p" && !blockText(anchor).trim()) anchor.replaceWith(card);
+  else if (anchor) anchor.after(card);
+  else bodyEl.append(card);
+  const next = makeBlock("p", "");
+  card.after(next);
+  commitEditor();
+  focusBlockEnd(next, true);
+  flushEditorHistory("paste");
+}
+function pickNoteLink(anchor) {
+  const pop = $("pagePop");
+  const otherNotes = notes.filter(n => n.id !== activeId).sort(byUpdated);
+  pop.replaceChildren(popTitle("Link a note"));
+  if (!otherNotes.length) pop.append(popTitle("Create a second note to link it here."));
+  for (const note of otherNotes) {
+    pop.append(popButton(note.icon || "↗", note.title.trim() || "Untitled", null, () => {
+      if (anchor?.parentNode === bodyEl) insertNoteCard(makeBlock("linked", note.id), anchor);
+    }));
+  }
+  openPop(pop, anchor || $("insertBtn"));
+  pop.querySelector("button")?.focus({ preventScroll: true });
+}
 function slashPick(item) {
   const block = slashBlock();
   const inlineBlock = slash.inline && block && block.parentNode === bodyEl && blockType(block) === "p" ? block : null;
@@ -4307,19 +4920,52 @@ function slashPick(item) {
     $("bodyImageInput").click();
     return;
   }
+  if (item.id.startsWith("align-")) {
+    const align = item.id.slice(6);
+    if (align === "left") delete block.dataset.align;
+    else block.dataset.align = align;
+    slashClose(true);
+    commitEditor();
+    flushEditorHistory("paste");
+    return;
+  }
+  if (Object.hasOwn(INLINE_CMD, item.id)) {
+    slashClose(true);
+    if (block.textContent.trim()) {
+      const r = document.createRange();
+      r.selectNodeContents(block);
+      setSelRange(r);
+    }
+    applyInline(item.id);
+    if (block.textContent.trim()) focusBlockEnd(block, false);
+    return;
+  }
   slashClose();
-  if (item.id === "embed") {
+  if (item.id === "pdf" || item.id === "attachment") {
+    pickAttachment({ anchor: block, pdfOnly: item.id === "pdf" });
+    return;
+  }
+  if (item.id === "new-doc") {
+    const note = blankNote({ group: activeNote().group });
+    notes.unshift(note);
+    insertNoteCard(makeBlock("linked", note.id), block);
+    selectNote(note.id);
+    titleEl.focus();
+    return;
+  }
+  if (item.id === "linked-doc") { pickNoteLink(block); return; }
+  if (["embed", "bookmark", "youtube"].includes(item.id)) {
     let url = "";
-    try { url = window.prompt("URL to embed", "https://") || ""; } catch (_) { url = ""; }
-    url = url.trim();
-    if (!url || url === "https://" || url === "http://") {
+    const label = item.id === "youtube" ? "YouTube video URL" : item.id === "bookmark" ? "Bookmark URL" : "URL to embed";
+    try { url = window.prompt(label, "https://") || ""; } catch (_) { url = ""; }
+    const address = webUrl(url);
+    if (!address || (item.id === "youtube" && !youtubeId(address))) {
+      if (url && url !== "https://" && url !== "http://") toast("Enter a valid " + (item.id === "youtube" ? "YouTube URL." : "web URL."));
       if (inlineBlock) focusBlockEnd(inlineBlock, false);
       else if (block && block.parentNode === bodyEl) focusBlockEnd(block, false);
       return;
     }
-    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-    if (inlineBlock) slashReplaceInline(inlineBlock, makeBlock("embed", url), inlineBlock);
-    else slashReplace(block, makeBlock("embed", url), block);
+    insertNoteCard(makeBlock(item.id === "bookmark" ? "bookmark" : "embed", address), block);
     return;
   }
   if (item.id === "divider") {
@@ -4379,6 +5025,7 @@ function slashBlockedContext(text, off) {
 }
 bodyEl.addEventListener("keydown", (e) => {
   if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || slash.open) return;
+  if (e.target.closest?.("button, iframe")) return;
   const sel = window.getSelection();
   if (sel && !sel.isCollapsed) return;          /* let a slash replace a selection */
   const b = blockOfCaret();
@@ -4455,33 +5102,110 @@ function insertStructured(kind) {
   if (kind === "embed") {
     let url = "";
     try { url = window.prompt("URL to embed (YouTube, Vimeo or any link)", "https://") || ""; } catch (_) { url = ""; }
-    url = url.trim();
-    if (!url || url === "https://" || url === "http://") return;
-    if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-    const el = makeBlock("embed", url);
-    const p = insertBlockPair(el);
-    focusBlockEnd(p, true);
+    url = webUrl(url);
+    if (url) insertNoteCard(makeBlock("embed", url));
   }
 }
-(function buildEmojiPop() {
-  const pop = $("emojiPop");
-  pop.innerHTML = '<div class="pop-title">Emoji</div><div class="emoji-grid"></div>';
-  const grid = pop.querySelector(".emoji-grid");
-  for (const ch of EMOJIS) {
+const emojiPop = $("emojiPop");
+emojiPop.innerHTML = `
+  <div class="pop-title">Emoji</div>
+  <div class="emoji-modes" id="emojiModes" role="group" aria-label="Emoji placement" hidden>
+    <button type="button" data-emoji-mode="icon">Note icon</button>
+    <button type="button" data-emoji-mode="title">In title</button>
+    <button type="button" id="removeNoteIcon">Remove icon</button>
+  </div>
+  <input type="search" id="emojiSearch" class="pop-search" aria-label="Filter emoji" placeholder="Filter emoji…" autocomplete="off">
+  <div class="emoji-grid" id="emojiGrid"></div>`;
+
+function renderEmojiChoices() {
+  const query = $("emojiSearch").value.trim().toLowerCase();
+  const grid = $("emojiGrid");
+  grid.replaceChildren();
+  const typedEmoji = cleanNoteIcon(query);
+  const choices = new Set([...recentEmoji, ...EMOJIS.keys()]);
+  if (typedEmoji) choices.add(typedEmoji);
+  for (const ch of choices) {
+    const name = EMOJIS.get(ch) || `Emoji ${ch}`;
+    if (query && !ch.includes(query) && !name.includes(query)) continue;
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = ch;
-    b.addEventListener("click", () => { insertEmoji(ch); closePops(); });
+    b.title = name;
+    b.setAttribute("aria-label", name);
+    b.addEventListener("click", () => chooseEmoji(ch));
     grid.appendChild(b);
   }
-})();
+  grid.scrollTop = 0;
+  if (!grid.childElementCount) grid.append(popTitle("No matching emoji"));
+}
+
+function renderEmojiMode(mode) {
+  $("emojiModes").hidden = mode === "body";
+  for (const b of $("emojiModes").querySelectorAll("[data-emoji-mode]")) {
+    b.setAttribute("aria-pressed", String(b.dataset.emojiMode === mode));
+  }
+  $("removeNoteIcon").hidden = mode !== "icon" || !activeNote().icon;
+}
+
+function openEmojiPicker(anchor, mode) {
+  const sel = window.getSelection();
+  const range = mode === "body" && caretInEditor() ? sel.getRangeAt(0).cloneRange() : null;
+  const titleRange = [titleEl.selectionStart, titleEl.selectionEnd];
+  $("emojiSearch").value = "";
+  renderEmojiChoices();
+  renderEmojiMode(mode);
+  openPop(emojiPop, anchor);
+  emojiPicker = { anchor, mode, range, titleRange, noteId: activeId };
+  $("emojiSearch").focus();
+}
+
+function chooseEmoji(ch) {
+  const picker = emojiPicker;
+  if (!picker || picker.noteId !== activeId) return;
+  closePops();
+  if (ch) {
+    recentEmoji = [ch, ...recentEmoji.filter(emoji => emoji !== ch)].slice(0, 8);
+    try { localStorage.setItem(LS_RECENT_EMOJI, JSON.stringify(recentEmoji)); } catch (_) {}
+  }
+  if (picker.mode === "body") {
+    if (picker.range && bodyEl.contains(picker.range.commonAncestorContainer)) setSelRange(picker.range);
+    insertEmoji(ch);
+  } else if (picker.mode === "title") {
+    titleEl.focus();
+    titleEl.setRangeText(ch, ...picker.titleRange, "end");
+    titleEl.dispatchEvent(new Event("input", { bubbles: true }));
+  } else {
+    const note = activeNote();
+    note.icon = ch;
+    $("noteIconBtn").textContent = ch || (note.journalDate ? "▦" : "☺");
+    scheduleSave();
+    renderList();
+    picker.anchor.focus();
+  }
+}
+
+$("emojiModes").addEventListener("click", (e) => {
+  const mode = e.target.dataset.emojiMode;
+  if (mode && emojiPicker) {
+    emojiPicker.mode = mode;
+    renderEmojiMode(mode);
+  }
+});
+$("removeNoteIcon").addEventListener("click", () => chooseEmoji(""));
+$("emojiSearch").addEventListener("input", renderEmojiChoices);
+$("emojiSearch").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.isComposing) return;
+  e.preventDefault();
+  $("emojiGrid").querySelector("button")?.click();
+});
 (function buildInsertPop() {
   const pop = $("insertPop");
   pop.innerHTML = '<div class="pop-title">Insert</div>';
   const items = [
     ["file", "↓", "Import file into note"], ["image", "🖼", "Image"],
     ["hint", "💡", "Hint"], ["quote", "❝", "Quote"],
-    ["embed", "🔗", "Embed URL"], ["table", "▦", "Table"]
+    ["embed", "🔗", "Embed URL"], ["table", "▦", "Table"],
+    ["attachment", "📎", "Attachment"], ["pdf", "▤", "PDF"]
   ];
   for (const [act, ico, label] of items) {
     const b = document.createElement("button");
@@ -4492,6 +5216,7 @@ function insertStructured(kind) {
       closePops();
       if (act === "file") { $("bodyFileInput").click(); return; }
       if (act === "image") { bodyEl.focus(); $("bodyImageInput").click(); return; }
+      if (act === "attachment" || act === "pdf") { pickAttachment({ anchor: blockOfCaret(), pdfOnly: act === "pdf" }); return; }
       insertStructured(act);
     });
     pop.appendChild(b);
@@ -4500,9 +5225,9 @@ function insertStructured(kind) {
 for (const id of ["emojiBtn", "insertBtn"]) {
   $(id).addEventListener("mousedown", (e) => e.preventDefault());
 }
-$("emojiBtn").addEventListener("click", (e) => openPop($("emojiPop"), e.currentTarget));
+$("emojiBtn").addEventListener("click", (e) => openEmojiPicker(e.currentTarget, "body"));
+$("noteIconBtn").addEventListener("click", (e) => openEmojiPicker(e.currentTarget, "icon"));
 $("insertBtn").addEventListener("click", (e) => openPop($("insertPop"), e.currentTarget));
-$("emojiPop").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
 $("insertPop").addEventListener("mousedown", (e) => { if (e.target.closest("button")) e.preventDefault(); });
 $("bodyImageInput").addEventListener("change", async (e) => {
   const f = e.target.files && e.target.files[0];
@@ -4510,7 +5235,7 @@ $("bodyImageInput").addEventListener("change", async (e) => {
   if (f) await attachToNote(f);
 });
 document.addEventListener("pointerdown", (e) => {
-  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #insertBtn, #themeBtn, .note-move, .g-act, #boardSelbar [data-selact='link'], [data-page-pick]")) { closePops(); slashClose(); }
+  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #noteIconBtn, #addTagBtn, #insertBtn, #themeBtn, .note-move, .g-act, #boardSelbar [data-selact='link'], [data-page-pick]")) { closePops(); slashClose(); }
 });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); slashClose(true); } });
 window.addEventListener("resize", closePops);
@@ -4775,6 +5500,7 @@ function adjacentImg(dir) {
   return null;
 }
 bodyEl.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("button, iframe")) return;
   const cell = e.target && e.target.closest ? e.target.closest("td[contenteditable], th[contenteditable]") : null;
   if (cell && bodyEl.contains(cell)) {
     if (e.key === "Tab" || e.key === "Enter") {
@@ -4788,9 +5514,9 @@ bodyEl.addEventListener("keydown", (e) => {
   const mod = e.metaKey || e.ctrlKey;
   if (mod) {
     const code = e.code;
-    if (code === "KeyB" || code === "KeyI" || (e.shiftKey && code === "KeyX")) {
+    if (["KeyB", "KeyI", "KeyU"].includes(code) || (e.shiftKey && code === "KeyX")) {
       e.preventDefault();
-      applyInline(code === "KeyB" ? "bold" : code === "KeyI" ? "italic" : "strike");
+      applyInline(({ KeyB: "bold", KeyI: "italic", KeyU: "underline", KeyX: "strike" })[code]);
       return;
     }
     let type = null;
@@ -4824,7 +5550,7 @@ bodyEl.addEventListener("keydown", (e) => {
       setSelRange(r);
       return;
     }
-    if (t === "table" || t === "embed") {
+    if (t === "table" || CARD_TYPES.includes(t)) {
       e.preventDefault();
       const p = makeBlock("p", "");
       b.after(p);
@@ -4835,7 +5561,7 @@ bodyEl.addEventListener("keydown", (e) => {
       setSelRange(r);
       return;
     }
-    if (empty && (t === "ul" || t === "ol" || t === "code")) {
+    if (empty && ["ul", "ol", "todo", "code"].includes(t)) {
       e.preventDefault();
       setBlockType(b, "p");
       commitEditor();
@@ -4844,7 +5570,10 @@ bodyEl.addEventListener("keydown", (e) => {
     e.preventDefault();
     document.execCommand("insertParagraph");
     const nb = blockOfCaret();
-    if (nb) setBlockType(nb, (t === "ul" || t === "ol" || t === "code") ? t : "p");
+    if (nb) {
+      setBlockType(nb, ["ul", "ol", "todo", "code"].includes(t) ? t : "p");
+      if (nb !== b && t === "todo") delete nb.dataset.checked;
+    }
     commitEditor();
     return;
   }
@@ -4865,7 +5594,7 @@ bodyEl.addEventListener("keydown", (e) => {
       }
       return;
     }
-    if (b && t !== "p" && t !== "code" && t !== "table" && t !== "embed" && caretOffset(b) === 0) {
+    if (b && t !== "p" && t !== "code" && t !== "table" && !CARD_TYPES.includes(t) && caretOffset(b) === 0) {
       e.preventDefault();                        /* step out of the block type first */
       setBlockType(b, "p");
       commitEditor();
@@ -4873,6 +5602,18 @@ bodyEl.addEventListener("keydown", (e) => {
     }
   }
   if (e.key !== "Backspace" && e.key !== "Delete") return;
+  const caret = blockOfCaret();
+  if (caret && window.getSelection()?.isCollapsed) {
+    const back = e.key === "Backspace";
+    const atBoundary = caretOffset(caret) === (back ? 0 : caret.textContent.length);
+    const target = blockType(caret) === "file" ? caret :
+      atBoundary ? (back ? caret.previousElementSibling : caret.nextElementSibling) : null;
+    if (blockType(target) === "file") {
+      e.preventDefault();
+      duplicateOrDeleteAttachment(attachmentContext(target), false);
+      return;
+    }
+  }
   const im = adjacentImg(e.key === "Backspace" ? "back" : "fwd");
   if (!im) return;
   e.preventDefault();
@@ -4915,7 +5656,7 @@ $("chipX").addEventListener("click", () => {
 });
 
 /* ---------- edgeless canvas: blocks placed freely on an infinite board ---------- */
-const BOARD_TYPES = ["text", "sticky", "shape", "embed", "database", "page", "slide", "image"];
+const BOARD_TYPES = ["text", "sticky", "shape", "embed", "database", "page", "slide", "image", "file"];
 const BOARD_PASTEL_TONES = ["yellow", "rose", "sage", "sky", "lilac", "peach", "mint", "sand"];
 const BOARD_BRIGHT_TONES = ["red", "orange", "gold", "green", "teal", "blue", "violet", "pink", "brown"];
 const BOARD_CONTRAST_TONES = ["crimson", "ember", "forest", "navy", "plum", "berry"];
@@ -4935,12 +5676,12 @@ const BOARD_SHAPES = ["rect", "ellipse", "diamond", "arrow", "line"];
 const BOARD_SHAPE_TONES = ["accent", "ink", "soft", "line"];
 const BOARD_DB_VIEWS = ["table", "board", "list"];
 const BOARD_STATUS = ["todo", "doing", "done"];
-const BOARD_LABELS = { text: "Text", sticky: "Sticky", shape: "Shape", embed: "Embed", database: "Database", page: "Page", slide: "Slide", image: "Image" };
+const BOARD_LABELS = { text: "Text", sticky: "Sticky", shape: "Shape", embed: "Embed", database: "Database", page: "Page", slide: "Slide", image: "Image", file: "Attachment" };
 const DB_STATUS_LABEL = { todo: "To do", doing: "Doing", done: "Done" };
 const BOARD_SIZES = {
   text: { w: 320, h: 180 }, sticky: { w: 220, h: 220 }, shape: { w: 200, h: 130 },
   embed: { w: 360, h: 250 }, database: { w: 440, h: 300 }, page: { w: 280, h: 160 },
-  slide: { w: 380, h: 230 }, image: { w: 280, h: 180 }
+  slide: { w: 380, h: 230 }, image: { w: 280, h: 180 }, file: { w: 320, h: 90 }
 };
 const BOARD_STROKE_MAX = 400, BOARD_POINTS_MAX = 3000, BOARD_POINTS_TOTAL = 60000;
 const BOARD_LINK_MAX = 800;
@@ -5038,6 +5779,8 @@ function cleanBoardItem(raw, seen) {
     it.body = str(raw.body, 8000);
   } else if (type === "image") {
     it.imgId = typeof raw.imgId === "string" ? raw.imgId.slice(0, 80) : "";
+  } else if (type === "file") {
+    it.fileId = typeof raw.fileId === "string" && /^[a-z0-9]{1,80}$/i.test(raw.fileId) ? raw.fileId : "";
   }
   return it;
 }
@@ -5721,8 +6464,15 @@ function buildBoardItemEl(it) {
   } else if (it.type === "embed") {
     const card = document.createElement("div"); card.className = "board-card board-embed-card";
     const head = document.createElement("div"); head.className = "board-embed-head";
+    const videoId = youtubeId(it.url);
     const host = document.createElement("span"); host.className = "embed-host";
-    host.textContent = it.url ? embedHost(it.url) : "Embedded page";
+    if (videoId) {
+      const icon = document.createElement("span");
+      icon.className = "embed-ico youtube-icon";
+      icon.textContent = "▶";
+      head.append(icon);
+    }
+    host.textContent = videoId ? "YouTube" : it.url ? embedHost(it.url) : "Embedded page";
     head.appendChild(host);
     if (it.url) {
       const open = document.createElement("a");
@@ -5740,6 +6490,8 @@ function buildBoardItemEl(it) {
       const hint = document.createElement("div"); hint.className = "board-slide-hint";
       hint.textContent = "Paste a URL — YouTube and Vimeo play inline.";
       edit.append(kind, inp, hint); card.appendChild(edit);
+    } else if (videoId) {
+      card.append(videoPreview(videoId));
     } else if (/^https?:\/\//i.test(it.url || "")) {
       const frame = document.createElement("iframe");
       frame.className = "board-embed-frame"; frame.src = embedSrc(it.url) || it.url;
@@ -5753,6 +6505,8 @@ function buildBoardItemEl(it) {
       card.appendChild(empty);
     }
     body.appendChild(card);
+  } else if (it.type === "file") {
+    body.append(buildAttachmentCard(it.fileId));
   } else if (it.type === "database") {
     body.appendChild(buildDbCard(it));
   } else if (it.type === "page") {
@@ -5937,6 +6691,7 @@ function renderSelbar() {
     bar.appendChild(selDivider());
   }
   if (it.type === "embed") bar.appendChild(selButton("URL…", "edit", "Edit embedded URL"));
+  else if (it.type === "file") bar.appendChild(selButton("Open", "open-file", "Open this attachment"));
   else if (["text", "sticky", "shape", "slide"].includes(it.type)) bar.appendChild(selButton("Edit", "edit", "Edit this block"));
   bar.appendChild(selButton("⧉", "duplicate", "Duplicate"));
   bar.appendChild(selButton("↑", "front", "Bring to front"));
@@ -5996,6 +6751,7 @@ function deleteSelectedBoardItem() {
 function duplicateSelectedBoardItem() {
   const n = activeNote(); const it = selectedBoardItem();
   if (!n || !it) return;
+  if (n.canvas.items.length >= 400) { toast("This canvas is full."); return; }
   const raw = Object.assign({}, it, { id: uid(), x: it.x + 26, y: it.y + 26 });
   if (it.type === "database") raw.rows = (it.rows || []).map(r => Object.assign({}, r, { id: uid() }));
   const copy = cleanBoardItem(raw);
@@ -6016,6 +6772,7 @@ function moveBoardItem(id, where) {
 function boardMinSize(it) {
   if (it.type === "database") return { w: 260, h: 160 };
   if (it.type === "embed") return { w: 220, h: 150 };
+  if (it.type === "file") return { w: 180, h: 60 };
   if (it.type === "slide") return { w: 220, h: 130 };
   if (it.type === "sticky") return { w: 120, h: 120 };
   return { w: 110, h: 60 };
@@ -6474,6 +7231,7 @@ $("boardTools").addEventListener("click", (e) => {
   const add = e.target.closest("[data-add]");
   if (add) {
     if (add.dataset.add === "image") { $("boardImageInput").click(); return; }
+    if (add.dataset.add === "file") { pickAttachment({ board: true, pdfOnly: true }); return; }
     addBoardItem(add.dataset.add);
   }
 });
@@ -6550,6 +7308,9 @@ $("boardSelbar").addEventListener("click", (e) => {
   }
   const act = b.dataset.selact;
   if (act === "edit") editBoardItem(it.id);
+  else if (act === "open-file" && it.type === "file") {
+    openAttachment({ noteId: activeId, blockId: it.id, fileId: it.fileId, board: true });
+  }
   else if (act === "shape") {
     const i = BOARD_SHAPES.indexOf(it.shape);
     it.shape = BOARD_SHAPES[(i + 1) % BOARD_SHAPES.length];
@@ -6574,7 +7335,10 @@ function newNote(groupId) {
   notes.unshift(n);
   activeId = n.id;
   rememberOpen(n.id);
+  closePops();
+  tagFilter = "";
   titleEl.value = ""; renderEditor("");
+  renderNoteMetadata(n);
   selectedId = null; editingId = null; selectedLinkId = null;
   if (boardPen) setBoardPen(false);
   if (boardLinkMode) setBoardLinkMode(false);
@@ -6595,8 +7359,7 @@ $("favoriteBtn").addEventListener("click", () => {
   renderList();
 });
 $("allNotesBtn").addEventListener("click", () => {
-  searchEl.value = "";
-  renderList();
+  filterByTag("");
   notesEl.scrollTop = 0;
   notesEl.querySelector(".note-item")?.focus();
 });
@@ -6637,6 +7400,280 @@ window.addEventListener("resize", closeExportMenu);
 window.addEventListener("scroll", closeExportMenu, true);
 
 /* ---------- import / export ---------- */
+const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+let attachmentDb;
+const attachmentMetadata = new Map();
+let attachmentPick = null, viewerUrl = "", viewerRequest = 0;
+
+function openAttachmentDb() {
+  if (!attachmentDb) {
+    attachmentDb = new Promise((resolve, reject) => {
+      const request = indexedDB.open("slate-attachments", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("files");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => { db.close(); attachmentDb = null; };
+        resolve(db);
+      };
+    }).catch(error => {
+      attachmentDb = null;
+      throw error;
+    });
+  }
+  return attachmentDb;
+}
+async function attachmentTransaction(mode, work) {
+  const db = await openAttachmentDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("files", mode);
+    const request = work(tx.objectStore("files"));
+    tx.oncomplete = () => resolve(request?.result);
+    tx.onabort = () => reject(tx.error || new Error("Couldn't access the attachment."));
+  });
+}
+const getAttachment = (id) => attachmentTransaction("readonly", store => store.get(id));
+async function storeAttachment(record) {
+  const id = uid();
+  await attachmentTransaction("readwrite", store => store.put(record, id));
+  attachmentMetadata.set(id, { name: record.name, pdf: record.pdf, size: record.blob.size });
+  return id;
+}
+
+async function prepareAttachment(file, name, pdfOnly = false) {
+  if (file.size > MAX_ATTACHMENT_BYTES) throw new Error("Attachments can be up to 25 MB.");
+  const signature = await file.slice(0, 1024).text();
+  const pdf = /%PDF-\d\.\d/.test(signature);
+  if (!pdf && (pdfOnly || /\.pdf$/i.test(name))) throw new Error("Choose a valid PDF file.");
+  const label = String(name || "").replace(/[\u0000-\u001f\u007f\\\/]/g, "_").slice(0, 220) || "Attachment";
+  return { name: label, pdf, blob: file.slice(0, file.size, pdf ? "application/pdf" : "application/octet-stream") };
+}
+function attachmentSize(size) {
+  if (size < 1024) return `${size} B`;
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`;
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
+function pickAttachment({ anchor, pdfOnly, board = false }) {
+  const input = $("attachmentInput");
+  attachmentPick = { anchor, pdfOnly, board, noteId: activeId };
+  input.accept = pdfOnly ? ".pdf,application/pdf" : "";
+  input.click();
+}
+$("attachmentInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  const target = attachmentPick;
+  e.target.value = "";
+  attachmentPick = null;
+  if (!file || !target) return;
+  try {
+    const record = await prepareAttachment(file, file.name, target.pdfOnly);
+    if (activeId !== target.noteId) { toast("The note changed before the file could be added."); return; }
+    const fileId = await storeAttachment(record);
+    if (activeId !== target.noteId) {
+      await attachmentTransaction("readwrite", store => store.delete(fileId));
+      toast("The note changed before the file could be added.");
+      return;
+    }
+    if (target.board) {
+      if (!addBoardItem("file", { fileId })) {
+        await attachmentTransaction("readwrite", store => store.delete(fileId));
+        return;
+      }
+    } else insertNoteCard(makeBlock("file", [fileId, uid()]), target.anchor);
+    saveNow();
+  } catch (err) { toast(err.message || "Couldn't attach that file."); }
+});
+
+function buildAttachmentCard(id) {
+  const card = document.createElement("div");
+  card.className = "file-card";
+  card.contentEditable = "false";
+  const open = document.createElement("button");
+  open.type = "button";
+  open.className = "file-open";
+  open.dataset.fileOpen = "1";
+  const badge = document.createElement("span");
+  badge.className = "file-badge";
+  badge.textContent = "FILE";
+  const label = document.createElement("span");
+  label.className = "file-label";
+  const name = document.createElement("strong");
+  name.className = "file-name";
+  name.textContent = "Loading attachment…";
+  const size = document.createElement("span");
+  size.className = "file-size";
+  label.append(name, size);
+  open.append(badge, label);
+  const menu = document.createElement("button");
+  menu.type = "button";
+  menu.className = "icon-btn";
+  menu.dataset.fileMenu = "1";
+  menu.setAttribute("aria-label", "Attachment actions");
+  menu.setAttribute("aria-haspopup", "dialog");
+  menu.textContent = "⋯";
+  card.append(open, menu);
+  const display = (info) => {
+    name.textContent = info?.name || "Attachment unavailable";
+    name.title = name.textContent;
+    size.textContent = info ? attachmentSize(info.size) : "Try restoring the Slate backup.";
+    badge.textContent = info?.pdf ? "PDF" : "FILE";
+    open.title = info?.pdf ? "Open PDF" : "Download attachment";
+    open.disabled = !info;
+  };
+  const cached = attachmentMetadata.get(id);
+  if (cached) display(cached);
+  else getAttachment(id).then(file => {
+    const info = file && { name: file.name, pdf: file.pdf, size: file.blob.size };
+    if (info) attachmentMetadata.set(id, info);
+    display(info);
+  }).catch(() => display(null));
+  return card;
+}
+
+function attachmentContext(control) {
+  const block = control.closest('.ln[data-t="file"], .board-item[data-type="file"]');
+  if (!block) return null;
+  const board = block.parentNode === worldEl;
+  if (board) {
+    const item = activeNote().canvas.items.find(it => it.id === block.dataset.id);
+    return item && { noteId: activeId, blockId: item.id, fileId: item.fileId, board };
+  }
+  if (block.parentNode === bodyEl) return { noteId: activeId, blockId: block.dataset.blockId, fileId: block.dataset.fileId, board };
+  return null;
+}
+function attachmentBlock(context) {
+  if (context.noteId !== activeId) return null;
+  if (context.board) return activeNote().canvas.items.find(it => it.id === context.blockId && it.type === "file");
+  return blocksOf().find(el => el.dataset.blockId === context.blockId && blockType(el) === "file");
+}
+function attachmentLink(context) {
+  const url = new URL(location.href);
+  url.search = "";
+  url.hash = new URLSearchParams({ attachment: context.noteId, block: context.blockId, view: context.board ? "canvas" : "note" }).toString();
+  return url.href;
+}
+async function downloadAttachment(id) {
+  try {
+    const file = await getAttachment(id);
+    if (!file) { toast("Attachment unavailable."); return; }
+    download(file.name, file.blob, file.blob.type);
+  } catch (_) { toast("Couldn't download the attachment."); }
+}
+function closeFileViewer() {
+  viewerRequest++;
+  if ($("fileViewer").open) $("fileViewer").close();
+}
+function showPdfFrame(file) {
+  if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+  viewerUrl = URL.createObjectURL(file.blob);
+  $("fileViewerFrame").src = viewerUrl;
+}
+async function openAttachment(context) {
+  const request = ++viewerRequest;
+  try {
+    const file = await getAttachment(context.fileId);
+    if (request !== viewerRequest || !attachmentBlock(context)) return;
+    if (!file) { toast("Attachment unavailable."); return; }
+    if (!file.pdf) { download(file.name, file.blob, file.blob.type); return; }
+    $("fileViewerName").textContent = file.name;
+    $("fileViewerSize").textContent = attachmentSize(file.blob.size);
+    $("fileViewerMenu").open = false;
+    $("fileViewerDownload").onclick = () => download(file.name, file.blob, file.blob.type);
+    fillAttachmentMenu($("fileViewerActions"), context, true);
+    showPdfFrame(file);
+    if (!$("fileViewer").open) $("fileViewer").showModal();
+  } catch (_) { toast("Couldn't open the attachment."); }
+}
+$("fileViewerClose").addEventListener("click", closeFileViewer);
+$("fileViewer").addEventListener("cancel", () => { viewerRequest++; });
+$("fileViewer").addEventListener("close", () => {
+  if ($("fileViewer").open) return;
+  $("fileViewerFrame").removeAttribute("src");
+  if (viewerUrl) URL.revokeObjectURL(viewerUrl);
+  viewerUrl = "";
+  $("fileViewerDownload").onclick = null;
+  $("fileViewerActions").replaceChildren();
+});
+
+function duplicateOrDeleteAttachment(context, duplicate) {
+  const target = attachmentBlock(context);
+  if (!target) return;
+  if (context.board) {
+    selectBoardItem(target.id);
+    if (duplicate) duplicateSelectedBoardItem();
+    else deleteSelectedBoardItem();
+  } else {
+    if (duplicate) target.after(makeBlock("file", [context.fileId, uid()]));
+    else {
+      const next = target.nextElementSibling || makeBlock("p", "");
+      if (!next.isConnected) target.after(next);
+      target.remove();
+      focusBlockEnd(next, true);
+    }
+    commitEditor();
+    flushEditorHistory("paste");
+  }
+  saveNow();
+}
+function fillAttachmentMenu(menu, context, fromViewer = false) {
+  const copy = async (kind) => {
+    try {
+      const file = kind === "link" ? null : await getAttachment(context.fileId);
+      if (kind !== "link" && !file) { toast("Attachment unavailable."); return; }
+      const name = file?.name.replace(/[\\[\]]/g, "\\$&");
+      const link = attachmentLink(context).replace(/[()]/g, mark => mark === "(" ? "%28" : "%29");
+      const text = kind === "link" ? link : kind === "markdown" ? `[${name}](${link})` : file.name;
+      await navigator.clipboard.writeText(text);
+      toast("Copied");
+    } catch (_) { toast("Couldn't copy to the clipboard."); }
+  };
+  const change = (duplicate) => {
+    if (fromViewer && !duplicate) closeFileViewer();
+    duplicateOrDeleteAttachment(context, duplicate);
+  };
+  menu.replaceChildren(
+    popButton("⧉", "Copy filename", null, () => copy("name")),
+    popButton("¶", "Copy as Markdown", null, () => copy("markdown")),
+    popButton("↗", "Copy link to block", null, () => copy("link")),
+    popButton("↓", "Download", null, () => downloadAttachment(context.fileId)),
+    popButton("⧉", "Duplicate", null, () => change(true))
+  );
+  if (fromViewer || attachmentMetadata.get(context.fileId)?.pdf) {
+    menu.append(popButton("↻", "Reload", null, () => openAttachment(context)));
+  }
+  menu.append(popButton("✕", "Delete", null, () => change(false)));
+  if (fromViewer) {
+    for (const button of menu.querySelectorAll("button")) {
+      button.addEventListener("click", () => { $("fileViewerMenu").open = false; });
+    }
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const control = e.target.closest?.("[data-file-open], [data-file-menu], [data-youtube], [data-open-note], .task-check");
+  if (!control) return;
+  if (control.closest(".board-item") && (boardLinkMode || boardLinkClickBlocked)) return;
+  if (control.dataset.youtube && control.closest("#body, #boardWorld")) {
+    playVideoPreview(control, worldEl.contains(control));
+  } else if (control.dataset.openNote && bodyEl.contains(control)) {
+    if (notes.some(note => note.id === control.dataset.openNote)) selectNote(control.dataset.openNote);
+  } else if (control.classList.contains("task-check") && bodyEl.contains(control)) {
+    const row = control.closest(".ln");
+    if (row.dataset.checked === "true") delete row.dataset.checked;
+    else row.dataset.checked = "true";
+    commitEditor();
+    flushEditorHistory("paste");
+  } else if (control.matches("[data-file-open], [data-file-menu]")) {
+    const context = attachmentContext(control);
+    if (!context) return;
+    if (control.hasAttribute("data-file-open")) openAttachment(context);
+    else {
+      fillAttachmentMenu($("filePop"), context);
+      openPop($("filePop"), control);
+    }
+  }
+});
+
 function download(name, text, type = "application/json") {
   const blob = new Blob([text], { type });
   const a = document.createElement("a");
@@ -6646,11 +7683,74 @@ function download(name, text, type = "application/json") {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-$("exportAllBtn").addEventListener("click", () => {
+/* Visit standalone reference markers while leaving examples inside code fences alone. */
+function mapNoteReferences(body, visit) {
+  let fence = 0;
+  return String(body || "").split("\n").map(line => {
+    if (fence) {
+      const close = FENCE_ONLY_RE.exec(line);
+      if (close && close[1].length >= fence) fence = 0;
+    } else {
+      const open = FENCE_OPEN_RE.exec(line);
+      if (open) fence = open[1].length;
+      else {
+        const file = FILE_BLOCK_RE.exec(line.trim());
+        if (file) return visit("file", file[1], file[2]) ?? line;
+        const linked = LINKED_BLOCK_RE.exec(line.trim());
+        if (linked) return visit("linked", linked[1]) ?? line;
+      }
+    }
+    return line;
+  }).join("\n");
+}
+function noteAttachmentIds(list) {
+  const ids = new Set();
+  for (const note of list) {
+    mapNoteReferences(note.body, (type, id) => { if (type === "file") ids.add(id); });
+    for (const item of note.canvas?.items || []) if (item.type === "file" && item.fileId) ids.add(item.fileId);
+  }
+  return ids;
+}
+async function backupAttachments(ids) {
+  const files = [];
+  for (const id of ids) {
+    const record = await getAttachment(id);
+    if (record) files.push({ id, name: record.name, bytes: b64url(new Uint8Array(await record.blob.arrayBuffer())) });
+  }
+  return files;
+}
+async function restoreAttachments(workspace, files) {
+  const ids = noteAttachmentIds(workspace.notes);
+  if (!ids.size) return;
+  const remap = new Map(Array.from(ids, id => [id, uid()]));
+  const records = [];
+  for (const file of Array.isArray(files) ? files : []) {
+    if (!remap.has(file?.id) || typeof file.bytes !== "string" || typeof file.name !== "string") continue;
+    if (file.bytes.length > Math.ceil(MAX_ATTACHMENT_BYTES * 4 / 3)) throw new Error("Backup attachment is larger than 25 MB.");
+    const blob = new Blob([unb64url(file.bytes)]);
+    records.push([remap.get(file.id), await prepareAttachment(blob, file.name)]);
+  }
+  if (records.length) await attachmentTransaction("readwrite", store => {
+    for (const [id, record] of records) store.put(record, id);
+  });
+  for (const note of workspace.notes) {
+    note.body = mapNoteReferences(note.body, (type, id, block) => type === "file" ? `@[file](${remap.get(id)}/${block})` : null);
+    for (const item of note.canvas.items) if (item.type === "file" && item.fileId) item.fileId = remap.get(item.fileId);
+  }
+}
+
+$("exportAllBtn").addEventListener("click", async () => {
   saveNow();
   const stamp = new Date().toISOString().slice(0, 10);
-  download(`slate-${stamp}.json`, JSON.stringify({ app: "slate", version: 2, notes, groups }, null, 2));
-  toast(`Exported ${notes.length} note${notes.length === 1 ? "" : "s"}` + (groups.length ? ` and ${groups.length} group${groups.length === 1 ? "" : "s"}` : ""));
+  const snapshot = JSON.parse(JSON.stringify({ app: "slate", version: 2, notes, groups }));
+  try {
+    const ids = noteAttachmentIds(snapshot.notes);
+    if (ids.size) snapshot.files = await backupAttachments(ids);
+    download(`slate-${stamp}.json`, JSON.stringify(snapshot, null, 2));
+    const missing = ids.size - (snapshot.files?.length || 0);
+    toast(`Exported ${snapshot.notes.length} note${snapshot.notes.length === 1 ? "" : "s"}` +
+      (missing ? ` · ${missing} attachment${missing === 1 ? "" : "s"} unavailable` : ""));
+  } catch (_) { toast("Couldn't read attachments for the backup."); }
 });
 
 /* read an exported JSON file into fresh notes/groups, remapping folder ids */
@@ -6679,6 +7779,7 @@ function parseSlateFile(data) {
     if (n && typeof n === "object" && typeof n.id === "string" && n.id) noteMap.set(n.id, uid());
   }
   const notesOut = [];
+  const importedAt = now();
   for (const n of incoming) {
     if (!n || typeof n !== "object") continue;
     const canvas = cleanCanvas(n.canvas);
@@ -6687,14 +7788,18 @@ function parseSlateFile(data) {
     }
     notesOut.push({
       id: (typeof n.id === "string" && noteMap.get(n.id)) || uid(),
-      title: String(n.title || ""), body: String(n.body || ""),
+      title: String(n.title || ""), body: mapNoteReferences(n.body, (type, id) =>
+        type === "linked" ? `@[note](${noteMap.get(id) || id})` : null),
       group: n.group && idMap.has(n.group) ? idMap.get(n.group) : null,
       favorite: n.favorite === true,
+      icon: cleanNoteIcon(n.icon),
+      tags: cleanTags(n.tags),
+      journalDate: cleanJournalDate(n.journalDate),
       strokes: Array.isArray(n.strokes) ? n.strokes : [],
       images: cleanImages(n.images), pasted: cleanPasted(n.pasted),
       folds: Array.isArray(n.folds) ? n.folds.filter(i => Number.isInteger(i) && i >= 0) : [],
       canvas,
-      created: n.created || now(), updated: n.updated || now()
+      created: n.created || importedAt, updated: n.updated || importedAt
     });
   }
   return { groups: groupsOut, notes: notesOut };
@@ -6705,6 +7810,7 @@ function replaceSlate(workspace) {
   groups = workspace.groups.slice();
   notes = workspace.notes.length ? workspace.notes.slice() : [blankNote()];
   notes.sort((a, b) => b.updated - a.updated);
+  reserveJournalDates(notes);
   activeId = notes[0].id;
   rememberOpen(activeId);
   imgPool.clear();
@@ -6714,7 +7820,10 @@ function replaceSlate(workspace) {
   if (boardLinkMode) setBoardLinkMode(false);
   titleEl.value = activeNote().title;
   renderEditor(activeNote().body, activeNote().folds);
+  closePops();
+  renderNoteMetadata(activeNote());
   searchEl.value = "";
+  tagFilter = "";
   closeDrawer();
   renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
   if (boardVisible()) renderBoard();
@@ -6736,11 +7845,13 @@ $("openSaveInput").addEventListener("change", async (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   try {
-    const parsed = parseSlateFile(JSON.parse(await f.text()));
+    const data = JSON.parse(await f.text());
+    const parsed = parseSlateFile(data);
     if (!parsed.notes.length) throw new Error("no notes");
     const label = f.name || "this save";
     const count = notes.length;
     if (!confirm(`Open “${label}”?\n\nIt replaces the ${count} note${count === 1 ? "" : "s"} currently in Slate. Export all first if you want to keep them.`)) return;
+    await restoreAttachments(parsed, data.files);
     replaceSlate(parsed);
     toast(`Opened ${parsed.notes.length} note${parsed.notes.length === 1 ? "" : "s"} from ${label}`);
   } catch (err) {
@@ -6756,6 +7867,9 @@ const IMAGE_FILE_RE = /\.(?:png|jpe?g|gif|webp|avif|bmp|ico)$/i;
 const IMAGE_TYPE_RE = /^image\/(?:png|jpeg|gif|webp|avif|bmp|x-icon)$/i;
 
 async function readImportFile(file, allowWorkspace) {
+  if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
+    return { attachment: await prepareAttachment(file, file.name, true) };
+  }
   if (IMAGE_TYPE_RE.test(file.type) || IMAGE_FILE_RE.test(file.name)) {
     if (file.size > 20 * 1024 * 1024) throw new Error("Image is larger than 20 MB.");
     return { image: { id: uid(), src: await prepareImage(file) } };
@@ -6767,7 +7881,7 @@ async function readImportFile(file, allowWorkspace) {
   if (!(html || markdown || source || json || file.type.startsWith("text/") || /\.txt$/i.test(file.name))) {
     throw new Error("Unsupported file type. Choose Markdown, text, HTML, source code, an image, or a Slate JSON backup.");
   }
-  const maxMB = allowWorkspace && json ? 6 : 2;
+  const maxMB = allowWorkspace && json ? 150 : 2;
   if (file.size > maxMB * 1024 * 1024) throw new Error(`File is larger than ${maxMB} MB.`);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" :
@@ -6784,6 +7898,7 @@ async function readImportFile(file, allowWorkspace) {
     if (legacy || data?.app === "slate" || Array.isArray(data?.notes)) {
       const workspace = parseSlateFile(data);
       if (!workspace.notes.length) throw new Error("There are no notes in this Slate backup.");
+      await restoreAttachments(workspace, data.files);
       return { workspace };
     }
   }
@@ -6806,9 +7921,15 @@ async function importNotes(files, groupId = null) {
         for (const note of doc.workspace.notes) imported.push(note);
       } else {
         const title = file.name.replace(/\.[^.]+$/, "").trim() || file.name;
-        imported.push(blankNote(doc.image ?
-          { title, group: groupId, body: tokenFor(doc.image.id), images: [doc.image] } :
-          { title, group: groupId, body: doc.body }));
+        const note = blankNote({ title, group: groupId, body: doc.body || "" });
+        if (doc.image) {
+          note.body = tokenFor(doc.image.id);
+          note.images = [doc.image];
+        } else if (doc.attachment) {
+          const id = await storeAttachment(doc.attachment);
+          note.body = `@[file](${id}/${uid()})`;
+        }
+        imported.push(note);
       }
     } catch (err) {
       errors.push(`${file.name}: ${err.message}`);
@@ -6819,8 +7940,10 @@ async function importNotes(files, groupId = null) {
     for (const note of imported) if (note.group === groupId) note.group = null;
   }
   groups = groups.concat(importedGroups);
+  reserveJournalDates(imported, notes);
   notes = imported.concat(notes);
   searchEl.value = "";
+  tagFilter = "";
   selectNote(imported[0].id);
   if (["draw", "canvas"].includes(currentMode())) applyMode("write");
   if (persist()) {
@@ -6851,6 +7974,19 @@ async function importIntoEditor(file) {
   const anchor = caret || bodyEl.lastElementChild;
   const type = blockType(anchor);
   const end = type === "code" ? codeRunOf(anchor).last : anchor;
+  if (doc.attachment) {
+    try {
+      const id = await storeAttachment(doc.attachment);
+      if (activeNote() !== note || !end.isConnected) {
+        await attachmentTransaction("readwrite", store => store.delete(id));
+        toast("The writing pane changed before the file could be inserted.");
+        return;
+      }
+      insertNoteCard(makeBlock("file", [id, uid()]), end);
+      saveNow();
+    } catch (err) { toast(err.message || "Couldn't attach that file."); }
+    return;
+  }
   const placeCaret = (block) => {
     const r = document.createRange();
     r.selectNodeContents(block);
@@ -6925,7 +8061,7 @@ function parseInline(text, flags) {
   flags = flags || {};
   const runs = [];
   /* *** first, then ** so a combined bold-italic is one token */
-  const re = /`([^`]+)`|\*\*\*([^*]+)\*\*\*|\*\*([^*]+)\*\*|==([^=]+)==|~~([^~]+)~~|\*([^*\n]+)\*|!\[image\]\(slateimg:([a-z0-9]+)\)|((?:https?:\/\/|www\.)[^\s<>"']+)/gi;
+  const re = /`([^`]+)`|\*\*\*([^*]+)\*\*\*|\*\*([^*]+)\*\*|==([^=]+)==|~~([^~]+)~~|\*([^*\n]+)\*|\+\+([^+\n]+)\+\+|!\[image\]\(slateimg:([a-z0-9]+)\)|((?:https?:\/\/|www\.)[^\s<>"']+)/gi;
   let last = 0, m;
   const push = (t, extra) => runs.push(Object.assign({ t: t }, flags, extra || {}));
   const inner = (t, extra) => runs.push(...parseInline(t, Object.assign({}, flags, extra || {})));
@@ -6937,11 +8073,12 @@ function parseInline(text, flags) {
     else if (m[4] != null) inner(m[4], { mk: 1 });
     else if (m[5] != null) inner(m[5], { st: 1 });
     else if (m[6] != null) inner(m[6], { i: 1 });
-    else if (m[7] != null) push("", { img: m[7] });
+    else if (m[7] != null) inner(m[7], { u: 1 });
+    else if (m[8] != null) push("", { img: m[8] });
     else {
-      let url = m[8], tail = (/[.,;:!?)\]}"']+$/.exec(url) || [""])[0];
+      let url = m[9], tail = (/[.,;:!?)\]}"']+$/.exec(url) || [""])[0];
       if (tail) url = url.slice(0, -tail.length);
-      push(url || m[8], { link: url || m[8] });
+      push(url || m[9], { link: url || m[9] });
       if (tail) push(tail, null);
     }
     last = m.index + m[0].length;
@@ -6955,10 +8092,13 @@ function noteDoc(n) {
   const title = String((n && n.title) || "").trim();
   const body = String((n && n.body) || "");
   const blocks = [];
-  let code = null, codeFence = 0;
-  const pushRuns = (type, runs) => {
+  let code = null, codeFence = 0, align = "";
+  const pushRuns = (type, runs, extra = {}) => {
     let buf = [];
-    const flush = () => { if (buf.length) blocks.push({ type: type, runs: buf }); buf = []; };
+    const flush = () => {
+      if (buf.length) blocks.push({ type, runs: buf, ...(align ? { align } : {}), ...extra });
+      buf = [];
+    };
     for (const r of runs) {
       if (r.img) { flush(); blocks.push({ type: "img", id: r.img }); continue; }
       buf.push(r);
@@ -6967,7 +8107,7 @@ function noteDoc(n) {
   };
   const lines = unwrapDocFences(body.split("\n"), false).lines;
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+    let line = lines[i];
     const fm = /^(`{3,})/.exec(line);
     if (fm) {
       const fences = fm[1].length;
@@ -6981,6 +8121,9 @@ function noteDoc(n) {
       continue;
     }
     if (code) { code.lines.push(line); continue; }
+    const alignment = ALIGN_RE.exec(line);
+    align = alignment?.[1] || "";
+    if (alignment) line = line.slice(alignment[0].length);
     let m;
     if (/^:::table\s*$/.test(line.trim())) {
       const rows = [];
@@ -6989,7 +8132,24 @@ function noteDoc(n) {
       blocks.push({ type: "table", rows: normalizeRows(rows) });
       continue;
     }
-    if ((m = /^@\[embed\]\((https?:\/\/[^\s)]+)\)\s*$/i.exec(line.trim()))) { blocks.push({ type: "embed", url: m[1] }); continue; }
+    if ((m = WEB_BLOCK_RE.exec(line.trim()))) {
+      blocks.push({ type: "embed", url: m[2], ...(m[1].toLowerCase() === "bookmark" ? { bookmark: true } : {}) });
+      continue;
+    }
+    if ((m = FILE_BLOCK_RE.exec(line.trim()))) {
+      const name = attachmentMetadata.get(m[1])?.name;
+      pushRuns("p", [{ t: name ? `[Attachment: ${name}]` : "[Attachment]" }]);
+      continue;
+    }
+    if ((m = LINKED_BLOCK_RE.exec(line.trim()))) {
+      const title = notes.find(note => note.id === m[1])?.title.trim() || "Linked note";
+      pushRuns("p", [{ t: title }]);
+      continue;
+    }
+    if ((m = TASK_RE.exec(line))) {
+      pushRuns("p", m[2] ? parseInline(m[2]) : [{ t: "" }], { task: m[1].toLowerCase() === "x" });
+      continue;
+    }
     if ((m = /^!!!\s?(.*)$/.exec(line))) { pushRuns("hint", parseInline(m[1] || "")); continue; }
     if ((m = /^>\s?(.*)$/.exec(line))) { pushRuns("quote", parseInline(m[1] || "")); continue; }
     if (/^(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) blocks.push({ type: "hr" });
@@ -7007,6 +8167,7 @@ const runMarkdown = (runs) => runs.map(r => {
   let t = r.t;
   if (r.c) t = "`" + t + "`";
   if (r.st) t = "~~" + t + "~~";
+  if (r.u) t = "++" + t + "++";
   if (r.i) t = "*" + t + "*";
   if (r.b) t = "**" + t + "**";
   if (r.mk) t = "==" + t + "==";
@@ -7029,7 +8190,7 @@ function docMarkdown(doc, n) {
     }
     if (b.type === "quote") { listCount = 0; out.push("> " + runMarkdown(b.runs).replace(/\n/g, "\n> ")); continue; }
     if (b.type === "hint") { listCount = 0; out.push("!!! " + runMarkdown(b.runs).replace(/\n/g, "\n!!! ")); continue; }
-    if (b.type === "embed") { listCount = 0; out.push("@[embed](" + b.url + ")"); continue; }
+    if (b.type === "embed") { listCount = 0; out.push("@[" + (b.bookmark ? "bookmark" : "embed") + "](" + b.url + ")"); continue; }
     if (b.type === "table") {
       listCount = 0;
       const cell = (c) => String(c).replace(/\|/g, "\\|");
@@ -7038,11 +8199,12 @@ function docMarkdown(doc, n) {
       for (const row of b.rows.slice(1)) out.push("| " + row.map(cell).join(" | ") + " |");
       continue;
     }
+    const alignment = b.align ? `@[align:${b.align}] ` : "";
     const text = runMarkdown(b.runs);
-    if (b.type === "ul") { listCount = 0; out.push("- " + text); }
-    else if (b.type === "ol") { listCount++; out.push(listCount + ". " + text); }
-    else if (b.type === "p") out.push(text);
-    else out.push("#".repeat(Number(b.type.slice(1))) + " " + text);
+    if (b.type === "ul") { listCount = 0; out.push(alignment + "- " + text); }
+    else if (b.type === "ol") { listCount++; out.push(alignment + listCount + ". " + text); }
+    else if (b.type === "p") out.push(alignment + (typeof b.task === "boolean" ? `- [${b.task ? "x" : " "}] ` : "") + text);
+    else out.push(alignment + "#".repeat(Number(b.type.slice(1))) + " " + text);
   }
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
 }
@@ -7062,7 +8224,8 @@ function docPlain(doc) {
       continue;
     }
     const text = runText(b.runs);
-    if (b.type === "ul" || b.type === "ol") out.push("• " + text);
+    if (typeof b.task === "boolean") out.push(`[${b.task ? "x" : " "}] ` + text);
+    else if (b.type === "ul" || b.type === "ol") out.push("• " + text);
     else out.push(text);
   }
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trim() + "\n";
@@ -7083,6 +8246,7 @@ function htmlRuns(runs) {
     if (r.i) t = "<em>" + t + "</em>";
     if (r.mk) t = "<mark>" + t + "</mark>";
     if (r.st) t = "<del>" + t + "</del>";
+    if (r.u) t = "<u>" + t + "</u>";
     if (r.link) t = '<a href="' + htmlEsc(r.link) + '">' + t + "</a>";
     out += t;
   }
@@ -7094,6 +8258,7 @@ function buildHtml(doc, n) {
   const closeList = () => { if (openList) { body.push("</" + openList + ">"); openList = null; } };
   if (doc.title) body.push('<h1 class="note-title">' + htmlEsc(doc.title) + "</h1>");
   for (const b of doc.blocks) {
+    const alignment = ["center", "right"].includes(b.align) ? ` style="text-align:${b.align}"` : "";
     if (b.type !== "ul" && b.type !== "ol") closeList();
     if (b.type === "hr") { body.push("<hr>"); continue; }
     if (b.type === "code") { body.push("<pre><code>" + htmlEsc(b.lines.join("\n")) + "</code></pre>"); continue; }
@@ -7102,10 +8267,10 @@ function buildHtml(doc, n) {
       if (src) body.push('<figure><img src="' + htmlEsc(src) + '" alt="image" loading="lazy"></figure>');
       continue;
     }
-    if (b.type === "quote") { body.push("<blockquote>" + htmlRuns(b.runs) + "</blockquote>"); continue; }
-    if (b.type === "hint") { body.push('<div class="hint">💡 ' + htmlRuns(b.runs) + "</div>"); continue; }
+    if (b.type === "quote") { body.push("<blockquote" + alignment + ">" + htmlRuns(b.runs) + "</blockquote>"); continue; }
+    if (b.type === "hint") { body.push('<div class="hint"' + alignment + '>💡 ' + htmlRuns(b.runs) + "</div>"); continue; }
     if (b.type === "embed") {
-      const src = embedSrc(b.url);
+      const src = !b.bookmark && embedSrc(b.url);
       if (src) body.push('<div class="embed"><iframe src="' + htmlEsc(src) + '" loading="lazy" allowfullscreen title="Embedded media"></iframe></div>');
       else body.push('<p class="embed-link"><a href="' + htmlEsc(b.url) + '">' + htmlEsc(b.url) + "</a></p>");
       continue;
@@ -7118,11 +8283,12 @@ function buildHtml(doc, n) {
     }
     if (b.type === "ul" || b.type === "ol") {
       if (!openList) { openList = b.type; body.push("<" + openList + ">"); }
-      body.push("<li>" + htmlRuns(b.runs) + "</li>");
+      body.push("<li" + alignment + ">" + htmlRuns(b.runs) + "</li>");
       continue;
     }
     const tag = b.type === "h1" ? "h2" : b.type === "h2" ? "h3" : b.type === "h3" ? "h4" : "p";
-    body.push("<" + tag + ">" + htmlRuns(b.runs) + "</" + tag + ">");
+    const task = typeof b.task === "boolean" ? `<input type="checkbox" disabled${b.task ? " checked" : ""}> ` : "";
+    body.push("<" + tag + alignment + ">" + task + htmlRuns(b.runs) + "</" + tag + ">");
   }
   closeList();
   const css = [
@@ -7261,16 +8427,20 @@ function buildPdf(doc, images) {
     if (line.length) lines.push({ words: line, w: lw });
     return lines;
   };
-  const drawLines = (lines, size, indent, leading, style) => {
+  const drawLines = (lines, size, indent, leading, style, align) => {
     for (const ln of lines) {
       need(leading);
       let x = M + indent;
+      const room = Math.max(0, CW - indent - ln.w);
+      if (align === "center") x += room / 2;
+      else if (align === "right") x += room;
       for (const word of ln.words) {
         if (/^\s+$/.test(word.w)) { x += widthOf(word.w, word.kind, size); continue; }
         const ww = widthOf(word.w, word.kind, size);
         if (word.r.c) rect(x - 1.5, y - size * 0.26, ww + 3, size * 1.16, "0.94 0.93 0.90");
         if (word.r.mk) rect(x - 1, y - size * 0.25, ww + 2, size * 1.18, "0.85 0.75 0.35");
         if (word.r.st) rect(x, y + size * 0.28, ww, 0.8, "0.18 0.17 0.15");
+        if (word.r.u && !word.r.link) rect(x, y - size * 0.18, ww, 0.6, "0.18 0.17 0.15");
         if (word.r.link) {
           rect(x, y - size * 0.18, ww, 0.6, "0.4 0.5 0.7");
           text(word.w, x, y, size, word.kind);
@@ -7339,7 +8509,7 @@ function buildPdf(doc, images) {
       const h = lines.length * leading;
       need(h + 8);
       rect(M + 6, y - h + leading - 6, 2, h + 2, "0.72 0.69 0.62");
-      drawLines(lines, size, 18, leading, "quote");
+      drawLines(lines, size, 18, leading, "quote", b.align);
       y -= 4;
       continue;
     }
@@ -7350,7 +8520,7 @@ function buildPdf(doc, images) {
       need(h + 8);
       rect(M, y - h + leading - 2, CW, h, "0.96 0.93 0.88");
       y -= pad;
-      drawLines(lines, size, 14, leading, "hint");
+      drawLines(lines, size, 14, leading, "hint", b.align);
       y -= pad + 3;
       continue;
     }
@@ -7405,14 +8575,15 @@ function buildPdf(doc, images) {
       const prefix = b.type === "ul" ? "• " : listCount + ". ";
       const size = 10.5;
       const lines = layout([{ t: prefix }].concat(b.runs), size, 16);
-      drawLines(lines, size, 16, 15, "li");
+      drawLines(lines, size, 16, 15, "li", b.align);
       continue;
     }
     const size = b.type === "h1" ? 17 : b.type === "h2" ? 14.5 : b.type === "h3" ? 12.5 : 10.5;
     const leading = b.type === "h1" ? 23 : b.type === "h2" ? 19 : b.type === "h3" ? 16 : 15;
     if (b.type !== "p") y -= b.type === "h1" ? 6 : 4;
-    const lines = layout(b.runs, size, 0);
-    drawLines(lines, size, 0, leading, b.type);
+    const task = typeof b.task === "boolean" ? [{ t: `[${b.task ? "x" : " "}] ` }] : [];
+    const lines = layout(task.concat(b.runs), size, 0);
+    drawLines(lines, size, 0, leading, b.type, b.align);
     if (b.type !== "p") y -= 4;
     else y -= 3;
   }
@@ -7554,7 +8725,8 @@ function docxRuns(runs, extra) {
     if (r.mk) props.push('<w:highlight w:val="yellow"/>');
     if (r.st) props.push("<w:strike/>");
     if (r.c) props.push('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>');
-    if (r.link) props.push('<w:color w:val="2A4B8D"/><w:u w:val="single"/>');
+    if (r.link) props.push('<w:color w:val="2A4B8D"/>');
+    if (r.u || r.link) props.push('<w:u w:val="single"/>');
     if (extra) props.push(extra);
     const rPr = props.length ? "<w:rPr>" + props.join("") + "</w:rPr>" : "";
     out += "<w:r>" + rPr + '<w:t xml:space="preserve">' + xmlEsc(r.t) + "</w:t></w:r>";
@@ -7652,8 +8824,11 @@ function buildDocx(doc, images) {
       continue;
     }
     const style = b.type === "h1" ? "Heading1" : b.type === "h2" ? "Heading2" : b.type === "h3" ? "Heading3" : null;
-    if (style) body.push('<w:p><w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' + docxRuns(b.runs) + "</w:p>");
-    else body.push("<w:p>" + docxRuns(b.runs) + "</w:p>");
+    const alignment = ["center", "right"].includes(b.align) ? `<w:jc w:val="${b.align}"/>` : "";
+    const formatting = (style ? '<w:pStyle w:val="' + style + '"/>' : "") + alignment;
+    const task = typeof b.task === "boolean" ? [{ t: `[${b.task ? "x" : " "}] ` }] : [];
+    body.push("<w:p>" + (formatting ? `<w:pPr>${formatting}</w:pPr>` : "") +
+      docxRuns(task.concat(b.runs)) + "</w:p>");
   }
   const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
     '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
@@ -7860,7 +9035,11 @@ function unb64url(str) {
   return out;
 }
 async function packNote(n) {
-  const payload = JSON.stringify({ t: n.title, b: n.body, s: n.strokes, i: cleanImages(n.images), p: cleanPasted(n.pasted), c: cleanCanvas(n.canvas), id: n.id });
+  const payload = JSON.stringify({
+    t: n.title, b: n.body, s: n.strokes, i: cleanImages(n.images),
+    p: cleanPasted(n.pasted), c: cleanCanvas(n.canvas), id: n.id,
+    icon: cleanNoteIcon(n.icon), tags: cleanTags(n.tags), journalDate: cleanJournalDate(n.journalDate)
+  });
   if (!("CompressionStream" in window)) return "raw." + b64url(new TextEncoder().encode(payload));
   const stream = new Blob([payload]).stream().pipeThrough(new CompressionStream("deflate-raw"));
   const buf = new Uint8Array(await new Response(stream).arrayBuffer());
@@ -7883,12 +9062,14 @@ async function unpackNote(token) {
     strokes: Array.isArray(d.s) ? d.s : [],
     images: cleanImages(d.i), pasted: cleanPasted(d.p),
     canvas: cleanCanvas(d.c),
+    icon: cleanNoteIcon(d.icon), tags: cleanTags(d.tags), journalDate: cleanJournalDate(d.journalDate),
     oldId: typeof d.id === "string" ? d.id : ""
   };
 }
 
 $("shareBtn").addEventListener("click", async () => {
   const n = activeNote(); if (!n) return;
+  if (noteAttachmentIds([n]).size) { toast("Use Export all to share notes with attachments."); return; }
   saveNow();
   try {
     const token = await packNote(n);
@@ -7909,9 +9090,11 @@ async function importFromHash() {
   if (!h.startsWith("#n=")) return;
   try {
     const d = await unpackNote(h.slice(3));
-    const n = blankNote({ title: d.title, body: d.body, strokes: d.strokes, images: d.images, pasted: d.pasted, canvas: d.canvas });
-    if (d.oldId) for (const it of n.canvas.items) {
-      if (it.type === "page" && it.noteId === d.oldId) it.noteId = n.id;
+    const { oldId, ...data } = d;
+    const n = blankNote(data);
+    reserveJournalDates([n], notes);
+    if (oldId) for (const it of n.canvas.items) {
+      if (it.type === "page" && it.noteId === oldId) it.noteId = n.id;
     }
     notes.unshift(n);
     activeId = n.id;
@@ -7919,6 +9102,7 @@ async function importFromHash() {
     persist();
     history.replaceState(null, "", location.pathname + location.search);
     titleEl.value = n.title; renderEditor(n.body);
+    renderNoteMetadata(n);
     selectedId = null; editingId = null; selectedLinkId = null;
     if (boardLinkMode) setBoardLinkMode(false);
     renderList();
@@ -7927,6 +9111,22 @@ async function importFromHash() {
   } catch (e) {
     toast("That link couldn't be read.");
   }
+}
+function openAttachmentLink() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const noteId = params.get("attachment"), blockId = params.get("block");
+  if (!noteId || !blockId) return;
+  const note = notes.find(n => n.id === noteId);
+  if (!note) { toast("This attachment belongs to another Slate workspace."); return; }
+  const board = params.get("view") === "canvas";
+  selectNote(note.id);
+  if (board && !boardVisible()) applyMode("canvas");
+  else if (!board && ["canvas", "draw"].includes(currentMode())) applyMode("write");
+  const block = attachmentBlock({ noteId, blockId, board });
+  if (!block) { toast("This attachment block was removed."); return; }
+  if (board) selectBoardItem(block.id);
+  else block.scrollIntoView({ block: "nearest" });
+  openAttachment({ noteId, blockId, board, fileId: board ? block.fileId : block.dataset.fileId });
 }
 
 /* ---------- phones: keep the app inside what you can actually see ---------- */
@@ -8158,7 +9358,17 @@ $("sideBtn").addEventListener("click", () => setSideCollapsed(!app.classList.con
 
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown", (e) => {
-  if (settingsDialog.open) return;
+  if (settingsDialog.open || $("fileViewer").open) return;
+  const inPicker = e.target.closest?.("#emojiPop, #tagPop");
+  if (inPicker) {
+    if (e.key === "Escape") {
+      const anchor = emojiPicker?.anchor || $("addTagBtn");
+      e.preventDefault();
+      closePops();
+      anchor.focus();
+    }
+    return;
+  }
   const mod = e.metaKey || e.ctrlKey;
   const k = e.key.toLowerCase();
   /* slide presentation keys win while it is open */
@@ -8300,6 +9510,7 @@ buildSwatches();
 applyMode(localStorage.getItem(LS_MODE) || (window.innerWidth <= 940 ? "write" : "split"));
 applySide(localStorage.getItem(LS_SIDE) === "1");
 titleEl.value = activeNote().title;
+renderNoteMetadata(activeNote());
 $("credit").textContent = "by Lukas <3";
 renderEditor(activeNote().body, activeNote().folds);
 renderList();
@@ -8311,8 +9522,10 @@ requestAnimationFrame(() => { fitCanvas(); syncTools(); syncBoardView(); });
 importFromHash().finally(() => {
   renderList(); renderPasteChip(); fitCanvas();
   handleLaunchAction();
+  openAttachmentLink();
   refreshInstallUI();
 });
+window.addEventListener("hashchange", openAttachmentLink);
 window.addEventListener("beforeunload", saveNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
 })();

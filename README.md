@@ -13,11 +13,23 @@ storage, so it works offline and nothing leaves the device.
 - **Notes** — sidebar list, favorites, search, autosave, word count. Click any saved note to open it,
   or **New note** for a clean slate; the note you had open reopens when you launch the app.
   Star a note from the top bar to keep it under **Favorites**.
+- **Journals** — open today’s entry from the sidebar. Pick any day in the week,
+  browse adjacent weeks, or return to **Today**. Each local calendar date has one
+  journal entry, with all the same editing and sketch tools as a regular note.
+- **Tags and emoji** — add or remove tags below the note title and filter notes from
+  the sidebar’s **Tags** section. Use the smile button beside the title to set a note
+  icon or insert emoji into the title; the editor’s smile button inserts at the caret,
+  including in headings. Type a name or paste an emoji to find it.
 - **Import files** — pick multiple files from the sidebar, or drop them on the sidebar
   (drop onto a group to file them there). Markdown, plain text, HTML, CSV/TSV, common
-  source files and raster images become notes. To import into the current note, use
+  source files, PDFs and raster images become notes. To import into the current note, use
   **＋ → Import file into note** in the writing toolbar. HTML imports use the editor’s
-  supported text formatting; PDF and Word are export formats.
+  supported text formatting.
+- **PDFs and attachments** — use **/ PDF** or **/ Attachment** while writing, or
+  **PDF** in the edgeless canvas toolbar. Open a PDF card to read it in Slate using
+  your browser’s PDF viewer. Card actions include download, duplicate, copy a link to
+  the block, and delete. Files up to 25 MB stay local; **Export all** includes them
+  in the workspace backup. A block link opens the attachment in the same workspace.
 - **Groups and subgroups** — file notes into folders that nest: *Tech*, *Everyday tasks*,
   *Journal*, with **Linux** and **Web** inside *Tech*. Drag a note onto a group to file it,
   drag it back to the loose area to take it out, or drag one group onto another to nest them.
@@ -120,9 +132,10 @@ cell. The **＋** button opens the insert menu:
   **− Row** and **− Col**.
 
 **Type `/` for the command menu.** At the start of a line (empty or not), or at the end
-of a paragraph — with or without a space before it — `/` opens a searchable list of every
-block format — paragraph, H1–H3, bullets, numbers, code, quote, hint, table, embed, image
-and divider. Keep typing to filter (try `ta`, `he`, `cod`, `emb`); **↑/↓** moves,
+of a paragraph — with or without a space before it — `/` opens a searchable palette
+with text blocks, to-do lists, linked notes, media, alignment, and inline formatting.
+Choose **YouTube**, or paste a YouTube URL on its own to get a thumbnail, a play button,
+and a link to the original video. Keep typing to filter (try `ta`, `he`, `cod`, `emb`); **↑/↓** moves,
 **Enter** inserts, **Esc** closes. The `/` is a shortcut, not text in the note. Slash in
 the middle of a paragraph stays literal, as does `/` inside URL schemes and absolute
 paths (`https://…`, `/usr/local`).

@@ -72,9 +72,11 @@ SUITE = r'''(() => {
     put('Hi\n\n\n'); const o = open();
     if (!o.menu.classList.contains('show')) return 'menu closed';
     if (o.prevented !== true) return 'slash was inserted';
-    if (document.querySelectorAll('#slashList .slash-item').length !== 13)
-      return 'items=' + document.querySelectorAll('#slashList .slash-item').length;
-    if (document.getElementById('slashCount').textContent !== '13') return 'count=' + document.getElementById('slashCount').textContent;
+    const labels = [...document.querySelectorAll('#slashList .slash-item .lbl')].map(el => el.textContent);
+    for (const label of ['Paragraph', 'New Doc', 'Linked Doc', 'Attachment', 'PDF', 'YouTube', 'Align center', 'Underline']) {
+      if (!labels.includes(label)) return 'missing ' + label;
+    }
+    if (Number(document.getElementById('slashCount').textContent) !== labels.length) return 'wrong result count';
     if (S.serializeEditor() !== 'Hi\n\n\n') return 'text changed: ' + S.serializeEditor();
     return true;
   });

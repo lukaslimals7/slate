@@ -5,7 +5,7 @@ This file is the regression inventory for Slate. It lists every automated test i
 
 Last full run: **2026-12-25**
 
-Result: **all 19 suites green, 0 failures** (18 browser suites + launcher).
+Result: **all 21 suites green, 0 failures** (20 browser suites + launcher).
 
 ## At a glance
 
@@ -30,6 +30,8 @@ Result: **all 19 suites green, 0 failures** (18 browser suites + launcher).
 | `tests/code_reload_suite.py` | code blocks with fence-like lines survive reload; pasting or typing a fence keeps the block intact, including language-tagged snippets pasted after existing text, and fenced markdown documents render as markdown | 15 | **15 / 15 passed** |
 | `tests/canvas_suite.py` | edgeless canvas: every block type, 28 sticky tones, freehand board ink and block-to-block connectors, split writing/canvas layout, drag/resize/pan/zoom, selection, slideshow, persistence, exports/imports and sharing | 41 | **41 / 41 passed** |
 | `tests/import_settings_suite.py` | batch file import (Markdown, HTML, CSV, unsupported skip), import into the current note, favorites and settings persistence | 4 | **4 / 4 passed** |
+| `tests/journal_metadata_suite.py` | journals: one entry per local date, week navigation and Today, note icons, emoji in titles and headings, reusable tags, metadata in backups and reload | 5 | **5 / 5 passed** |
+| `tests/media_palette_suite.py` | slash commands (alignment, to-do, New Doc, Linked Doc), YouTube previews, PDF in notes and canvas, duplicate/delete/backup/reload | 7 | **7 / 7 passed** |
 
 ## How to run
 
@@ -77,7 +79,7 @@ Ports used by the suites:
 
 | Port | Suites |
 | ---: | --- |
-| `18768` | `smoke_suite.py`, `notes_suite.py`, `workspace_suite.py`, `paste_suite.py`, `paste_undo_suite.py`, `code_reload_suite.py`, `canvas_suite.py`, `import_settings_suite.py` |
+| `18768` | `smoke_suite.py`, `notes_suite.py`, `workspace_suite.py`, `paste_suite.py`, `paste_undo_suite.py`, `code_reload_suite.py`, `canvas_suite.py`, `import_settings_suite.py`, `journal_metadata_suite.py`, `media_palette_suite.py` |
 | `18769` | `code_select_suite.py`, `undo_suite.py`, `blocks_suite.py`, `divider_suite.py`, `inline_suite.py`, `slash_suite.py`, `export_suite.py` |
 | `18774` | `groups_suite.py` |
 | `18776` | `perf_suite.py`, `mem_suite.py` |
