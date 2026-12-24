@@ -10,10 +10,14 @@ storage, so it works offline and nothing leaves the device.
 
 ## What it does
 
-- **Notes** — sidebar list, search, autosave, word count. Click any saved note to open it,
+- **Notes** — sidebar list, favorites, search, autosave, word count. Click any saved note to open it,
   or **New note** for a clean slate; the note you had open reopens when you launch the app.
-  Written in a quiet contenteditable page set in Lora; the text is still stored as the same
-  plain, markdown-ish string.
+  Star a note from the top bar to keep it under **Favorites**.
+- **Import files** — pick multiple files from the sidebar, or drop them on the sidebar
+  (drop onto a group to file them there). Markdown, plain text, HTML, CSV/TSV, common
+  source files and raster images become notes. To import into the current note, use
+  **＋ → Import file into note** in the writing toolbar. HTML imports use the editor’s
+  supported text formatting; PDF and Word are export formats.
 - **Groups and subgroups** — file notes into folders that nest: *Tech*, *Everyday tasks*,
   *Journal*, with **Linux** and **Web** inside *Tech*. Drag a note onto a group to file it,
   drag it back to the loose area to take it out, or drag one group onto another to nest them.
@@ -63,11 +67,10 @@ storage, so it works offline and nothing leaves the device.
   note's canvas; **Open save** replaces the current slate from an exported JSON file (note
   and canvas page links get fresh ids), while **Import** adds those notes to what is
   already here. **New slate** starts over with one clean note. Also export a drawing as PNG.
-- **Light and dark, with moods** — follows your system, or pick light/dark by hand.
-  The ◐ button also has a quiet accent palette: Terracotta, Cappuccino, Matcha, Ocean,
-  Lavender, Rose, or Minimal for a near-neutral, low-colour workspace. Each mood gently
-  tints both panes — the notes list (background, search field, hover rows, active note) and
-  the writing surface, toolbar and status bar — so the whole shell changes with it. Remembered.
+- **Settings** — choose System, Light or Dark and an accent palette. Adjust the
+  workspace border, sidebar texture, note previews and image smoothing under
+  **Appearance**. The **Editor** section controls typeface, page width, spacing,
+  spellcheck and code line numbers. Preferences are remembered on this device.
 - **Works offline** — the service worker keeps the app cached, so it opens with no network
   at all. The notes never needed one.
 - **Installs like an app** — on a phone (or Chrome on the desktop) it gets a home-screen
