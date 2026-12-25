@@ -208,8 +208,15 @@
   .sidebar .sub-btn[aria-current="true"], .sidebar .sub-btn[aria-pressed="true"]{background:var(--active)}
   .tag-nav{margin:10px 0 4px}
   .tag-nav summary{cursor:pointer}
-  .tag-nav button .tag-name{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .tag-nav .tag-name{
+    min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    padding:2px 7px; border-radius:6px;
+  }
   .tag-nav button small{margin-left:auto; color:var(--muted)}
+  .tag-tint{--tag-ink:hsl(var(--tag-hue) 62% 29%); --tag-fill:hsl(var(--tag-hue) 62% 48% / .14)}
+  html[data-theme="dark"] .tag-tint{--tag-ink:hsl(var(--tag-hue) 72% 77%); --tag-fill:hsl(var(--tag-hue) 65% 62% / .16)}
+  .tag-nav .tag-name, .tag-chip{background:var(--tag-fill); color:var(--tag-ink)}
+  #tagResults .tag-tint .ico{color:var(--tag-ink)}
   .side-navigation .new-btn{margin:0 0 4px}
   .side-actions{border-top:1px solid var(--line); padding:8px 10px}
   .side-actions summary{cursor:pointer; color:var(--muted); padding:5px 8px; font-size:12px}
@@ -281,7 +288,16 @@
   .g-act:hover{background:var(--active); color:var(--ink)}
   .g-body{position:relative}
   .g-empty{padding:3px 8px 8px calc(19px + var(--d,0) * 13px); font-size:11.5px; color:var(--faint)}
-  .g-sep{padding:11px 8px 4px; font-size:9.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--faint)}
+  .journal-nav{margin:10px 0 14px}
+  .journal-category > summary{
+    padding:7px 9px; border-radius:8px; cursor:pointer; font-size:12.5px;
+  }
+  .journal-category > summary:hover{background:var(--hover)}
+  .journal-category-name{
+    display:inline-block; max-width:calc(100% - 55px); overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom;
+  }
+  .journal-category-count{float:right; color:var(--muted); font-variant-numeric:tabular-nums}
   .note-row.nested .note-item{padding-left:calc(10px + var(--d,0) * 22px)}
   .note-row.dragging{opacity:.45}
   .note-move{
@@ -358,11 +374,12 @@
   .tags-bar{display:flex; flex-wrap:wrap; align-items:center; gap:4px; max-width:850px; margin:auto}
   .tags-label{color:var(--muted); font-size:11px; margin-right:3px}
   .tag-chips{display:contents}
-  .tag-chip{display:inline-flex; align-items:center; background:var(--accent-soft); color:var(--accent); border-radius:6px; max-width:100%; font-size:12px}
+  .tag-chip{display:inline-flex; align-items:center; border-radius:6px; max-width:100%; font-size:12px}
   .tag-chip button{padding:3px 6px; min-width:0; overflow-wrap:anywhere}
   .tag-chip button:hover{color:var(--ink)}
-  #tagPop{width:min(265px, calc(100vw - 20px))}
-  #tagResults{max-height:min(38vh, 200px); overflow:auto}
+  #tagPop, #journalCategoryPop{width:min(265px, calc(100vw - 20px))}
+  #tagResults, #journalCategoryResults{max-height:min(38vh, 200px); overflow:auto}
+  #journalCategoryBtn{max-width:min(100%, 230px)}
   .pop-search{width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:var(--bg); font-size:14px}
 
   .workspace{display:grid; grid-template-columns:1fr 1fr; min-height:0; min-width:0}
@@ -1111,6 +1128,7 @@
         <span class="tags-label">Tags</span>
         <div class="tag-chips" id="noteTags"></div>
         <button class="ghost" id="addTagBtn" aria-haspopup="dialog">＋ Add tag</button>
+        <button class="ghost" id="journalCategoryBtn" aria-haspopup="dialog" hidden></button>
       </div>
     </div>
 
@@ -1232,6 +1250,12 @@
   </form>
   <div id="tagResults"></div>
 </div>
+<div class="pop" id="journalCategoryPop" role="dialog" aria-label="Choose a journal category">
+  <form id="journalCategoryForm">
+    <input class="pop-search" id="journalCategoryInput" aria-label="Find or create a journal category" placeholder="Find or create a category…" maxlength="48" autocomplete="off">
+  </form>
+  <div id="journalCategoryResults"></div>
+</div>
 <div class="pop" id="insertPop" role="menu" aria-label="Insert"></div>
 <input type="file" id="bodyFileInput" hidden>
 <dialog class="settings" id="themePop" aria-labelledby="settingsTitle">
@@ -1352,6 +1376,7 @@ let color = COLORS[0], brush = 2.4, erasing = false;
 let notes = [], groups = [], activeId = null;
 let tagFilter = "", tagsExpanded = true;
 let journalWeek = null;
+const collapsedJournalCategories = new Set();
 let undoStack = [], redoStack = [];
 let saveTimer = null, listTimer = null, dirty = false;
 let drawing = false, stroke = null, W = 0, H = 0, dpr = 1;
@@ -1362,16 +1387,16 @@ const BOARD_BRUSHES = [1.4, 2.4, 4, 6.5];
 
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const now = () => Date.now();
-const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, favorite: false, icon: "", tags: [], journalDate: "", strokes: [], images: [], pasted: [], folds: [], canvas: cleanCanvas(), created: now(), updated: now() }, extra);
+const blankNote = (extra = {}) => Object.assign({ id: uid(), title: "", body: "", group: null, favorite: false, icon: "", tags: [], journalDate: "", journalCategory: "", strokes: [], images: [], pasted: [], folds: [], canvas: cleanCanvas(), created: now(), updated: now() }, extra);
 
-const tagName = (value) => typeof value === "string" ?
+const cleanLabel = (value) => typeof value === "string" ?
   Array.from(value.normalize("NFC").replace(/\s+/g, " ").trim()).slice(0, 48).join("").trim() : "";
 const tagKey = (name) => name.toLowerCase();
 const MAX_NOTE_TAGS = 30;
 function cleanTags(list) {
   const tags = new Map();
   for (const value of Array.isArray(list) ? list : []) {
-    const name = tagName(value);
+    const name = cleanLabel(value);
     if (name && !tags.has(tagKey(name))) tags.set(tagKey(name), name);
     if (tags.size >= MAX_NOTE_TAGS) break;
   }
@@ -1387,6 +1412,13 @@ const journalDateKey = (date) => [
   String(date.getDate()).padStart(2, "0")
 ].join("-");
 const dateFromJournalKey = (key) => new Date(key + "T12:00:00");
+const DEFAULT_JOURNAL_CATEGORY = "Daily entries";
+const DEFAULT_JOURNAL_CATEGORY_KEY = DEFAULT_JOURNAL_CATEGORY.toLowerCase();
+function cleanJournalCategory(value) {
+  const name = cleanLabel(value);
+  return name.toLowerCase() === DEFAULT_JOURNAL_CATEGORY_KEY ? "" : name;
+}
+
 function cleanJournalDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
   return journalDateKey(dateFromJournalKey(value)) === value ? value : "";
@@ -1396,7 +1428,10 @@ function reserveJournalDates(incoming, existing = []) {
   for (const note of incoming) {
     if (!note.journalDate) continue;
     /* Keep both notes' contents if a backup or share duplicates a date. */
-    if (used.has(note.journalDate)) note.journalDate = "";
+    if (used.has(note.journalDate)) {
+      note.journalDate = "";
+      note.journalCategory = "";
+    }
     else used.add(note.journalDate);
   }
 }
@@ -1455,6 +1490,7 @@ function load() {
     icon: cleanNoteIcon(n.icon),
     tags: cleanTags(n.tags),
     journalDate: cleanJournalDate(n.journalDate),
+    journalCategory: cleanJournalCategory(n.journalCategory),
     strokes: Array.isArray(n.strokes) ? n.strokes : [],
     images: cleanImages(n.images),
     pasted: cleanPasted(n.pasted),
@@ -1837,7 +1873,7 @@ function renderList() {
     if (tagFilter) notesEl.append(sidebarTags(tags));
     const list = notes
       .filter(n => (!tagFilter || n.tags.some(tag => tagKey(tag) === tagFilter)) &&
-        (!q || (n.title + " " + n.body + " " + n.tags.join(" ")).toLowerCase().includes(q)))
+        (!q || [n.title, n.body, n.tags.join(" "), n.journalDate ? journalCategoryName(n) : ""].join(" ").toLowerCase().includes(q)))
       .sort(byUpdated);
     if (!list.length) {
       const d = document.createElement("div");
@@ -1880,6 +1916,11 @@ function renderList() {
   }
   notesEl.append(favorites);
   notesEl.append(sidebarTags(tags));
+  const journals = journalCategories();
+  if (journals.size) notesEl.append(sidebarJournals(journals));
+
+  const loose = notes.filter(n => !n.group && !n.journalDate).sort(byUpdated);
+  if (journals.size && !groups.length && !loose.length) return;
   const organize = document.createElement("div");
   organize.className = "section-label";
   organize.textContent = "Organize";
@@ -1888,12 +1929,11 @@ function renderList() {
   const frag = document.createDocumentFragment();
   for (const g of childGroups(null)) frag.appendChild(groupBlock(g, 0));
 
-  const loose = notes.filter(n => !n.group).sort(byUpdated);
   if (loose.length) {
     if (groups.length) {
       const sep = document.createElement("div");
-      sep.className = "g-sep";
-      sep.textContent = "Uncategorized";
+      sep.className = "section-label";
+      sep.textContent = "Loose notes";
       frag.appendChild(sep);
     }
     for (const n of loose) frag.appendChild(noteRow(n, 0, false));
@@ -1910,6 +1950,15 @@ function renderList() {
 function scheduleList() { clearTimeout(listTimer); listTimer = setTimeout(renderList, 250); }
 
 /* ---------- note tags and daily journals ---------- */
+const TAG_HUES = [8, 29, 53, 143, 174, 211, 264, 318];
+function tintTag(element, key) {
+  let hash = 0;
+  for (const character of key) hash = (Math.imul(hash, 31) + character.codePointAt(0)) >>> 0;
+  const index = ((hash ^ (hash >>> 16)) >>> 0) % TAG_HUES.length;
+  element.classList.add("tag-tint");
+  element.style.setProperty("--tag-hue", TAG_HUES[index]);
+}
+
 function workspaceTags() {
   const tags = new Map();
   for (const note of notes) {
@@ -1948,6 +1997,7 @@ function sidebarTags(tags) {
     button.setAttribute("aria-pressed", String(key === tagFilter));
     const title = document.createElement("span");
     title.className = "tag-name";
+    tintTag(title, key);
     title.textContent = "# " + name;
     const total = document.createElement("small");
     total.textContent = count;
@@ -1974,6 +2024,7 @@ function renderNoteTags(note) {
   for (const name of note.tags) {
     const chip = document.createElement("span");
     chip.className = "tag-chip";
+    tintTag(chip, tagKey(name));
     const show = document.createElement("button");
     show.textContent = "# " + name;
     show.title = "Show notes tagged " + name;
@@ -2000,7 +2051,7 @@ function renderNoteTags(note) {
 
 function addNoteTag(name) {
   const note = activeNote();
-  name = tagName(name);
+  name = cleanLabel(name);
   if (!note || !name) return;
   const key = tagKey(name);
   if (!note.tags.some(tag => tagKey(tag) === key)) {
@@ -2015,7 +2066,7 @@ function addNoteTag(name) {
 }
 
 function renderTagChoices() {
-  const query = tagName($("tagInput").value);
+  const query = cleanLabel($("tagInput").value);
   const key = tagKey(query);
   const current = new Set(activeNote().tags.map(tagKey));
   const tags = workspaceTags();
@@ -2023,11 +2074,15 @@ function renderTagChoices() {
   results.replaceChildren();
   for (const tag of tags) {
     if (!current.has(tag.key) && tag.key.includes(key)) {
-      results.append(popButton("#", tag.name, null, () => addNoteTag(tag.name)));
+      const choice = popButton("#", tag.name, null, () => addNoteTag(tag.name));
+      tintTag(choice, tag.key);
+      results.append(choice);
     }
   }
   if (key && !tags.some(tag => tag.key === key)) {
-    results.append(popButton("+", `Create “${query}”`, null, () => addNoteTag(query)));
+    const choice = popButton("+", `Create “${query}”`, null, () => addNoteTag(query));
+    tintTag(choice, key);
+    results.append(choice);
   }
   if (!results.childElementCount) results.append(popTitle("Type a name to create a tag"));
 }
@@ -2047,6 +2102,102 @@ $("tagForm").addEventListener("submit", (e) => {
 const journalTitleFormat = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" });
 const journalWeekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short" });
 const journalMonthFormat = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short" });
+
+const journalCategoryName = (note) => note.journalCategory || DEFAULT_JOURNAL_CATEGORY;
+function journalCategories() {
+  const categories = new Map();
+  const journalNotes = notes.filter(n => n.journalDate).sort((a, b) => b.journalDate.localeCompare(a.journalDate));
+  for (const note of journalNotes) {
+    const name = journalCategoryName(note);
+    const key = name.toLowerCase();
+    if (!categories.has(key)) categories.set(key, { name, entries: [] });
+    categories.get(key).entries.push(note);
+  }
+  return categories;
+}
+
+function sidebarJournals(categories) {
+  const section = document.createElement("section");
+  section.className = "journal-nav";
+  const label = document.createElement("div");
+  label.className = "section-label";
+  label.textContent = "Journal entries";
+  section.append(label);
+  const sorted = Array.from(categories).sort(([, a], [, b]) => a.name.localeCompare(b.name));
+  for (const [key, { name, entries }] of sorted) {
+    const category = document.createElement("details");
+    category.className = "journal-category";
+    category.open = !collapsedJournalCategories.has(key);
+    const summary = document.createElement("summary");
+    const title = document.createElement("span");
+    title.className = "journal-category-name";
+    title.textContent = name;
+    summary.title = name;
+    const count = document.createElement("small");
+    count.className = "journal-category-count";
+    count.textContent = entries.length;
+    summary.append(title, count);
+    category.append(summary);
+    summary.addEventListener("click", () => {
+      if (category.open) collapsedJournalCategories.add(key);
+      else collapsedJournalCategories.delete(key);
+    });
+    for (const note of entries) category.append(noteRow(note, 0, !!note.group));
+    section.append(category);
+  }
+  return section;
+}
+
+function setJournalCategory(name) {
+  const note = activeNote();
+  if (!note?.journalDate || !name) return;
+  const key = name.toLowerCase();
+  note.journalCategory = cleanJournalCategory(journalCategories().get(key)?.name || name);
+  collapsedJournalCategories.delete(key);
+  scheduleSave();
+  renderJournalCategory(note);
+  renderList();
+  closePops();
+  $("journalCategoryBtn").focus();
+}
+
+function renderJournalCategory(note) {
+  const button = $("journalCategoryBtn");
+  button.hidden = !note.journalDate;
+  button.textContent = `Category: ${journalCategoryName(note)} ▾`;
+  button.title = `Change journal category: ${journalCategoryName(note)}`;
+}
+
+function renderJournalCategoryChoices() {
+  const query = cleanLabel($("journalCategoryInput").value);
+  const key = query.toLowerCase();
+  const current = journalCategoryName(activeNote()).toLowerCase();
+  const names = new Map([[DEFAULT_JOURNAL_CATEGORY_KEY, DEFAULT_JOURNAL_CATEGORY]]);
+  for (const [categoryKey, category] of journalCategories()) names.set(categoryKey, category.name);
+  const results = $("journalCategoryResults");
+  results.replaceChildren();
+  for (const [categoryKey, name] of Array.from(names).sort(([, a], [, b]) => a.localeCompare(b))) {
+    if (categoryKey.includes(key)) {
+      results.append(popButton("▦", name, null, () => setJournalCategory(name), categoryKey === current));
+    }
+  }
+  if (key && !names.has(key)) {
+    results.append(popButton("+", `Create “${query}”`, null, () => setJournalCategory(query)));
+  }
+}
+
+$("journalCategoryBtn").addEventListener("click", () => {
+  const input = $("journalCategoryInput");
+  input.value = "";
+  renderJournalCategoryChoices();
+  openPop($("journalCategoryPop"), $("journalCategoryBtn"));
+  input.focus();
+});
+$("journalCategoryInput").addEventListener("input", renderJournalCategoryChoices);
+$("journalCategoryForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  setJournalCategory(cleanLabel($("journalCategoryInput").value));
+});
 
 function shiftJournalDate(base, days) {
   const date = new Date(base);
@@ -2099,6 +2250,7 @@ function renderNoteMetadata(note) {
     journalWeek = shiftJournalDate(date, -date.getDay());
   }
   renderJournalWeek();
+  renderJournalCategory(note);
   renderNoteTags(note);
 }
 
@@ -2112,6 +2264,7 @@ function openJournal(key) {
   }
   tagFilter = "";
   searchEl.value = "";
+  collapsedJournalCategories.delete(journalCategoryName(note).toLowerCase());
   if (["draw", "canvas"].includes(currentMode())) applyMode("write");
   if (note.id === activeId) {
     renderNoteMetadata(note);
@@ -2120,6 +2273,7 @@ function openJournal(key) {
   } else {
     selectNote(note.id);
   }
+  notesEl.querySelector(".journal-nav .note-item.active")?.scrollIntoView({ block: "nearest" });
 }
 
 function openTodayJournal() { openJournal(journalDateKey(new Date())); }
@@ -4685,7 +4839,7 @@ try {
 } catch (_) {}
 function closePops() {
   emojiPicker = null;
-  for (const id of ["emojiPop", "tagPop", "insertPop", "gmenu", "movePop", "pagePop", "filePop"]) {
+  for (const id of ["emojiPop", "tagPop", "journalCategoryPop", "insertPop", "gmenu", "movePop", "pagePop", "filePop"]) {
     const el = $(id);
     if (el) el.classList.remove("show");
   }
@@ -5235,7 +5389,7 @@ $("bodyImageInput").addEventListener("change", async (e) => {
   if (f) await attachToNote(f);
 });
 document.addEventListener("pointerdown", (e) => {
-  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #noteIconBtn, #addTagBtn, #insertBtn, #themeBtn, .note-move, .g-act, #boardSelbar [data-selact='link'], [data-page-pick]")) { closePops(); slashClose(); }
+  if (e.target.closest && !e.target.closest(".pop, .slash, #emojiBtn, #noteIconBtn, #addTagBtn, #journalCategoryBtn, #insertBtn, #themeBtn, .note-move, .g-act, #boardSelbar [data-selact='link'], [data-page-pick]")) { closePops(); slashClose(); }
 });
 window.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePops(); slashClose(true); } });
 window.addEventListener("resize", closePops);
@@ -7795,6 +7949,7 @@ function parseSlateFile(data) {
       icon: cleanNoteIcon(n.icon),
       tags: cleanTags(n.tags),
       journalDate: cleanJournalDate(n.journalDate),
+      journalCategory: cleanJournalCategory(n.journalCategory),
       strokes: Array.isArray(n.strokes) ? n.strokes : [],
       images: cleanImages(n.images), pasted: cleanPasted(n.pasted),
       folds: Array.isArray(n.folds) ? n.folds.filter(i => Number.isInteger(i) && i >= 0) : [],
@@ -9038,7 +9193,8 @@ async function packNote(n) {
   const payload = JSON.stringify({
     t: n.title, b: n.body, s: n.strokes, i: cleanImages(n.images),
     p: cleanPasted(n.pasted), c: cleanCanvas(n.canvas), id: n.id,
-    icon: cleanNoteIcon(n.icon), tags: cleanTags(n.tags), journalDate: cleanJournalDate(n.journalDate)
+    icon: cleanNoteIcon(n.icon), tags: cleanTags(n.tags), journalDate: cleanJournalDate(n.journalDate),
+    journalCategory: cleanJournalCategory(n.journalCategory)
   });
   if (!("CompressionStream" in window)) return "raw." + b64url(new TextEncoder().encode(payload));
   const stream = new Blob([payload]).stream().pipeThrough(new CompressionStream("deflate-raw"));
@@ -9063,6 +9219,7 @@ async function unpackNote(token) {
     images: cleanImages(d.i), pasted: cleanPasted(d.p),
     canvas: cleanCanvas(d.c),
     icon: cleanNoteIcon(d.icon), tags: cleanTags(d.tags), journalDate: cleanJournalDate(d.journalDate),
+    journalCategory: cleanJournalCategory(d.journalCategory),
     oldId: typeof d.id === "string" ? d.id : ""
   };
 }

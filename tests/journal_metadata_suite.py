@@ -55,6 +55,27 @@ results = js(r"""(async () => {
     expect(noteRows().length === count + 1, 'Opening two dates created an unexpected number of entries');
   });
 
+  await check('journals start in Daily entries and can be moved into a reusable category', () => {
+    const categories = () => Array.from(document.querySelectorAll('.journal-category'));
+    expect(categories().length === 1 && categories()[0].textContent.includes('Daily entries') &&
+      categories()[0].querySelectorAll('.note-item').length === 2, 'Existing entries were not grouped by default');
+    $('journalCategoryBtn').click();
+    setInput($('journalCategoryInput'), 'Personal reflections');
+    $('journalCategoryResults').querySelector('button').click();
+    expect(S.activeNote().journalCategory === 'Personal reflections', 'Creating the category did not assign it');
+    const daily = categories().find(category => category.textContent.includes('Daily entries'));
+    daily.querySelector('.note-item').click();
+    $('journalCategoryBtn').click();
+    setInput($('journalCategoryInput'), 'personal reflections');
+    $('journalCategoryResults').querySelector('button').click();
+    expect(categories().length === 1 && categories()[0].querySelectorAll('.note-item').length === 2,
+      'Reusing a category did not group the entries together');
+    $('journalsBtn').click();
+    setInput($('search'), 'personal reflections');
+    expect(noteRows().length === 2, 'Searching by journal category did not find both entries');
+    $('allNotesBtn').click();
+  });
+
   await check('picker sets an icon and inserts emoji in both titles and headings', () => {
     setInput($('title'), 'Daily idea');
     $('title').setSelectionRange(0, 0);
@@ -80,10 +101,16 @@ results = js(r"""(async () => {
     tag('project log');
     expect(S.activeNote().tags.join(',') === 'Project Log', 'Duplicate case variant was added');
     tag('Temporary');
+    const [project, temporary] = $('noteTags').querySelectorAll('.tag-chip');
+    const sidebarTag = document.querySelector('.tag-nav .tag-name');
+    expect(getComputedStyle(project).backgroundColor === getComputedStyle(sidebarTag).backgroundColor &&
+      getComputedStyle(project).backgroundColor !== getComputedStyle(temporary).backgroundColor,
+      'Tag colors are missing or inconsistent across the sidebar and editor');
     $('noteTags').querySelector('[aria-label="Remove tag Temporary"]').click();
     expect(S.activeNote().tags.length === 1, 'Removing a tag did not update the note');
     $('newBtn').click();
-    expect($('journalBar').hidden && !S.activeNote().journalDate, 'Regular notes inherited the journal');
+    expect($('journalBar').hidden && $('journalCategoryBtn').hidden && !S.activeNote().journalDate,
+      'Regular notes inherited the journal controls');
     setInput($('title'), 'Planning');
     $('addTagBtn').click();
     setInput($('tagInput'), 'project');
@@ -101,11 +128,13 @@ results = js(r"""(async () => {
     $('journalsBtn').click();
     const note = S.activeNote();
     const copied = await S.unpackNote(await S.packNote(note));
-    expect(copied.icon === '📓' && copied.tags[0] === 'Project Log' && copied.journalDate === journalDate,
+    expect(copied.icon === '📓' && copied.tags[0] === 'Project Log' && copied.journalDate === journalDate &&
+      copied.journalCategory === 'Personal reflections',
       'Share link lost metadata');
     const transfer = new DataTransfer();
     const file = new File([JSON.stringify({ app: 'slate', notes: [
-      { ...note, title: 'Imported copy of the day' }
+      { ...note, title: 'Imported copy of the day' },
+      { ...note, journalDate: '2001-01-01', journalCategory: 'Archive', id: 'archive' }
     ] })], 'backup.json', { type: 'application/json' });
     transfer.items.add(file);
     $('fileInput').files = transfer.files;
@@ -116,8 +145,10 @@ results = js(r"""(async () => {
     }
     expect(S.activeNote().title === 'Imported copy of the day', 'Backup note did not import');
     expect(S.activeNote().icon === note.icon && S.activeNote().tags[0] === 'Project Log' &&
-      S.activeNote().body === note.body && !S.activeNote().journalDate,
+      S.activeNote().body === note.body && !S.activeNote().journalDate && !S.activeNote().journalCategory,
       'Duplicate-date backup lost content or claimed an occupied date');
+    expect(Array.from(document.querySelectorAll('.journal-category-name')).some(name => name.textContent === 'Archive'),
+      'Backup import lost the journal category');
     $('journalsBtn').click();
     expect(S.activeNote().id === journalId, 'Backup displaced the original journal');
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }));
@@ -130,7 +161,7 @@ wait_for_load()
 reloaded = js("""(() => {
   const note = window.__slate.activeNote();
   return note.title === '🚀Daily idea' && note.icon === '📓' && note.tags[0] === 'Project Log' &&
-    !!note.journalDate && note.body.includes('## Journal draft✨') &&
+    !!note.journalDate && note.journalCategory === 'Personal reflections' && note.body.includes('## Journal draft✨') &&
     !document.getElementById('journalBar').hidden;
 })()""")
 results.append({"name": "journal, title, heading, icon and tags survive reload", "error": "" if reloaded else "State missing after reload"})
