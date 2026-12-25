@@ -126,6 +126,65 @@ check(r"""
 """, password=password)
 print("PASS reload requires the correct password and decrypts the latest notes and PDF")
 
+check(r"""
+  $('fileViewerClose').click();
+  $('themeBtn').click();
+  document.querySelector('[data-settings-section="privacy"]').click();
+  const toggle = $('privacyEnable');
+  expect(toggle.getAttribute('aria-checked') === 'true', 'The switch does not show protection is on');
+  toggle.click();
+  submit('incorrect test password');
+  await wait(() => $('passwordError').textContent.includes('Wrong password'));
+  expect(toggle.getAttribute('aria-checked') === 'true' && localStorage.getItem('slate.protection.v1') === 'on',
+    'Wrong password disabled protection');
+
+  const setItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (key, value) {
+    if (key === 'slate.groups.v1') throw new DOMException('Test quota', 'QuotaExceededError');
+    setItem.call(this, key, value);
+  };
+  try {
+    submit(password);
+    await wait(() => $('passwordError').textContent.includes('Protection is still on'));
+  } finally { Storage.prototype.setItem = setItem; }
+  expect(localStorage.getItem('slate.protection.v1') === 'on' && !localStorage.getItem('slate.notes.v1'),
+    'Failed conversion left plaintext or changed protection');
+  expect((await readDb('vault')).length === 1 && (await readDb('files'))[0].data.cipher,
+    'Failed conversion discarded encrypted data');
+  $('passwordCancel').click();
+  expect(toggle.getAttribute('aria-checked') === 'true', 'Cancelling changed the switch');
+
+  toggle.click();
+  submit(password);
+  await wait(() => !$('passwordDialog').open && toggle.getAttribute('aria-checked') === 'false');
+  expect(!localStorage.getItem('slate.protection.v1') && $('lockBtn').hidden && !$('shareBtn').hidden,
+    'Turning off protection did not restore the normal workspace controls');
+  expect(localStorage.getItem('slate.notes.v1').includes('Saved after encryption'), 'The latest notes were not saved in plain storage');
+  expect(localStorage.getItem('slate.groups.v1').includes('Confidential folder'), 'The group was lost');
+  expect((await readDb('vault')).length === 0, 'The retired encrypted workspace still exists');
+  const [file] = await readDb('files');
+  expect(file.name === 'private.pdf' && file.blob.type === 'application/pdf' && !file.data, 'The attachment was not decrypted');
+
+  $('settingsClose').click();
+  $('exportBtn').click();
+  expect($('xmenu').textContent.includes('Copy as markdown') && !$('xmenu').textContent.includes('Encrypted note'),
+    'Regular export formats did not return');
+  return true;
+""", password=password)
+print("PASS disabling requires the password, rolls back failed conversion, and restores regular exports")
+
+goto_url(url + "&unprotected=1")
+wait_for_load()
+check(r"""
+  expect(!$('passwordDialog').open && !$('app').hidden && $('title').value === 'Private meeting title',
+    'Slate did not reopen without a password');
+  await wait(() => $('body').querySelector('.file-name')?.textContent === 'private.pdf');
+  $('body').querySelector('[data-file-open]').click();
+  await wait(() => $('fileViewer').open);
+  return true;
+""")
+print("PASS disabling protection survives reload with notes and attachments intact")
+
 goto_url("http://127.0.0.1:18769" + path)
 wait_for_load()
 check(r"""
@@ -143,4 +202,4 @@ check(r"""
   return true;
 """, password=password, archive=archive)
 print("PASS an encrypted import requires its password and protects a fresh workspace")
-print("PROTECTION 3/3 passed")
+print("PROTECTION 5/5 passed")

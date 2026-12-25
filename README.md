@@ -90,6 +90,9 @@ storage, so it works offline and nothing leaves the device.
   **Import files** and **Open save** ask for the export password. Importing one
   into an unprotected workspace turns on protection there. The launcher at
   localhost or an HTTPS install supports this feature in modern browsers.
+  Turn the Privacy switch off with your current password to store notes and
+  attachments without encryption and restore the regular export formats.
+  Previously exported `.slate` files still require their original password.
   There’s no password recovery, and exports you made before enabling protection
   remain readable. Notes are visible while the workspace is unlocked.
 - **Works offline** — the service worker keeps the app cached, so it opens with no network

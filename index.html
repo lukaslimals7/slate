@@ -551,6 +551,8 @@
   .password-dialog label[hidden]{display:none}
   .password-actions{display:flex; justify-content:flex-end; gap:8px}
   .password-actions button, #privacyEnable{background:var(--active); color:var(--ink)}
+  #privacyEnable{min-width:52px}
+  #privacyEnable[aria-checked="true"]{background:var(--accent-soft); color:var(--accent)}
   #passwordError{color:var(--ink); min-height:1em}
   .settings[open]{display:grid; grid-template-columns:184px minmax(0, 1fr)}
   .settings-nav{padding:18px 12px; background:var(--side-bg); border-right:1px solid var(--side-line)}
@@ -1325,8 +1327,11 @@
       <h3>Workspace protection</h3>
       <p id="privacyStatus">Protect the notes and attachments saved in this browser with a password.</p>
       <div class="settings-group setting-row">
-        <p>Slate cannot recover a forgotten password. Keep it somewhere safe.</p>
-        <button type="button" class="ghost" id="privacyEnable">Set password</button>
+        <div>
+          <strong id="privacyToggleLabel">Encrypt notes and attachments</strong>
+          <p>Slate cannot recover a forgotten password.</p>
+        </div>
+        <button type="button" class="ghost" id="privacyEnable" role="switch" aria-checked="false" aria-labelledby="privacyToggleLabel">Off</button>
       </div>
     </section>
     <section id="settingsShortcuts" data-settings-panel="shortcuts" hidden>
@@ -7639,11 +7644,23 @@ async function withStorage(stores, mode, work) {
   });
 }
 function attachmentTransaction(mode, work) {
-  return withStorage("files", mode, tx => {
-    if (mode === "readwrite" && !vaultState && localStorage.getItem(LS_VAULT)) {
-      throw new Error("Workspace protection is changing. Reopen Slate.");
+  const state = vaultState;
+  const protectedWrite = mode === "readwrite" && state;
+  return withStorage(protectedWrite ? ["files", "vault"] : "files", mode, tx => {
+    const store = tx.objectStore("files");
+    let request;
+    if (protectedWrite) {
+      const current = tx.objectStore("vault").get("workspace");
+      current.onsuccess = () => {
+        if (localStorage.getItem(LS_VAULT) !== "on" || !sameVaultKey(current.result, state)) { tx.abort(); return; }
+        try { request = work(store); } catch (_) { tx.abort(); }
+      };
+    } else {
+      if (mode === "readwrite" && localStorage.getItem(LS_VAULT)) {
+        throw new Error("Workspace protection is changing. Reopen Slate.");
+      }
+      request = work(store);
     }
-    const request = work(tx.objectStore("files"));
     return () => request?.result;
   });
 }
@@ -7670,14 +7687,16 @@ async function sealAttachment(record, id, key) {
     data: await sealBytes(key, await record.blob.arrayBuffer(), `file-bytes/${id}`)
   };
 }
+async function openSealedAttachment(record, id, key) {
+  const meta = JSON.parse(decoder.decode(await openBytes(key, record.meta, `file-info/${id}`)));
+  const bytes = await openBytes(key, record.data, `file-bytes/${id}`);
+  return { ...meta, blob: new Blob([bytes], { type: meta.pdf ? "application/pdf" : "application/octet-stream" }) };
+}
 async function getAttachment(id) {
   const record = await attachmentTransaction("readonly", store => store.get(id));
   if (!record) return null;
   if (!vaultState) return localStorage.getItem(LS_VAULT) ? null : record;
-  const key = vaultState.key;
-  const meta = JSON.parse(decoder.decode(await openBytes(key, record.meta, `file-info/${id}`)));
-  const bytes = await openBytes(key, record.data, `file-bytes/${id}`);
-  return { ...meta, blob: new Blob([bytes], { type: meta.pdf ? "application/pdf" : "application/octet-stream" }) };
+  return openSealedAttachment(record, id, vaultState.key);
 }
 async function storeAttachment(record) {
   const id = uid();
@@ -7697,11 +7716,30 @@ function readVault() {
     return () => request.result;
   });
 }
+function readAllAttachments() {
+  return withStorage("files", "readonly", tx => {
+    const store = tx.objectStore("files");
+    const keys = store.getAllKeys(), values = store.getAll();
+    return () => [keys.result, values.result];
+  });
+}
+function sameVaultKey(record, state) {
+  return record?.salt && b64url(record.salt) === b64url(state.salt);
+}
+async function unlockWorkspace(record, password) {
+  const key = await deriveSlateKey(password, record.salt);
+  let data;
+  try { data = JSON.parse(decoder.decode(await openBytes(key, record, "workspace"))); }
+  catch (_) { throw new Error("Wrong password or damaged workspace."); }
+  if (!Array.isArray(data?.notes) || !Array.isArray(data.groups)) throw new Error("This workspace is damaged.");
+  return { key, data };
+}
 function workspaceBytes() {
   pruneImages();
   return encoder.encode(JSON.stringify({ notes, groups, open: activeId }));
 }
 function persistProtected() {
+  if (localStorage.getItem(LS_VAULT) !== "on") return Promise.resolve(false);
   dirty = true;
   const change = ++vaultChanges;
   const state = vaultState;
@@ -7717,7 +7755,12 @@ function persistProtected() {
           const store = tx.objectStore("vault");
           const current = store.get("workspace");
           current.onsuccess = () => {
-            if (current.result?.revision !== state.revision) { conflict = true; tx.abort(); return; }
+            if (localStorage.getItem(LS_VAULT) !== "on" ||
+                !sameVaultKey(current.result, state) || current.result.revision !== state.revision) {
+              conflict = true;
+              tx.abort();
+              return;
+            }
             store.put({ version: 1, salt: state.salt, revision: state.revision + 1, ...sealed }, "workspace");
           };
         });
@@ -7755,11 +7798,7 @@ async function enableProtection(password) {
     localStorage.setItem(LS_VAULT, "pending");
     let committed = false;
     try {
-      const [ids, records] = await withStorage("files", "readonly", tx => {
-        const store = tx.objectStore("files");
-        const keys = store.getAllKeys(), values = store.getAll();
-        return () => [keys.result, values.result];
-      });
+      const [ids, records] = await readAllAttachments();
       for (let i = 0; i < records.length; i++) records[i] = await sealAttachment(records[i], ids[i], key);
       clearTimeout(saveTimer);
       const sealed = await sealBytes(key, workspaceBytes(), "workspace");
@@ -7779,6 +7818,67 @@ async function enableProtection(password) {
         saveNow();
       }
       throw error;
+    }
+  });
+}
+
+async function disableProtection(password) {
+  await navigator.locks.request(LS_VAULT, async () => {
+    const state = vaultState;
+    const current = await readVault();
+    if (!state || !sameVaultKey(current, state) || localStorage.getItem(LS_VAULT) !== "on") {
+      throw new Error("Workspace protection changed in another tab. Reopen Slate.");
+    }
+    const { key } = await unlockWorkspace(current, password);
+    if (!await saveNow()) throw new Error("Save your edits before turning protection off.");
+
+    let committed = false;
+    let stagingError;
+    localStorage.setItem(LS_VAULT, "disabling");
+    try {
+      const [ids, records] = await readAllAttachments();
+      for (let i = 0; i < records.length; i++) records[i] = await openSealedAttachment(records[i], ids[i], key);
+      pruneImages();
+      const storedNotes = JSON.stringify(notes), storedGroups = JSON.stringify(groups);
+      const open = activeId;
+      await withStorage(["files", "vault"], "readwrite", tx => {
+        const vault = tx.objectStore("vault");
+        const request = vault.get("workspace");
+        request.onsuccess = () => {
+          if (!sameVaultKey(request.result, state) || request.result.revision !== state.revision) {
+            stagingError = new Error("Another tab saved first. Reopen Slate before turning protection off.");
+            tx.abort();
+            return;
+          }
+          try {
+            // Keep the encrypted copy authoritative until all plain data has been saved.
+            localStorage.setItem(LS_NOTES, storedNotes);
+            localStorage.setItem(LS_GROUPS, storedGroups);
+            localStorage.setItem(LS_OPEN, open);
+            const files = tx.objectStore("files");
+            ids.forEach((id, i) => files.put(records[i], id));
+            vault.delete("workspace");
+          } catch (error) {
+            stagingError = error.name === "QuotaExceededError"
+              ? new Error("These notes exceed unencrypted storage. Protection is still on.")
+              : error;
+            tx.abort();
+          }
+        };
+      });
+      committed = true;
+      vaultState = null;
+      localStorage.removeItem(LS_VAULT);
+      // Include any editor work that completed while the attachment conversion ran.
+      clearTimeout(saveTimer);
+      rememberOpen(activeId);
+      persist();
+    } catch (error) {
+      if (!committed) {
+        clearPlainWorkspace();
+        localStorage.setItem(LS_VAULT, "on");
+      }
+      throw stagingError || error;
     }
   });
 }
@@ -7836,7 +7936,8 @@ $("passwordForm").addEventListener("submit", async event => {
 
 function renderProtection() {
   const enabled = Boolean(vaultState);
-  $("privacyEnable").hidden = enabled;
+  $("privacyEnable").setAttribute("aria-checked", String(enabled));
+  $("privacyEnable").textContent = enabled ? "On" : "Off";
   $("lockBtn").hidden = !enabled;
   $("shareBtn").hidden = enabled;
   $("privacyStatus").textContent = enabled
@@ -7848,9 +7949,18 @@ $("privacyEnable").addEventListener("click", async () => {
     $("privacyStatus").textContent = "Protection requires a secure browser context, such as localhost or HTTPS, with IndexedDB and Web Crypto.";
     return;
   }
-  const result = await askPassword({
+  const enabled = Boolean(vaultState);
+  const result = await askPassword(enabled ? {
+    title: "Turn off protection?",
+    help: "Enter your current password to save this workspace and future exports without encryption. Existing encrypted backups still require their export password.",
+    submit: "Turn off protection"
+  } : {
     title: "Set workspace password", help: "Use at least 12 characters. Slate cannot recover this password.", confirmNew: true, submit: "Enable protection"
-  }, async password => { await enableProtection(password); return true; });
+  }, async password => {
+    if (enabled) await disableProtection(password);
+    else await enableProtection(password);
+    return true;
+  });
   if (result) renderProtection();
 });
 $("lockBtn").addEventListener("click", async () => {
@@ -7863,6 +7973,10 @@ window.addEventListener("storage", event => {
   if (event.key === LS_VAULT && event.newValue === "on" && !vaultState) {
     app.hidden = true;
     location.reload();
+  }
+  if (event.key === LS_VAULT && event.newValue === null && vaultState) {
+    if (dirty) toast("Protection changed in another tab. Export unsaved edits before reopening Slate.");
+    else location.reload();
   }
 });
 
@@ -10040,6 +10154,14 @@ async function startLocked() {
       /* A tab can close before the setup transaction commits. In that case
          the original unencrypted workspace is still intact. */
       if (!record && localStorage.getItem(LS_VAULT) === "pending") localStorage.removeItem(LS_VAULT);
+      if (localStorage.getItem(LS_VAULT) === "disabling") {
+        if (record) {
+          clearPlainWorkspace();
+          localStorage.setItem(LS_VAULT, "on");
+        } else {
+          localStorage.removeItem(LS_VAULT);
+        }
+      }
       return record;
     });
     if (!found && !localStorage.getItem(LS_VAULT)) { startWorkspace(); return; }
@@ -10048,11 +10170,8 @@ async function startLocked() {
       title: "Slate is locked", help: "Enter your workspace password to open your notes.", required: true, submit: "Unlock"
     }, async password => {
       const record = await readVault();
-      const key = await deriveSlateKey(password, record.salt);
-      let data;
-      try { data = JSON.parse(decoder.decode(await openBytes(key, record, "workspace"))); }
-      catch (_) { throw new Error("Wrong password or damaged workspace."); }
-      if (!Array.isArray(data?.notes) || !Array.isArray(data.groups)) throw new Error("This workspace is damaged.");
+      if (!record) throw new Error("Protection changed in another tab. Reopen Slate.");
+      const { key, data } = await unlockWorkspace(record, password);
       vaultState = { key, salt: record.salt, revision: record.revision };
       clearPlainWorkspace();
       localStorage.setItem(LS_VAULT, "on");
