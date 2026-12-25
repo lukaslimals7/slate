@@ -83,6 +83,15 @@ storage, so it works offline and nothing leaves the device.
   workspace border, sidebar texture, note previews and image smoothing under
   **Appearance**. The **Editor** section controls typeface, page width, spacing,
   spellcheck and code line numbers. Preferences are remembered on this device.
+- **Password protection** — in **Settings → Privacy**, set a workspace password
+  and use **Lock Slate** when you step away. Slate encrypts saved notes, groups,
+  canvases and attachments on this device. Closing or reloading Slate also locks
+  it. The note export and **Export all** produce encrypted `.slate` files;
+  **Import files** and **Open save** ask for the export password. Importing one
+  into an unprotected workspace turns on protection there. The launcher at
+  localhost or an HTTPS install supports this feature in modern browsers.
+  There’s no password recovery, and exports you made before enabling protection
+  remain readable. Notes are visible while the workspace is unlocked.
 - **Works offline** — the service worker keeps the app cached, so it opens with no network
   at all. The notes never needed one.
 - **Installs like an app** — on a phone (or Chrome on the desktop) it gets a home-screen

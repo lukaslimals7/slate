@@ -541,6 +541,17 @@
     max-width:none; max-height:none; color:var(--ink); background:var(--main-bg); border:1px solid var(--main-line);
     border-radius:14px; padding:0; overflow:hidden; box-shadow:var(--shadow)}
   .settings::backdrop{background:rgb(0 0 0 / .5)}
+  .app[hidden]{display:none}
+  #lockBtn[hidden], #shareBtn[hidden]{display:none}
+  .password-dialog{width:min(410px, calc(100% - 28px)); padding:20px; color:var(--ink); background:var(--panel); border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow)}
+  .password-dialog::backdrop{background:rgb(0 0 0 / .65)}
+  .password-dialog h2{margin:0 0 8px; font-size:18px}
+  .password-dialog p{font-size:13px; line-height:1.5; color:var(--muted)}
+  .password-dialog label{display:grid; gap:5px; margin:12px 0; font-size:13px}
+  .password-dialog label[hidden]{display:none}
+  .password-actions{display:flex; justify-content:flex-end; gap:8px}
+  .password-actions button, #privacyEnable{background:var(--active); color:var(--ink)}
+  #passwordError{color:var(--ink); min-height:1em}
   .settings[open]{display:grid; grid-template-columns:184px minmax(0, 1fr)}
   .settings-nav{padding:18px 12px; background:var(--side-bg); border-right:1px solid var(--side-line)}
   .settings-nav h2{font-size:16px; margin:4px 8px 24px}
@@ -1070,7 +1081,7 @@
         </div>
       </details>
       <input type="file" id="fileInput" multiple hidden>
-      <input type="file" id="openSaveInput" accept="application/json,.json" hidden>
+      <input type="file" id="openSaveInput" accept=".json,.slate,application/json" hidden>
     </div>
     <button class="install-btn" id="installBtn" hidden>
       <span class="install-ico">⤓</span>
@@ -1102,6 +1113,7 @@
         <button class="icon-btn" id="favoriteBtn" aria-label="Favorite note" aria-pressed="false" title="Favorite note">☆</button>
         <button class="icon-btn" id="exportBtn" title="Export this note" aria-label="Export this note">⇩</button>
         <button class="icon-btn" id="shareBtn" title="Copy link to this note">↗</button>
+        <button class="icon-btn" type="button" id="lockBtn" title="Lock Slate" aria-label="Lock Slate" hidden>🔒</button>
         <button class="icon-btn danger" id="deleteBtn" title="Delete note" aria-label="Delete note">
           <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor"
                stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1264,6 +1276,7 @@
     <nav aria-label="Settings sections">
       <button class="sub-btn" data-settings-section="appearance" aria-controls="settingsAppearance" aria-pressed="true"><span class="ico" aria-hidden="true">◐</span> Appearance</button>
       <button class="sub-btn" data-settings-section="editor" aria-controls="settingsEditor" aria-pressed="false"><span class="ico" aria-hidden="true">✎</span> Editor</button>
+      <button class="sub-btn" data-settings-section="privacy" aria-controls="settingsPrivacy" aria-pressed="false"><span class="ico" aria-hidden="true">◇</span> Privacy</button>
       <button class="sub-btn" data-settings-section="shortcuts" aria-controls="settingsShortcuts" aria-pressed="false"><span class="ico" aria-hidden="true">⌘</span> Shortcuts</button>
     </nav>
   </div>
@@ -1308,6 +1321,14 @@
         <label class="setting-row"><span><strong>Code line numbers</strong><p>Show a numbered gutter in code blocks.</p></span><input type="checkbox" role="switch" data-setting="codeNumbers"></label>
       </div>
     </section>
+    <section id="settingsPrivacy" data-settings-panel="privacy" hidden>
+      <h3>Workspace protection</h3>
+      <p id="privacyStatus">Protect the notes and attachments saved in this browser with a password.</p>
+      <div class="settings-group setting-row">
+        <p>Slate cannot recover a forgotten password. Keep it somewhere safe.</p>
+        <button type="button" class="ghost" id="privacyEnable">Set password</button>
+      </div>
+    </section>
     <section id="settingsShortcuts" data-settings-panel="shortcuts" hidden>
       <h3>Keyboard shortcuts</h3><p>Use Command on Mac in place of Ctrl.</p>
       <dl class="settings-shortcuts">
@@ -1320,6 +1341,19 @@
       </dl>
     </section>
   </div>
+</dialog>
+<dialog class="password-dialog" id="passwordDialog" aria-labelledby="passwordTitle">
+  <form id="passwordForm">
+    <h2 id="passwordTitle"></h2>
+    <p id="passwordHelp"></p>
+    <label>Password <input class="pop-search" type="password" id="vaultPassword" required maxlength="1024" autofocus></label>
+    <label id="passwordRepeatRow" hidden>Confirm password <input class="pop-search" type="password" id="vaultPasswordRepeat" maxlength="1024" autocomplete="new-password"></label>
+    <p id="passwordError" role="alert"></p>
+    <div class="password-actions">
+      <button type="button" class="ghost" id="passwordCancel">Cancel</button>
+      <button type="submit" class="ghost" id="passwordSubmit">Unlock</button>
+    </div>
+  </form>
 </dialog>
 <div class="slash" id="slashMenu" role="dialog" aria-label="Insert a block">
   <div class="slash-search"><span class="ico">/</span><input id="slashInput" type="text" placeholder="Search blocks…" autocomplete="off" spellcheck="false"></div>
@@ -1360,6 +1394,9 @@
 "use strict";
 
 const LS_NOTES = "slate.notes.v1", LS_GROUPS = "slate.groups.v1", LS_THEME = "slate.theme", LS_MODE = "slate.mode", LS_ACCENT = "slate.accent.v1", LS_OPEN = "slate.open.v1";
+const LS_VAULT = "slate.protection.v1";
+let vaultState = null;
+let vaultSave = Promise.resolve(true), vaultChanges = 0;
 const $ = (id) => document.getElementById(id);
 const app = $("app"), sidebar = $("sidebar"), backdrop = $("backdrop");
 const notesEl = $("notes"), searchEl = $("search"), titleEl = $("title"), bodyEl = $("body");
@@ -1438,12 +1475,11 @@ function reserveJournalDates(incoming, existing = []) {
 
 /* groups: {id, name, parent, collapsed} — a parent that vanished or a loop
    would hide the whole subtree, so both are repaired on load */
-function readGroups() {
+function readGroups(stored) {
   let list = [];
   try {
-    const raw = localStorage.getItem(LS_GROUPS);
-    const parsed = raw ? JSON.parse(raw) : [];
-    list = Array.isArray(parsed) ? parsed : ((parsed && parsed.groups) || []);
+    const parsed = stored ?? JSON.parse(localStorage.getItem(LS_GROUPS) || "[]");
+    list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.groups) ? parsed.groups : []);
   } catch (e) { list = []; }
   const out = [], seen = new Set();
   for (const g of list) {
@@ -1472,14 +1508,12 @@ function readGroups() {
   return out;
 }
 
-function load() {
-  groups = readGroups();
+function load(snapshot) {
+  groups = readGroups(snapshot?.groups);
   try {
-    const raw = localStorage.getItem(LS_NOTES);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      notes = Array.isArray(parsed) ? parsed : (parsed.notes || []);
-    }
+    const parsed = snapshot?.notes ?? JSON.parse(localStorage.getItem(LS_NOTES) || "[]");
+    const list = Array.isArray(parsed) ? parsed : parsed?.notes;
+    notes = Array.isArray(list) ? list : [];
   } catch (e) { notes = []; }
   notes = notes.filter(n => n && typeof n === "object").map(n => ({
     id: n.id || uid(),
@@ -1511,9 +1545,9 @@ function load() {
   reserveJournalDates(notes);
   /* reopen the note that was open last time, not merely the newest one */
   let wanted = "";
-  try { wanted = localStorage.getItem(LS_OPEN) || ""; } catch (_) {}
+  try { wanted = snapshot ? snapshot.open : localStorage.getItem(LS_OPEN) || ""; } catch (_) {}
   activeId = (notes.find(n => n.id === wanted) || notes[0]).id;
-  rememberOpen(activeId);
+  if (!snapshot) rememberOpen(activeId);
 }
 
 /* images whose token was deleted from the text stop paying rent */
@@ -1536,6 +1570,8 @@ function pruneImages() {
 }
 
 function persist() {
+  if (vaultState) return persistProtected();
+  if (localStorage.getItem(LS_VAULT)) return false;
   try {
     pruneImages();
     localStorage.setItem(LS_NOTES, JSON.stringify(notes));
@@ -1553,15 +1589,21 @@ function persist() {
 }
 function scheduleSave() {
   dirty = true;
+  if (vaultState) vaultChanges++;
   savedEl.textContent = "Saving…";
   clearTimeout(saveTimer);
   saveTimer = setTimeout(persist, 450);
 }
-function saveNow() { clearTimeout(saveTimer); if (dirty) persist(); }
+function saveNow() {
+  clearTimeout(saveTimer);
+  return dirty ? persist() : vaultState ? vaultSave : true;
+}
 const activeNote = () => notes.find(n => n.id === activeId) || null;
 const touch = (n) => { n.updated = now(); };
 /* remember which note is open so a restart lands in the same place */
 function rememberOpen(id) {
+  if (vaultState) { scheduleSave(); return; }
+  if (localStorage.getItem(LS_VAULT)) return;
   try { if (id) localStorage.setItem(LS_OPEN, id); } catch (_) {}
 }
 
@@ -3238,6 +3280,7 @@ $("redoBtn").addEventListener("click", redo);
 
 $("pngBtn").addEventListener("click", () => {
   const n = activeNote(); if (!n) return;
+  if (vaultState) { exportWorkspace([n], []); return; }
   if (!n.strokes.length && !(n.pasted && n.pasted.length)) { toast("Nothing drawn yet."); return; }
   const scale = 2;
   const out = document.createElement("canvas");
@@ -7555,6 +7598,9 @@ window.addEventListener("scroll", closeExportMenu, true);
 
 /* ---------- import / export ---------- */
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+const PROTECTED_FORMAT = "slate-encrypted";
+const PASSWORD_ROUNDS = 600000;
+const encoder = new TextEncoder(), decoder = new TextDecoder("utf-8", { fatal: true });
 let attachmentDb;
 const attachmentMetadata = new Map();
 let attachmentPick = null, viewerUrl = "", viewerRequest = 0;
@@ -7562,8 +7608,12 @@ let attachmentPick = null, viewerUrl = "", viewerRequest = 0;
 function openAttachmentDb() {
   if (!attachmentDb) {
     attachmentDb = new Promise((resolve, reject) => {
-      const request = indexedDB.open("slate-attachments", 1);
-      request.onupgradeneeded = () => request.result.createObjectStore("files");
+      const request = indexedDB.open("slate-attachments", 2);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("files")) db.createObjectStore("files");
+        db.createObjectStore("vault");
+      };
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const db = request.result;
@@ -7577,22 +7627,244 @@ function openAttachmentDb() {
   }
   return attachmentDb;
 }
-async function attachmentTransaction(mode, work) {
+async function withStorage(stores, mode, work) {
   const db = await openAttachmentDb();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction("files", mode);
-    const request = work(tx.objectStore("files"));
-    tx.oncomplete = () => resolve(request?.result);
-    tx.onabort = () => reject(tx.error || new Error("Couldn't access the attachment."));
+    const tx = db.transaction(stores, mode);
+    let read;
+    tx.onabort = () => reject(tx.error || new Error("Couldn't save to browser storage."));
+    tx.oncomplete = () => resolve(read?.());
+    try { read = work(tx); }
+    catch (error) { reject(error); tx.abort(); }
   });
 }
-const getAttachment = (id) => attachmentTransaction("readonly", store => store.get(id));
+function attachmentTransaction(mode, work) {
+  return withStorage("files", mode, tx => {
+    if (mode === "readwrite" && !vaultState && localStorage.getItem(LS_VAULT)) {
+      throw new Error("Workspace protection is changing. Reopen Slate.");
+    }
+    const request = work(tx.objectStore("files"));
+    return () => request?.result;
+  });
+}
+async function deriveSlateKey(password, salt) {
+  const base = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations: PASSWORD_ROUNDS },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+  );
+}
+function cipherParams(iv, purpose) {
+  return { name: "AES-GCM", iv, additionalData: encoder.encode(`Slate/v1/${purpose}`), tagLength: 128 };
+}
+async function sealBytes(key, bytes, purpose) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return { iv, cipher: await crypto.subtle.encrypt(cipherParams(iv, purpose), key, bytes) };
+}
+function openBytes(key, sealed, purpose) {
+  return crypto.subtle.decrypt(cipherParams(sealed.iv, purpose), key, sealed.cipher);
+}
+async function sealAttachment(record, id, key) {
+  return {
+    meta: await sealBytes(key, encoder.encode(JSON.stringify({ name: record.name, pdf: record.pdf })), `file-info/${id}`),
+    data: await sealBytes(key, await record.blob.arrayBuffer(), `file-bytes/${id}`)
+  };
+}
+async function getAttachment(id) {
+  const record = await attachmentTransaction("readonly", store => store.get(id));
+  if (!record) return null;
+  if (!vaultState) return localStorage.getItem(LS_VAULT) ? null : record;
+  const key = vaultState.key;
+  const meta = JSON.parse(decoder.decode(await openBytes(key, record.meta, `file-info/${id}`)));
+  const bytes = await openBytes(key, record.data, `file-bytes/${id}`);
+  return { ...meta, blob: new Blob([bytes], { type: meta.pdf ? "application/pdf" : "application/octet-stream" }) };
+}
 async function storeAttachment(record) {
   const id = uid();
-  await attachmentTransaction("readwrite", store => store.put(record, id));
+  const key = vaultState?.key;
+  const stored = key ? await sealAttachment(record, id, key) : record;
+  await attachmentTransaction("readwrite", store => {
+    if (key !== vaultState?.key) throw new Error("Workspace protection changed. Try adding the file again.");
+    return store.put(stored, id);
+  });
   attachmentMetadata.set(id, { name: record.name, pdf: record.pdf, size: record.blob.size });
   return id;
 }
+
+function readVault() {
+  return withStorage("vault", "readonly", tx => {
+    const request = tx.objectStore("vault").get("workspace");
+    return () => request.result;
+  });
+}
+function workspaceBytes() {
+  pruneImages();
+  return encoder.encode(JSON.stringify({ notes, groups, open: activeId }));
+}
+function persistProtected() {
+  dirty = true;
+  const change = ++vaultChanges;
+  const state = vaultState;
+  let snapshot;
+  try { snapshot = workspaceBytes(); }
+  catch (_) { savedEl.textContent = "Couldn't prepare the encrypted save"; return Promise.resolve(false); }
+  vaultSave = vaultSave.then(async () => {
+    try {
+      const sealed = await sealBytes(state.key, snapshot, "workspace");
+      let conflict = false;
+      try {
+        await withStorage("vault", "readwrite", tx => {
+          const store = tx.objectStore("vault");
+          const current = store.get("workspace");
+          current.onsuccess = () => {
+            if (current.result?.revision !== state.revision) { conflict = true; tx.abort(); return; }
+            store.put({ version: 1, salt: state.salt, revision: state.revision + 1, ...sealed }, "workspace");
+          };
+        });
+      } catch (error) {
+        if (conflict) throw new Error("Another tab saved first. Export a backup to keep these edits.");
+        throw error;
+      }
+      state.revision++;
+      if (vaultChanges === change) {
+        dirty = false;
+        savedEl.textContent = "Saved · encrypted";
+      }
+      return true;
+    } catch (error) {
+      savedEl.textContent = "Encrypted save failed";
+      toast(error.message || "Couldn't save the encrypted workspace.");
+      return false;
+    }
+  });
+  return vaultSave;
+}
+
+function clearPlainWorkspace() {
+  for (const key of [LS_NOTES, LS_GROUPS, LS_OPEN]) localStorage.removeItem(key);
+}
+function protectionAvailable() {
+  return Boolean(window.crypto?.subtle && window.indexedDB && navigator.locks);
+}
+async function enableProtection(password) {
+  if (!protectionAvailable()) throw new Error("Open Slate on localhost or HTTPS in a browser with Web Crypto and local storage.");
+  await navigator.locks.request(LS_VAULT, async () => {
+    if (localStorage.getItem(LS_VAULT)) throw new Error("Workspace protection changed in another tab. Reopen Slate.");
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await deriveSlateKey(password, salt);
+    localStorage.setItem(LS_VAULT, "pending");
+    let committed = false;
+    try {
+      const [ids, records] = await withStorage("files", "readonly", tx => {
+        const store = tx.objectStore("files");
+        const keys = store.getAllKeys(), values = store.getAll();
+        return () => [keys.result, values.result];
+      });
+      for (let i = 0; i < records.length; i++) records[i] = await sealAttachment(records[i], ids[i], key);
+      clearTimeout(saveTimer);
+      const sealed = await sealBytes(key, workspaceBytes(), "workspace");
+      await withStorage(["files", "vault"], "readwrite", tx => {
+        const store = tx.objectStore("files");
+        ids.forEach((id, i) => store.put(records[i], id));
+        tx.objectStore("vault").add({ version: 1, salt, revision: 1, ...sealed }, "workspace");
+      });
+      committed = true;
+      vaultState = { salt, key, revision: 1 };
+      clearPlainWorkspace();
+      localStorage.setItem(LS_VAULT, "on");
+      await persistProtected();
+    } catch (error) {
+      if (!committed) {
+        localStorage.removeItem(LS_VAULT);
+        saveNow();
+      }
+      throw error;
+    }
+  });
+}
+
+const passwordDialog = $("passwordDialog");
+let passwordJob = null;
+function askPassword({ title, help, confirmNew = false, required = false, submit }, operation) {
+  if (passwordJob) return Promise.resolve(null);
+  $("passwordForm").reset();
+  $("passwordTitle").textContent = title;
+  $("passwordHelp").textContent = help;
+  $("passwordError").textContent = "";
+  $("passwordRepeatRow").hidden = !confirmNew;
+  $("vaultPassword").minLength = confirmNew ? 12 : 0;
+  $("vaultPassword").autocomplete = confirmNew ? "new-password" : "current-password";
+  $("passwordCancel").hidden = required;
+  $("passwordSubmit").textContent = submit;
+  return new Promise(resolve => {
+    passwordJob = { confirmNew, required, operation, resolve };
+    passwordDialog.showModal();
+  });
+}
+function finishPassword(result) {
+  const { resolve } = passwordJob;
+  passwordJob = null;
+  $("passwordForm").reset();
+  passwordDialog.close();
+  resolve(result);
+}
+$("passwordCancel").addEventListener("click", () => finishPassword(null));
+passwordDialog.addEventListener("cancel", event => {
+  event.preventDefault();
+  if (passwordJob && !passwordJob.required && !$("passwordSubmit").disabled) finishPassword(null);
+});
+$("passwordForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!passwordJob || $("passwordSubmit").disabled) return;
+  const password = $("vaultPassword").value;
+  $("passwordError").textContent = "";
+  if (!password || (passwordJob.confirmNew && (password.length < 12 || password !== $("vaultPasswordRepeat").value))) {
+    $("passwordError").textContent = "Use at least 12 characters and enter the same password twice.";
+    return;
+  }
+  $("passwordSubmit").disabled = true;
+  $("passwordCancel").disabled = true;
+  try { finishPassword(await passwordJob.operation(password)); }
+  catch (error) {
+    $("passwordError").textContent = error.message || "Couldn't unlock.";
+    $("vaultPassword").select();
+  } finally {
+    $("passwordSubmit").disabled = false;
+    $("passwordCancel").disabled = false;
+  }
+});
+
+function renderProtection() {
+  const enabled = Boolean(vaultState);
+  $("privacyEnable").hidden = enabled;
+  $("lockBtn").hidden = !enabled;
+  $("shareBtn").hidden = enabled;
+  $("privacyStatus").textContent = enabled
+    ? "Protection is on. Use Lock when you step away. Slate backups require this password."
+    : "Protect the notes and attachments saved in this browser with a password.";
+}
+$("privacyEnable").addEventListener("click", async () => {
+  if (!protectionAvailable()) {
+    $("privacyStatus").textContent = "Protection requires a secure browser context, such as localhost or HTTPS, with IndexedDB and Web Crypto.";
+    return;
+  }
+  const result = await askPassword({
+    title: "Set workspace password", help: "Use at least 12 characters. Slate cannot recover this password.", confirmNew: true, submit: "Enable protection"
+  }, async password => { await enableProtection(password); return true; });
+  if (result) renderProtection();
+});
+$("lockBtn").addEventListener("click", async () => {
+  if (!vaultState) return;
+  app.inert = true;
+  if (await saveNow()) location.reload();
+  else app.inert = false;
+});
+window.addEventListener("storage", event => {
+  if (event.key === LS_VAULT && event.newValue === "on" && !vaultState) {
+    app.hidden = true;
+    location.reload();
+  }
+});
 
 async function prepareAttachment(file, name, pdfOnly = false) {
   if (file.size > MAX_ATTACHMENT_BYTES) throw new Error("Attachments can be up to 25 MB.");
@@ -7878,13 +8150,17 @@ async function restoreAttachments(workspace, files) {
   if (!ids.size) return;
   const remap = new Map(Array.from(ids, id => [id, uid()]));
   const records = [];
+  const key = vaultState?.key;
   for (const file of Array.isArray(files) ? files : []) {
     if (!remap.has(file?.id) || typeof file.bytes !== "string" || typeof file.name !== "string") continue;
     if (file.bytes.length > Math.ceil(MAX_ATTACHMENT_BYTES * 4 / 3)) throw new Error("Backup attachment is larger than 25 MB.");
     const blob = new Blob([unb64url(file.bytes)]);
-    records.push([remap.get(file.id), await prepareAttachment(blob, file.name)]);
+    const id = remap.get(file.id);
+    const record = await prepareAttachment(blob, file.name);
+    records.push([id, key ? await sealAttachment(record, id, key) : record]);
   }
   if (records.length) await attachmentTransaction("readwrite", store => {
+    if (key !== vaultState?.key) throw new Error("Workspace protection changed. Try importing again.");
     for (const [id, record] of records) store.put(record, id);
   });
   for (const note of workspace.notes) {
@@ -7893,19 +8169,59 @@ async function restoreAttachments(workspace, files) {
   }
 }
 
-$("exportAllBtn").addEventListener("click", async () => {
-  saveNow();
+async function exportWorkspace(list, folders) {
   const stamp = new Date().toISOString().slice(0, 10);
-  const snapshot = JSON.parse(JSON.stringify({ app: "slate", version: 2, notes, groups }));
+  const snapshot = JSON.parse(JSON.stringify({ app: "slate", version: 2, notes: list, groups: folders }));
   try {
     const ids = noteAttachmentIds(snapshot.notes);
     if (ids.size) snapshot.files = await backupAttachments(ids);
-    download(`slate-${stamp}.json`, JSON.stringify(snapshot, null, 2));
+    if (vaultState) {
+      const { key, salt } = vaultState;
+      const sealed = await sealBytes(key, encoder.encode(JSON.stringify(snapshot)), "backup");
+      const archive = {
+        app: PROTECTED_FORMAT, version: 1, salt: b64url(salt),
+        iv: b64url(sealed.iv), data: b64url(new Uint8Array(sealed.cipher))
+      };
+      download(`slate-${stamp}.slate`, JSON.stringify(archive));
+    } else {
+      download(`slate-${stamp}.json`, JSON.stringify(snapshot, null, 2));
+    }
     const missing = ids.size - (snapshot.files?.length || 0);
-    toast(`Exported ${snapshot.notes.length} note${snapshot.notes.length === 1 ? "" : "s"}` +
+    toast(`Exported ${snapshot.notes.length} ${vaultState ? "encrypted " : ""}note${snapshot.notes.length === 1 ? "" : "s"}` +
       (missing ? ` · ${missing} attachment${missing === 1 ? "" : "s"} unavailable` : ""));
-  } catch (_) { toast("Couldn't read attachments for the backup."); }
+  } catch (_) { toast("Couldn't export the backup."); }
+}
+$("exportAllBtn").addEventListener("click", () => {
+  saveNow();
+  exportWorkspace(notes, groups);
 });
+
+async function unlockBackup(data) {
+  if (data?.app !== PROTECTED_FORMAT) return data;
+  if (!protectionAvailable()) throw new Error("Open Slate on localhost or HTTPS to import protected backups.");
+  const encoded = /^[A-Za-z0-9_-]+$/;
+  if (data.version !== 1 || typeof data.salt !== "string" || data.salt.length !== 22 || !encoded.test(data.salt) ||
+      typeof data.iv !== "string" || data.iv.length !== 16 || !encoded.test(data.iv) ||
+      typeof data.data !== "string" || data.data.length < 22 || !encoded.test(data.data)) {
+    throw new Error("This protected backup is damaged or uses an unsupported format.");
+  }
+  return askPassword({
+    title: "Unlock Slate backup",
+    help: vaultState ? "Enter the password used when this file was exported."
+      : "Enter the export password. Slate will use it to protect this workspace too.",
+    submit: "Unlock backup"
+  }, async password => {
+    let backup;
+    try {
+      const key = await deriveSlateKey(password, unb64url(data.salt));
+      const sealed = { iv: unb64url(data.iv), cipher: unb64url(data.data) };
+      backup = JSON.parse(decoder.decode(await openBytes(key, sealed, "backup")));
+    } catch (_) { throw new Error("Wrong password or damaged backup."); }
+    if (backup?.app !== "slate" || !Array.isArray(backup.notes) || !backup.notes.length) throw new Error("This backup contains no Slate notes.");
+    if (!vaultState) await enableProtection(password);
+    return backup;
+  });
+}
 
 /* read an exported JSON file into fresh notes/groups, remapping folder ids */
 function parseSlateFile(data) {
@@ -7969,7 +8285,7 @@ function replaceSlate(workspace) {
   activeId = notes[0].id;
   rememberOpen(activeId);
   imgPool.clear();
-  persist();
+  const saved = persist();
   undoStack = []; redoStack = [];
   selectedId = null; editingId = null; selectedLinkId = null;
   if (boardLinkMode) setBoardLinkMode(false);
@@ -7982,6 +8298,7 @@ function replaceSlate(workspace) {
   closeDrawer();
   renderList(); fitCanvas(); syncTools(); updateCounts(); renderPasteChip();
   if (boardVisible()) renderBoard();
+  return saved;
 }
 
 $("newSlateBtn").addEventListener("click", () => {
@@ -8000,17 +8317,26 @@ $("openSaveInput").addEventListener("change", async (e) => {
   const f = e.target.files && e.target.files[0];
   if (!f) return;
   try {
-    const data = JSON.parse(await f.text());
-    const parsed = parseSlateFile(data);
-    if (!parsed.notes.length) throw new Error("no notes");
+    let data;
+    try { data = JSON.parse(await f.text()); }
+    catch (_) { throw new Error("That file isn't a Slate save."); }
+    const protectedFile = data?.app === PROTECTED_FORMAT;
+    let parsed = protectedFile ? null : parseSlateFile(data);
+    if (parsed && !parsed.notes.length) throw new Error("That file isn't a Slate save.");
     const label = f.name || "this save";
     const count = notes.length;
     if (!confirm(`Open “${label}”?\n\nIt replaces the ${count} note${count === 1 ? "" : "s"} currently in Slate. Export all first if you want to keep them.`)) return;
+    if (protectedFile) {
+      data = await unlockBackup(data);
+      if (!data) return;
+      parsed = parseSlateFile(data);
+      if (!parsed.notes.length) throw new Error("That file isn't a Slate save.");
+      renderProtection();
+    }
     await restoreAttachments(parsed, data.files);
-    replaceSlate(parsed);
-    toast(`Opened ${parsed.notes.length} note${parsed.notes.length === 1 ? "" : "s"} from ${label}`);
+    if (await replaceSlate(parsed)) toast(`Opened ${parsed.notes.length} note${parsed.notes.length === 1 ? "" : "s"} from ${label}`);
   } catch (err) {
-    toast("That file isn't a Slate save.");
+    toast(err.message === "no notes" ? "That file isn't a Slate save." : err.message);
   } finally {
     e.target.value = "";
   }
@@ -8022,6 +8348,8 @@ const IMAGE_FILE_RE = /\.(?:png|jpe?g|gif|webp|avif|bmp|ico)$/i;
 const IMAGE_TYPE_RE = /^image\/(?:png|jpeg|gif|webp|avif|bmp|x-icon)$/i;
 
 async function readImportFile(file, allowWorkspace) {
+  const protectedFile = /\.slate$/i.test(file.name);
+  if (protectedFile && !allowWorkspace) throw new Error("Use Import files in the sidebar to open protected Slate files.");
   if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
     return { attachment: await prepareAttachment(file, file.name, true) };
   }
@@ -8032,7 +8360,7 @@ async function readImportFile(file, allowWorkspace) {
   const html = /\.(?:html?|xhtml)$/i.test(file.name) || /^(text\/html|application\/xhtml\+xml)$/i.test(file.type);
   const markdown = MARKDOWN_FILE_RE.test(file.name) || file.type === "text/markdown";
   const source = !html && !markdown && SOURCE_FILE_RE.test(file.name);
-  const json = /\.json$/i.test(file.name) || file.type === "application/json";
+  const json = protectedFile || /\.json$/i.test(file.name) || file.type === "application/json";
   if (!(html || markdown || source || json || file.type.startsWith("text/") || /\.txt$/i.test(file.name))) {
     throw new Error("Unsupported file type. Choose Markdown, text, HTML, source code, an image, or a Slate JSON backup.");
   }
@@ -8048,6 +8376,12 @@ async function readImportFile(file, allowWorkspace) {
   if (allowWorkspace && json) {
     let data;
     try { data = JSON.parse(text); } catch (_) {}
+    if (protectedFile || data?.app === PROTECTED_FORMAT) {
+      if (data?.app !== PROTECTED_FORMAT) throw new Error("That file isn't a protected Slate backup.");
+      data = await unlockBackup(data);
+      if (!data) return null;
+      renderProtection();
+    }
     const legacy = Array.isArray(data) && data.length && data.every(n =>
       n && typeof n === "object" && ("body" in n || "title" in n));
     if (legacy || data?.app === "slate" || Array.isArray(data?.notes)) {
@@ -8071,6 +8405,7 @@ async function importNotes(files, groupId = null) {
   for (const file of files) {
     try {
       const doc = await readImportFile(file, true);
+      if (!doc) continue;
       if (doc.workspace) {
         for (const group of doc.workspace.groups) importedGroups.push(group);
         for (const note of doc.workspace.notes) imported.push(note);
@@ -8090,7 +8425,10 @@ async function importNotes(files, groupId = null) {
       errors.push(`${file.name}: ${err.message}`);
     }
   }
-  if (!imported.length) { toast(errors[0] + (errors.length > 1 ? ` (${errors.length} files skipped)` : "")); return; }
+  if (!imported.length) {
+    if (errors.length) toast(errors[0] + (errors.length > 1 ? ` (${errors.length} files skipped)` : ""));
+    return;
+  }
   if (groupId && !groupById(groupId)) {
     for (const note of imported) if (note.group === groupId) note.group = null;
   }
@@ -8101,7 +8439,7 @@ async function importNotes(files, groupId = null) {
   tagFilter = "";
   selectNote(imported[0].id);
   if (["draw", "canvas"].includes(currentMode())) applyMode("write");
-  if (persist()) {
+  if (await persist()) {
     const message = `Imported ${imported.length} note${imported.length === 1 ? "" : "s"}`;
     toast(errors.length ? `${message} · ${errors.length} skipped — ${errors[0]}` : message);
   }
@@ -9068,7 +9406,8 @@ function openExportMenu(anchor, noteId) {
   head.className = "x-title";
   head.textContent = (n.title || "Untitled").slice(0, 28);
   m.appendChild(head);
-  for (const f of EXPORT_FORMATS) {
+  const formats = vaultState ? [{ id: "protected", label: "Encrypted note", ext: "slate", ico: "◇" }] : EXPORT_FORMATS;
+  for (const f of formats) {
     const b = document.createElement("button");
     const ico = document.createElement("span");
     ico.className = "x-ico";
@@ -9083,7 +9422,7 @@ function openExportMenu(anchor, noteId) {
     m.appendChild(b);
   }
   const hr = document.createElement("hr");
-  m.appendChild(hr);
+  if (!vaultState) m.appendChild(hr);
   const copyBtn = document.createElement("button");
   const cico = document.createElement("span");
   cico.className = "x-ico";
@@ -9096,11 +9435,12 @@ function openExportMenu(anchor, noteId) {
   copyBtn.append(cico, clabel, ctag);
   copyBtn.addEventListener("click", async () => {
     closeExportMenu();
+    if (vaultState) return;
     const text = docMarkdown(noteDoc(n), n);
     try { await navigator.clipboard.writeText(text); toast("Markdown copied."); }
     catch (err) { toast("Couldn't copy. Use the .md export instead."); }
   });
-  m.appendChild(copyBtn);
+  if (!vaultState) m.appendChild(copyBtn);
   m.classList.add("show");
   const r = anchor.getBoundingClientRect();
   const mw = m.offsetWidth, mh = m.offsetHeight;
@@ -9113,6 +9453,7 @@ function openExportMenu(anchor, noteId) {
 }
 async function exportNote(n, fmt) {
   if (!n) return;
+  if (vaultState) return exportWorkspace([n], []);
   const doc = noteDoc(n);
   const base = ((n.title || "note").trim().replace(/[^\w\s-]+/g, "").replace(/\s+/g, "-").slice(0, 60) || "note");
   const stamp = new Date().toISOString().slice(0, 10);
@@ -9226,6 +9567,7 @@ async function unpackNote(token) {
 
 $("shareBtn").addEventListener("click", async () => {
   const n = activeNote(); if (!n) return;
+  if (vaultState) return;
   if (noteAttachmentIds([n]).size) { toast("Use Export all to share notes with attachments."); return; }
   saveNow();
   try {
@@ -9515,7 +9857,7 @@ $("sideBtn").addEventListener("click", () => setSideCollapsed(!app.classList.con
 
 /* ---------- keyboard ---------- */
 document.addEventListener("keydown", (e) => {
-  if (settingsDialog.open || $("fileViewer").open) return;
+  if (settingsDialog.open || $("fileViewer").open || passwordDialog.open || app.hidden) return;
   const inPicker = e.target.closest?.("#emojiPop, #tagPop");
   if (inPicker) {
     if (e.key === "Escape") {
@@ -9564,7 +9906,7 @@ document.addEventListener("keydown", (e) => {
     else if (app.classList.contains("side-collapsed")) setSideCollapsed(false);
     searchEl.focus(); searchEl.select();
   }
-  else if (mod && k === "s") { e.preventDefault(); saveNow(); toast("Saved"); }
+  else if (mod && k === "s") { e.preventDefault(); Promise.resolve(saveNow()).then(ok => { if (ok) toast("Saved"); }); }
   else if (mod && k === "z" && !boardVisible() && document.activeElement !== bodyEl && document.activeElement !== titleEl) {
     e.preventDefault();
     if (e.shiftKey) redo(); else undo();
@@ -9659,31 +10001,84 @@ function handleLaunchAction() {
 }
 
 /* ---------- boot ---------- */
-load();
 applyTheme(localStorage.getItem(LS_THEME), false);
 applyAccent(localStorage.getItem(LS_ACCENT) || "terracotta");
 loadSettings();
 buildSwatches();
-applyMode(localStorage.getItem(LS_MODE) || (window.innerWidth <= 940 ? "write" : "split"));
-applySide(localStorage.getItem(LS_SIDE) === "1");
-titleEl.value = activeNote().title;
-renderNoteMetadata(activeNote());
-$("credit").textContent = "by Lukas <3";
-renderEditor(activeNote().body, activeNote().folds);
-renderList();
-updateCounts();
-renderPasteChip();
-renderInkTools();
-if (boardVisible()) renderBoard();
-requestAnimationFrame(() => { fitCanvas(); syncTools(); syncBoardView(); });
-importFromHash().finally(() => {
-  renderList(); renderPasteChip(); fitCanvas();
-  handleLaunchAction();
-  openAttachmentLink();
-  refreshInstallUI();
+function startWorkspace(snapshot) {
+  load(snapshot);
+  app.hidden = false;
+  applyMode(localStorage.getItem(LS_MODE) || (window.innerWidth <= 940 ? "write" : "split"));
+  applySide(localStorage.getItem(LS_SIDE) === "1");
+  titleEl.value = activeNote().title;
+  renderNoteMetadata(activeNote());
+  renderProtection();
+  if (vaultState) savedEl.textContent = "Saved · encrypted";
+  $("credit").textContent = "by Lukas <3";
+  renderEditor(activeNote().body, activeNote().folds);
+  renderList();
+  updateCounts();
+  renderPasteChip();
+  renderInkTools();
+  if (boardVisible()) renderBoard();
+  requestAnimationFrame(() => { fitCanvas(); syncTools(); syncBoardView(); });
+  importFromHash().finally(() => {
+    renderList(); renderPasteChip(); fitCanvas();
+    handleLaunchAction();
+    openAttachmentLink();
+    refreshInstallUI();
+  });
+  window.addEventListener("hashchange", openAttachmentLink);
+}
+
+async function startLocked() {
+  app.hidden = true;
+  try {
+    if (!protectionAvailable()) throw new Error("Open this workspace in a supported secure browser context.");
+    const found = await navigator.locks.request(LS_VAULT, async () => {
+      const record = await readVault();
+      /* A tab can close before the setup transaction commits. In that case
+         the original unencrypted workspace is still intact. */
+      if (!record && localStorage.getItem(LS_VAULT) === "pending") localStorage.removeItem(LS_VAULT);
+      return record;
+    });
+    if (!found && !localStorage.getItem(LS_VAULT)) { startWorkspace(); return; }
+    if (!found || found.version !== 1) throw new Error("The encrypted workspace is missing or unsupported.");
+    const snapshot = await askPassword({
+      title: "Slate is locked", help: "Enter your workspace password to open your notes.", required: true, submit: "Unlock"
+    }, async password => {
+      const record = await readVault();
+      const key = await deriveSlateKey(password, record.salt);
+      let data;
+      try { data = JSON.parse(decoder.decode(await openBytes(key, record, "workspace"))); }
+      catch (_) { throw new Error("Wrong password or damaged workspace."); }
+      if (!Array.isArray(data?.notes) || !Array.isArray(data.groups)) throw new Error("This workspace is damaged.");
+      vaultState = { key, salt: record.salt, revision: record.revision };
+      clearPlainWorkspace();
+      localStorage.setItem(LS_VAULT, "on");
+      return data;
+    });
+    startWorkspace(snapshot);
+  } catch (error) {
+    $("passwordTitle").textContent = "Slate is locked";
+    $("passwordHelp").textContent = error.message;
+    $("passwordForm").querySelector("label").hidden = true;
+    $("passwordCancel").hidden = true;
+    $("passwordSubmit").hidden = true;
+    passwordDialog.addEventListener("cancel", event => event.preventDefault());
+    passwordDialog.showModal();
+  }
+}
+if (localStorage.getItem(LS_VAULT)) startLocked();
+else startWorkspace();
+
+window.addEventListener("beforeunload", event => {
+  if (vaultState && dirty) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+  saveNow();
 });
-window.addEventListener("hashchange", openAttachmentLink);
-window.addEventListener("beforeunload", saveNow);
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });
 })();
 </script>
